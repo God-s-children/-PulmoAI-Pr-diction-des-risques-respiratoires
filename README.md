@@ -73,6 +73,31 @@ Pour ajouter une dépendance : l'installer dans `venv`, puis mettre à jour `req
 
 ---
 
+## Installation de l'environnement R
+
+Les modèles DLNM utilisent **R 4.3 ou supérieur**. Les versions des packages (dlnm, mgcv, metafor, mixmeta, testthat, lintr, covr et leurs dépendances) sont figées dans `renv.lock` grâce à **renv**.
+
+1. Installer R 4.3 ou supérieur depuis https://cran.r-project.org/ (sous Windows, Rtools n'est pas nécessaire : renv installe des binaires).
+2. Vérifier la version : `R --version` (sous Windows, si `Rscript` n'est pas reconnu, ajouter `C:\Program Files\R\R-4.x.x\bin` au PATH).
+3. Depuis la racine du projet :
+
+```bash
+Rscript scripts/setup_r_env.R
+```
+
+Au premier lancement, le script initialise renv, installe les packages et crée `renv.lock`. Ensuite, sur tout autre poste, la même commande restaure exactement les mêmes versions (équivalent de `Rscript -e "renv::restore()"`).
+
+Vérifier l'installation :
+
+```bash
+Rscript -e "library(dlnm); print(is.function(crossbasis))"
+Rscript -e "testthat::test_file('tests/test_environment_r.R')"
+```
+
+Pour ajouter un package R : `renv::install("nom")`, puis `renv::snapshot()` et versionner `renv.lock`. Les dossiers `renv/library`, `renv/staging` et `renv/local` restent locaux (exclus par `.gitignore`) ; seuls `renv.lock`, `.Rprofile` et `renv/activate.R` sont versionnés.
+
+---
+
 ## Prochaines étapes
 
 **Développement du MVP** (jalons M0 à M7c) : 1000 heures, soit **50 semaines à 20 h par semaine**, ou **65 semaines avec 30 % de marge** (environ 15 mois à temps partiel).

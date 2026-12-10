@@ -1,0 +1,9 @@
+# Fins de ligne : LF dans le dépôt, sauf pour les scripts Windows
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.pdf binary
+*.pkl binary
+*.rds binary
+*.duckdb binary
