@@ -32,6 +32,47 @@ La documentation comprend :
 
 ---
 
+## Installation de l'environnement Python
+
+Le projet utilise **Python 3.11** (3.12 accepté) dans un environnement virtuel `venv` à la racine du dépôt. Les versions exactes des dépendances sont figées dans `requirements.txt`.
+
+**Windows (PowerShell)**
+
+```powershell
+# Si Anaconda est actif (invite « (base) »), le désactiver d'abord
+conda deactivate
+.\scripts\setup_env.ps1          # crée venv avec Python 3.11 et installe requirements.txt
+.\venv\Scripts\Activate.ps1     # active l'environnement
+python --version                 # doit afficher 3.11.x ou plus
+pytest tests/test_environment.py
+```
+
+Si PowerShell refuse d'exécuter les scripts, autoriser les scripts locaux une fois pour toutes :
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+**Linux, macOS ou Git Bash**
+
+```bash
+bash scripts/setup_env.sh
+source venv/bin/activate
+python --version
+pytest tests/test_environment.py
+```
+
+**Installation manuelle** (équivalente aux scripts)
+
+```bash
+python3.11 -m venv venv
+source venv/bin/activate              # Windows : .\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip setuptools wheel
+pip install -r requirements.txt
+python -c "import pandas, requests, yaml; print('OK')"
+```
+
+Pour ajouter une dépendance : l'installer dans `venv`, puis mettre à jour `requirements.txt` avec `pip freeze > requirements.txt` et vérifier qu'il ne contient que des lignes `nom==version`.
+
+---
+
 ## Prochaines étapes
 
 **Développement du MVP** (jalons M0 à M7c) : 1000 heures, soit **50 semaines à 20 h par semaine**, ou **65 semaines avec 30 % de marge** (environ 15 mois à temps partiel).
