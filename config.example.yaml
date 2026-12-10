@@ -1,0 +1,71 @@
+---
+# Modèle documenté de config/config.yaml (PULMO-005).
+# Copier ce fichier vers config/config.yaml puis adapter les valeurs ;
+# les sections et les types doivent rester identiques.
+# Chargée et validée par src/config/load_config.py : toute faute de frappe,
+# tout champ manquant ou tout type invalide lève ConfigError au chargement.
+# Aucune clé d'accès ni aucun secret ici : ils restent dans les variables
+# d'environnement, ~/.cdsapirc ou les secrets Streamlit.
+
+projet:
+  nom: PulmoAI
+  region: Île-de-France
+
+# Codes des 8 départements d'Île-de-France, en chaînes de 2 caractères
+# (type VARCHAR(2) dans la base DuckDB).
+departements: ["75", "77", "78", "91", "92", "93", "94", "95"]
+
+# Période d'étude en semaines ISO (format AAAA-Www).
+# fin = dernière semaine publiée ; à avancer à chaque mise à jour des données.
+periode:
+  debut: 2020-W01
+  fin: 2026-W49
+
+# Adresses des interfaces de programmation (sans clé d'accès).
+apis:
+  odisse: https://odisse.santepubliquefrance.fr/api/explore/v2.1
+  atmo: https://admindata.atmo-france.org/api/v2
+  era5_cds: https://cds.climate.copernicus.eu/api
+  cams_ads: https://ads.atmosphere.copernicus.eu/api
+  sentinelles: https://www.sentiweb.fr/api/v1/datasets/rest
+  insee: https://api.insee.fr/melodi
+
+# Chemins relatifs à la racine du projet.
+chemins:
+  data_raw: data/raw
+  data_interim: data/interim
+  data_processed: data/processed
+  database: data/pulmoai.duckdb
+  models: models
+  logs: logs
+  figures: docs/figures
+
+# Modèle à retards distribués non linéaires (tickets PULMO-026 à PULMO-028).
+dlnm:
+  lags_max: 4               # retards de 0 à 4 semaines
+  argvar_fun: ns            # spline naturelle sur l'exposition
+  argvar_df: 3
+  arglag_fun: poly          # polynôme sur les retards
+  arglag_degree: 2          # doit rester <= lags_max
+  time_df_per_year: 3       # spline du temps : 3 degrés de liberté par an
+  family: gaussian          # sur log(taux_asthme + 1)
+  # Niveau de référence de crosspred (µg/m³), commun aux 8 départements.
+  # Valeurs provisoires = valeurs guides OMS 2021 (O3 : saison de pointe).
+  # PULMO-028 les remplacera par le 5e centile régional de chaque polluant.
+  cen:
+    pm25: 5.0
+    no2: 10.0
+    o3: 60.0
+
+# Modèle de prévision XGBoost (ticket PULMO-037).
+xgboost:
+  n_estimators: 100
+  max_depth: 4
+  learning_rate: 0.1
+  subsample: 0.8
+  random_state: 42
+
+# Découpage temporel entraînement / test (sans fuite d'information).
+decoupage:
+  fin_entrainement: 2024-W52
+  debut_test: 2025-W01

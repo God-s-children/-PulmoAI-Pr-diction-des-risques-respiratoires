@@ -100,6 +100,31 @@ Pour ajouter un package R : `renv::install("nom")`, puis `renv::snapshot()` et v
 
 ---
 
+## Configuration du projet
+
+Tous les paramètres partagés (départements, période d'étude en semaines ISO, adresses des API, chemins, réglages DLNM et XGBoost, découpage entraînement/test) sont centralisés dans `config/config.yaml`. Le fichier `config.example.yaml` en est le modèle documenté.
+
+Dans le code Python, la configuration se charge ainsi :
+
+```python
+from src.config.load_config import load_config
+
+config = load_config()          # lit et valide config/config.yaml
+config["departements"]          # ['75', '77', '78', '91', '92', '93', '94', '95']
+config["dlnm"]["lags_max"]      # 4
+```
+
+Le fichier est validé avec Pydantic à chaque chargement : un champ manquant, un type invalide, une faute de frappe dans un nom de champ, une semaine ISO inexistante ou un `arglag_degree` supérieur à `lags_max` lèvent `ConfigError` avec le nom du champ en cause.
+
+Vérifications :
+
+```bash
+yamllint config/config.yaml
+pytest tests/test_config.py -v --cov=src/config
+```
+
+Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans les variables d'environnement, `~/.cdsapirc` ou les secrets Streamlit.
+
 ## Prochaines étapes
 
 **Développement du MVP** (jalons M0 à M7c) : 1000 heures, soit **50 semaines à 20 h par semaine**, ou **65 semaines avec 30 % de marge** (environ 15 mois à temps partiel).
