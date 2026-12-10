@@ -32,11 +32,13 @@ apis:
 chemins:
   data_raw: data/raw
   data_interim: data/interim
+  data_clean: data/clean
   data_processed: data/processed
   database: data/pulmoai.duckdb
   models: models
   logs: logs
   figures: docs/figures
+  rapports: docs/rapports
 
 # Modèle à retards distribués non linéaires (tickets PULMO-026 à PULMO-028).
 dlnm:

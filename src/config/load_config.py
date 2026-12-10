@@ -86,11 +86,13 @@ class Apis(_Strict):
 class Chemins(_Strict):
     data_raw: str
     data_interim: str
+    data_clean: str
     data_processed: str
     database: str
     models: str
     logs: str
     figures: str
+    rapports: str
 
 
 class Cen(_Strict):

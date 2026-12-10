@@ -16,12 +16,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import math
 import sys
 import time
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +31,7 @@ if str(RACINE) not in sys.path:  # exécution directe : python src/ingestion/fet
     sys.path.insert(0, str(RACINE))
 
 from src.config.load_config import ConfigError, load_config
+from src.utils.journal import Journal
 
 JEU = "asthme-passages-aux-urgences-et-actes-sos-medecins-dep"
 CLASSE_AGE = "Tous âges"
@@ -54,29 +54,6 @@ class ErreurTelechargement(Exception):
 
 class ErreurDonnees(Exception):
     """Données sources incohérentes (semaine, département ou taux invalide)."""
-
-
-class Journal:
-    """Écrit un objet JSON par ligne avec horodatage, niveau, message et compteurs."""
-
-    def __init__(self, chemin: Path, horloge: Callable[[], float] = time.monotonic):
-        self.chemin = chemin
-        self.horloge = horloge
-        self.debut = horloge()
-        self.nb_lignes_downloaded = 0
-        chemin.parent.mkdir(parents=True, exist_ok=True)
-
-    def __call__(self, niveau: str, message: str, **details: Any) -> None:
-        enregistrement = {
-            "horodatage": datetime.now(UTC).isoformat(timespec="milliseconds"),
-            "niveau": niveau,
-            "message": message,
-            "nb_lignes_downloaded": self.nb_lignes_downloaded,
-            "duree_secondes": round(self.horloge() - self.debut, 3),
-            **details,
-        }
-        with self.chemin.open("a", encoding="utf-8") as fichier:
-            fichier.write(json.dumps(enregistrement, ensure_ascii=False) + "\n")
 
 
 def semaine_iso(valeur: str) -> str:

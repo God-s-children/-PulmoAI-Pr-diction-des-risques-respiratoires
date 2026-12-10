@@ -132,6 +132,7 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 | Source | Commande | Sortie |
 |---|---|---|
 | Odissé, taux de passages aux urgences pour asthme, « Tous âges » | `python src/ingestion/fetch_oscour.py --config config/config.yaml` | `data/raw/oscour/oscour_brut.csv` |
+| Nettoyage des taux Odissé et rapport de qualité | `python src/processing/clean_oscour.py --config config/config.yaml` | `data/clean/oscour_clean.csv`, [`docs/rapports/qualite_oscour.md`](docs/rapports/qualite_oscour.md) |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
 
