@@ -147,7 +147,7 @@ Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans l
 ## MVP
 
 **Région pilote :** Île-de-France (8 départements : 75, 77, 78, 91, 92, 93, 94, 95)
-**Période :** semaines ISO 2020-W01 à la dernière semaine publiée de 2026 (au plus 366 semaines)
+**Période :** semaines ISO 2021-W01 (début de la série Odissé) à la dernière semaine publiée de 2026, soit 309 semaines au 10/12/2026
 **Maille :** département × semaine ISO (lundi au dimanche, format AAAA-Www)
 
 **Granularité des données sanitaires :** les passages aux urgences pour asthme (OSCOUR) sont publiés en open data par Odissé uniquement en **taux hebdomadaires pour 100 000 passages**. Les données quotidiennes et les effectifs existent dans SurSaUD® mais ne sont accessibles que par convention avec Santé publique France (tickets PULMO-074 et PULMO-075, après le MVP).
@@ -189,7 +189,7 @@ Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans l
 
 ### Modèles statistiques (R)
 - **DLNM** (package `dlnm`), un modèle par département et par polluant, soit 24 modèles :
-  - modèle gaussien sur log(taux + 1), les données ouvertes étant des taux et non des effectifs
+  - modèle gaussien sur log(taux + 1), les données ouvertes étant des taux pour 100 000 passages et non des effectifs (décision et analyse préliminaire : [docs/decisions/oscour_taux_vs_effectifs.md](docs/decisions/oscour_taux_vs_effectifs.md))
   - cross-basis par défaut : spline naturelle à 3 degrés de liberté pour l'exposition, polynôme de degré 2 pour le retard, retards de 0 à 4 semaines, choix final par AIC
   - contrôle : cross-basis de température, humidité, spline du temps (3 degrés de liberté par an par défaut), infections respiratoires, pollen, vacances, jours fériés
   - multiplicateurs pour 10 µg/m³ issus de modèles à exposition linéaire, méta-analyse REML avec correction de Knapp et Hartung, méta-analyse multivariée des courbes
@@ -202,7 +202,7 @@ Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans l
 - **SHAP** (TreeExplainer) : explicabilité locale et globale, qui décrit le modèle et non un effet causal
 
 ### Validation
-- **Temporelle :** entraînement 2020 à 2024, test 2025 à 2026 (environ 71 % et 29 %), validation croisée sur les semaines
+- **Temporelle :** entraînement 2021 à 2024, test 2025 à 2026 (environ 67 % et 33 %), validation croisée sur les semaines
 - **Spatiale :** exclusion d'un département à la fois, sur la période de test
 - **Hétérogénéité :** comparaison des résultats SHAP et DLNM entre départements
 

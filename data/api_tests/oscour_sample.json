@@ -1,0 +1,122 @@
+[
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Charente",
+    "reglib": "Nouvelle Aquitaine",
+    "sursaud_cl_age_gene": "15-64 ans",
+    "taux_passages_asthme_sau": 388.09831824,
+    "taux_hospit_asthme_sau": 826.44628099,
+    "taux_actes_asthme_sos": null,
+    "dep": "16",
+    "reg": "75"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Charente-Maritime",
+    "reglib": "Nouvelle Aquitaine",
+    "sursaud_cl_age_gene": "15-64 ans",
+    "taux_passages_asthme_sau": 716.61237785,
+    "taux_hospit_asthme_sau": 0.0,
+    "taux_actes_asthme_sos": 1024.5901639,
+    "dep": "17",
+    "reg": "75"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Cher",
+    "reglib": "Centre-Val de Loire",
+    "sursaud_cl_age_gene": "15-64 ans",
+    "taux_passages_asthme_sau": 557.10306407,
+    "taux_hospit_asthme_sau": 0.0,
+    "taux_actes_asthme_sos": 686.49885584,
+    "dep": "18",
+    "reg": "24"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Cher",
+    "reglib": "Centre-Val de Loire",
+    "sursaud_cl_age_gene": "65 ans ou plus",
+    "taux_passages_asthme_sau": 0.0,
+    "taux_hospit_asthme_sau": 0.0,
+    "taux_actes_asthme_sos": 3846.1538462,
+    "dep": "18",
+    "reg": "24"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Côte-d'Or",
+    "reglib": "Bourgogne et Franche-Comté",
+    "sursaud_cl_age_gene": "65 ans ou plus",
+    "taux_passages_asthme_sau": 267.37967914,
+    "taux_hospit_asthme_sau": 331.12582781,
+    "taux_actes_asthme_sos": 0.0,
+    "dep": "21",
+    "reg": "27"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Côtes-d'Armor",
+    "reglib": "Bretagne",
+    "sursaud_cl_age_gene": "00-14 ans",
+    "taux_passages_asthme_sau": 2123.8938053,
+    "taux_hospit_asthme_sau": 2040.8163265,
+    "taux_actes_asthme_sos": null,
+    "dep": "22",
+    "reg": "53"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Côtes-d'Armor",
+    "reglib": "Bretagne",
+    "sursaud_cl_age_gene": "65 ans ou plus",
+    "taux_passages_asthme_sau": 331.85840708,
+    "taux_hospit_asthme_sau": 602.40963855,
+    "taux_actes_asthme_sos": null,
+    "dep": "22",
+    "reg": "53"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Côtes-d'Armor",
+    "reglib": "Bretagne",
+    "sursaud_cl_age_gene": "Tous âges",
+    "taux_passages_asthme_sau": 818.50533808,
+    "taux_hospit_asthme_sau": 497.51243781,
+    "taux_actes_asthme_sos": null,
+    "dep": "22",
+    "reg": "53"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Creuse",
+    "reglib": "Nouvelle Aquitaine",
+    "sursaud_cl_age_gene": "00-14 ans",
+    "taux_passages_asthme_sau": 0.0,
+    "taux_hospit_asthme_sau": 0.0,
+    "taux_actes_asthme_sos": null,
+    "dep": "23",
+    "reg": "75"
+  },
+  {
+    "semaine": "2026-S49",
+    "date_complet": "2026-11-30",
+    "libgeo": "Dordogne",
+    "reglib": "Nouvelle Aquitaine",
+    "sursaud_cl_age_gene": "00-14 ans",
+    "taux_passages_asthme_sau": 1838.2352941,
+    "taux_hospit_asthme_sau": 0.0,
+    "taux_actes_asthme_sos": null,
+    "dep": "24",
+    "reg": "75"
+  }
+]

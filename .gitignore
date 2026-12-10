@@ -48,6 +48,10 @@ renv/local/
 # --- Données (volumineuses ou régénérables) ---
 data/*
 !data/.gitkeep
+# Échantillon public de l'API Odissé (10 lignes), conservé comme preuve (PULMO-006)
+!data/api_tests/
+data/api_tests/*
+!data/api_tests/oscour_sample.json
 *.nc
 *.grib
 
