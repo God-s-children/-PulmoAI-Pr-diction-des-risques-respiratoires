@@ -39,7 +39,7 @@ if (file.exists("renv.lock") && dir.exists("renv")) {
   # encore tous par library(), ce qui ferait signaler un projet désynchronisé.
   renv::settings$snapshot.type("all")
   renv::install(packages, prompt = FALSE)
-  renv::snapshot(packages = packages, prompt = FALSE)
+  renv::snapshot(prompt = FALSE)
 }
 for (d in c("local", "staging")) dir.create(file.path("renv", d), showWarnings = FALSE)
 
