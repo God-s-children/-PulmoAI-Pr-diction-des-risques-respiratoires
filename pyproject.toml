@@ -1,0 +1,21 @@
+[project]
+name = "pulmoai"
+version = "0.1.0"
+description = "Analyse prédictive des risques respiratoires en Île-de-France"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+show_missing = true
+# Seuil du jalon M0 ; objectif de 80 % en fin de projet
+fail_under = 50

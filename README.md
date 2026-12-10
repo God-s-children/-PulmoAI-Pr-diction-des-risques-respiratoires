@@ -1,5 +1,7 @@
 # PulmoAI · Plateforme d'analyse prédictive des risques respiratoires
 
+[![CI](https://img.shields.io/github/actions/workflow/status/God-s-children/-PulmoAI-Pr-diction-des-risques-respiratoires/ci.yml?branch=main&label=CI)](https://github.com/God-s-children/-PulmoAI-Pr-diction-des-risques-respiratoires/actions/workflows/ci.yml)
+
 ## Description
 
 **PulmoAI** est une plateforme d'analyse prédictive des risques respiratoires à l'échelle territoriale. Elle croise des données environnementales (pollution, pollen, météo) et des données sanitaires agrégées (passages aux urgences pour asthme) pour étudier les variations du risque dans le temps et dans l'espace. Elle s'adresse aux organismes de santé publique, aux chercheurs et aux collectivités, avec des cartes de risque et des estimations accompagnées de leur incertitude.
