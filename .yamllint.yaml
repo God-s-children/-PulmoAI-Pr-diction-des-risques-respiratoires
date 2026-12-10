@@ -1,0 +1,14 @@
+---
+# Règles yamllint du projet (PULMO-005)
+extends: default
+rules:
+  line-length:
+    max: 100
+  comments:
+    min-spaces-from-content: 1
+  truthy:
+    check-keys: false
+ignore: |
+  venv/
+  .venv/
+  renv/

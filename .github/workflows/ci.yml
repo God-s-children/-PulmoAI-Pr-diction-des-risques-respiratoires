@@ -30,6 +30,12 @@ jobs:
       - name: Contrôle de style (ruff)
         run: ruff check src/ tests/
 
+      - name: Validation des fichiers de configuration (yamllint)
+        run: yamllint config/ config.example.yaml
+
+      - name: Test de fumée de la configuration
+        run: python -c 'from src.config.load_config import load_config; c=load_config(); assert len(c["departements"])==8'
+
       - name: Tests et couverture (pytest)
         run: pytest --cov=src --cov-report=term-missing
 
