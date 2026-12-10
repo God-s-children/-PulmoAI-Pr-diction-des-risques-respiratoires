@@ -1,0 +1,41 @@
+id: PULMO-059
+titre: Tests unitaires des modèles d'apprentissage automatique et de SHAP
+epic: 16-Tests
+contexte: |
+  Les modèles entraînés sont le cœur des prédictions servies par l'interface. Un modèle qui se charge mal, qui renvoie des quantiles dans le désordre ou dont les explications SHAP sont incohérentes produirait des résultats trompeurs. SHAP attribue à chaque variable une contribution à la prédiction, et ces contributions doivent s'additionner exactement à l'écart entre la prédiction et la valeur de base de l'explicateur. Ces propriétés mathématiques se testent bien avec de petits modèles légers. En revanche, la qualité statistique des modèles réels (couverture des intervalles, précision) est mesurée et rapportée par les tickets d'évaluation ; elle ne doit pas être une condition de réussite des tests unitaires, qui échoueraient au hasard selon les données.
+objectif: |
+  Écrire les tests unitaires du modèle XGBoost, des modèles de quantiles et de l'explicateur SHAP, avec des modèles de test légers, des cas limites et une couverture d'au moins 80 % du dossier src/models.
+taches:
+  - Écrire tests/test_xgboost_model.py pour valider l'entraînement et la prédiction du ticket PULMO-040.
+  - Écrire tests/test_quantile_models.py pour valider les trois modèles de quantiles du ticket PULMO-043 et le calcul de couverture.
+  - Écrire tests/test_shap_explainer.py pour valider la cohérence des valeurs SHAP.
+  - Créer les fichiers de test légers dans tests/fixtures, soit un petit modèle, un jeu de test de 100 lignes et les prédictions attendues.
+  - Écrire les tests des cas limites sur les prédictions négatives ou extrêmes, les valeurs SHAP invalides et les variables manquantes.
+  - Mesurer la couverture de src/models en excluant les scripts R du modèle DLNM et compléter les tests.
+  - Vérifier que ces tests sont exécutés par le travail python-ci du fichier .github/workflows/ci.yml.
+criteres:
+  - Le fichier tests/test_xgboost_model.py contient au moins 8 tests qui vérifient que le chargement du modèle de test dure moins de 2 secondes, que la forme des prédictions est correcte, que les prédictions transformées restent entre 0 et 5000 pour 100 000, que le JSON de métadonnées respecte son schéma, que la transformation inverse de log(taux + 1) est correcte, que la prédiction est déterministe pour une même entrée, que des variables manquantes ou dans le désordre lèvent une exception claire et que des variables hors plage sont écrêtées ou signalées par un avertissement.
+  - Le fichier tests/test_quantile_models.py contient au moins 7 tests qui vérifient que les trois modèles de quantiles Q05, Q50 et Q95 se chargent, que la fonction de post-traitement ordonne les trois prédictions pour garantir Q05 inférieur ou égal à Q50, lui-même inférieur ou égal à Q95, même quand les modèles bruts se croisent, que la fonction de calcul de couverture donne le résultat exact sur un petit exemple construit à la main, que le CSV de métadonnées est valide, que des variables extrêmes donnent des prédictions finies et que le calcul est idempotent.
+  - Le fichier tests/test_shap_explainer.py contient au moins 6 tests qui vérifient que l'explicateur se charge, que la forme des valeurs SHAP est correcte, que leur somme égale la prédiction brute (sur l'échelle de la cible) moins la valeur de base avec une tolérance de 0.01, que les contributeurs principaux sont triés par valeur SHAP absolue décroissante, qu'une variable jamais utilisée par les arbres du modèle de test a une valeur SHAP nulle, et que des valeurs NaN dans les sorties lèvent une exception.
+  - Les données de test comprennent tests/fixtures/xgboost_tiny.pkl, un modèle de 10 arbres et 5 variables de moins de 1 Mo, tests/fixtures/X_test_sample.csv de 100 lignes de variables réalistes et tests/fixtures/y_pred_expected.csv avec les sorties attendues.
+  - 'Les cas limites sont testés : une prédiction négative après transformation inverse est ramenée à 0, une prédiction supérieure à 10000 produit un avertissement dans le journal, des valeurs SHAP égales à NaN lèvent une exception, et des variables d''entrée NaN sont transmises à XGBoost, qui les gère nativement, ou lèvent une exception selon une décision documentée.'
+  - Aucun test unitaire n'impose de seuil sur la couverture ou la précision obtenues avec les modèles réels.
+  - La commande pytest avec --cov=src/models --cov-report=term indique une couverture d'au moins 80 %, les scripts R du modèle DLNM étant exclus car ils sont testés séparément avec testthat.
+  - Le travail python-ci exécute pytest sur tests/test_xgboost*.py, tests/test_quantile*.py et tests/test_shap*.py en moins de 5 minutes.
+verification:
+  - Exécuter pytest sur les trois fichiers de tests avec la couverture de src/models et observer que le total atteint au moins 80 %.
+  - Lister les trois fichiers de tests légers dans tests/fixtures et observer qu'ils existent et que le modèle pèse moins de 1 Mo.
+  - Vérifier dans les résultats que le test de somme des valeurs SHAP réussit avec la tolérance de 0.01.
+  - Consulter l'exécution de l'intégration continue et observer que ces tests durent moins de 5 minutes.
+commandes:
+  - pytest tests/test_xgboost_model.py tests/test_quantile_models.py tests/test_shap_explainer.py -v --cov=src/models --cov-report=term
+  - ls -lh tests/fixtures/xgboost_tiny.pkl tests/fixtures/X_test_sample.csv tests/fixtures/y_pred_expected.csv
+hors_perimetre: |
+  Ce ticket ne réentraîne pas les modèles de production et ne teste pas le modèle DLNM en R. Les tests de l'interface sont traités par le ticket PULMO-060.
+dependances: [PULMO-040, PULMO-043]
+estimation: M
+priorite: MVP
+jalon: M7a
+dod: Les tests sont livrés, ils passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : retrait des tests qui dépendaient de la qualité du modèle réel (couverture de 88 à 92 % sur 100 lignes, quantiles jamais croisés) au profit de tests du code (calcul de couverture sur un exemple connu, post-traitement qui ordonne les quantiles) ; retrait de l''affirmation fausse selon laquelle des variables à leur médiane donnent des valeurs SHAP proches de 0 ; précision sur l''échelle de l''additivité SHAP.'

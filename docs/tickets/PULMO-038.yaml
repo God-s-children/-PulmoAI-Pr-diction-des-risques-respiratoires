@@ -1,0 +1,45 @@
+id: PULMO-038
+titre: Optimisation des hyperparamètres de XGBoost par recherche sur grille
+epic: 10-ML
+contexte: |
+  Les hyperparamètres sont les réglages d'un algorithme, comme le nombre d'arbres ou leur profondeur, qui ne sont pas appris à partir des données. Les valeurs par défaut du ticket précédent ne sont pas forcément les meilleures. Pour les choisir sans tricher, on les teste par validation croisée temporelle, une méthode qui entraîne toujours sur le passé et valide sur le futur. Attention : le jeu de données empile 8 départements. TimeSeriesSplit de scikit-learn découpe selon l'ordre des lignes, et non selon les dates ; appliqué directement, il mettrait une même semaine des deux côtés d'une coupure, voire découperait par département si les lignes sont triées par département. Les découpages doivent donc se faire sur les semaines, toutes les lignes d'une même semaine restant ensemble.
+objectif: |
+  Rechercher les meilleurs hyperparamètres de XGBoost avec une validation croisée temporelle à 5 découpages définis sur les semaines, contrôler l'absence de fuite et mesurer le gain sur le jeu de test.
+taches:
+  - Écrire le script Python src/models/optimize_xgboost.py qui définit la grille de recherche sur cinq hyperparamètres.
+  - Construire les découpages en appliquant TimeSeriesSplit(n_splits=5) à la liste triée des semaines distinctes du jeu d'entraînement, puis en convertissant chaque découpage en indices de lignes (toutes les lignes des semaines concernées, pour les 8 départements), et passer cette liste au paramètre cv de la recherche.
+  - Lancer une recherche exhaustive GridSearchCV, ou aléatoire RandomizedSearchCV avec 50 tirages si le temps de calcul est trop long, avec ces découpages.
+  - Enregistrer dans un journal les dates minimales et maximales de l'entraînement et de la validation de chaque découpage.
+  - Vérifier automatiquement l'absence de fuite temporelle pour chaque découpage et entre le jeu d'entraînement et le jeu de test.
+  - Extraire les meilleurs paramètres, calculer la MAE sur le jeu de test, sur l'échelle du taux comme au ticket PULMO-037, et la comparer à celle du ticket PULMO-037.
+  - Sauvegarder le modèle optimisé et ses métadonnées, puis écrire les tests pytest.
+criteres:
+  - La commande python src/models/optimize_xgboost.py se termine avec le code de sortie 0 en moins de 60 minutes.
+  - La recherche utilise sklearn.model_selection.GridSearchCV, ou RandomizedSearchCV avec n_iter égal à 50 si le temps de calcul est trop long, sur la grille n_estimators 50, 100 et 200, max_depth 4, 6 et 8, learning_rate 0,01, 0,05 et 0,1, subsample 0,7, 0,8 et 1,0, colsample_bytree 0,7, 0,8 et 1,0, soit 243 combinaisons ou 50 tirages aléatoires.
+  - Les 5 découpages sont construits par TimeSeriesSplit sur les semaines distinctes et non sur les lignes, jamais par un KFold aléatoire, avec le score neg_mean_absolute_error, et le fichier logs/optimize_cv_folds.log documente les dates minimales et maximales de l'entraînement et de la validation de chaque découpage.
+  - Pour chaque découpage, le script vérifie que la plus grande semaine d'entraînement est strictement antérieure à la plus petite semaine de validation, qu'aucune semaine n'apparaît dans les deux ensembles et que les 8 départements sont présents dans la validation, et il lève une assertion si une fuite est détectée, puis il vérifie que le jeu de test est entièrement postérieur à l'entraînement.
+  - Le meilleur estimateur est extrait avec best_estimator_, les meilleurs paramètres sont enregistrés dans models/xgboost_best_params.json, et le meilleur score best_score_, qui est la MAE de validation croisée sur l'échelle de la cible, est rapporté.
+  - La MAE du modèle optimisé sur le jeu de test, sur l'échelle du taux, est comparée à celle du ticket PULMO-037 et le pourcentage d'amélioration est calculé, le journal indiquant SUCCESS si le gain est supérieur ou égal à 5 % et WARNING sinon, le modèle étant conservé dans les deux cas.
+  - Le fichier models/xgboost_optimized_v1.pkl pèse moins de 50 Mo et le fichier models/xgboost_optimized_metadata.json contient les meilleurs paramètres, la MAE de validation croisée, la MAE de test et le pourcentage d'amélioration.
+  - Les tests pytest de tests/test_optimize_xgboost.py sont au nombre d'au moins 7 et vérifient que la recherche est exécutée, que les découpages sont faits sur les semaines (aucune semaine des deux côtés), que l'absence de fuite est contrôlée, que le fichier des meilleurs paramètres est créé, que l'amélioration sur le test est calculée, que le pkl est sauvegardé et que les métadonnées existent, avec une couverture supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 60 minutes.
+  - Ouvrir le journal des découpages et vérifier pour chacun des 5 découpages que les semaines de validation sont toutes postérieures à celles de l'entraînement.
+  - Lire le fichier des meilleurs paramètres et vérifier qu'il contient les 5 hyperparamètres de la grille.
+  - Vérifier que le fichier pkl existe et pèse moins de 50 Mo.
+  - Lancer pytest et constater qu'au moins 7 tests réussissent.
+commandes:
+  - python src/models/optimize_xgboost.py
+  - cat logs/optimize_cv_folds.log
+  - ls -lh models/xgboost_optimized_v1.pkl models/xgboost_best_params.json
+  - python -c "import json; p = json.load(open('models/xgboost_best_params.json')); print(p); assert 'n_estimators' in p"
+  - pytest tests/test_optimize_xgboost.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas la sélection de variables ni l'ajout de nouvelles variables, et il ne modifie pas le jeu de test défini dans le ticket de découpage.
+dependances: [PULMO-037]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Le modèle optimisé et ses métadonnées sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : TimeSeriesSplit appliqué aux lignes de 8 départements empilés aurait mélangé les semaines entre entraînement et validation ; les découpages sont désormais construits sur les semaines distinctes. MAE de test exprimée sur l''échelle du taux.'

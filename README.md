@@ -1,0 +1,162 @@
+# PulmoAI · Plateforme d'analyse prédictive des risques respiratoires
+
+## Description
+
+**PulmoAI** est une plateforme d'analyse prédictive des risques respiratoires à l'échelle territoriale. Elle croise des données environnementales (pollution, pollen, météo) et des données sanitaires agrégées (passages aux urgences pour asthme) pour étudier les variations du risque dans le temps et dans l'espace. Elle s'adresse aux organismes de santé publique, aux chercheurs et aux collectivités, avec des cartes de risque et des estimations accompagnées de leur incertitude.
+
+**Ce que fait PulmoAI :**
+- Analyse les **associations** entre exposition environnementale et indicateurs sanitaires agrégés
+- Produit des **estimations de risque territorial** (par département) avec **quantification de l'incertitude**
+- Fournit des **cartes de risque** et des **indicateurs de surveillance** pour l'aide à la décision
+- Exploite des modèles d'apprentissage automatique **explicables** (SHAP) et des méthodes statistiques éprouvées (DLNM)
+
+**Ce que PulmoAI ne fait pas :**
+- **Pas un outil de diagnostic individuel** : données agrégées uniquement
+- **Pas un dispositif médical** : ne remplace pas l'avis d'un professionnel de santé
+- **Pas une preuve de causalité** : une association n'est pas un lien de cause à effet
+
+---
+
+## Statut du projet
+
+**Phase de cadrage terminée, backlog révisé le 10 décembre 2026.** Le développement n'a pas commencé.
+
+La documentation comprend :
+
+1. **Étude des sources de données** (`docs/01_etude_donnees.md`) : qualification des sources ouvertes (Odissé/OSCOUR, Atmo France, ERA5, Sentinelles, INSEE, pollens) et vérification de la maille hebdomadaire.
+2. **Cadrage du projet** (`docs/02_cadrage.md`) : problème, utilisateurs, périmètre du MVP (Île-de-France, asthme, PM2,5/NO2/O3, maille semaine), risques, éthique et RGPD.
+3. **Méthodologie scientifique** (`docs/03_methodologie.md`) : DLNM sur données hebdomadaires, XGBoost avec retards autorégressifs, incertitude, SHAP, validations temporelle et spatiale.
+4. **Architecture technique** (`docs/04_architecture.md`) : pile technique, base DuckDB, couche de services, application Streamlit et hébergement entièrement gratuit.
+5. **Backlog** (`docs/05_backlog.md`, `docs/backlog.csv`, `docs/tickets/*.yaml`) : **78 tickets** répartis en **22 epics**, dont **64 pour le MVP** et **14 après le MVP**. Les fichiers YAML sont la référence et sont synchronisés avec les issues GitHub.
+6. **Rapport de synthèse** (`RAPPORT_FINAL.md`) : décisions, charge estimée, faisabilité et révision du 10 décembre 2026.
+
+---
+
+## Prochaines étapes
+
+**Développement du MVP** (jalons M0 à M7c) : 1000 heures, soit **50 semaines à 20 h par semaine**, ou **65 semaines avec 30 % de marge** (environ 15 mois à temps partiel).
+
+| Jalon | Contenu | Charge |
+|-------|---------|--------|
+| M0 | Dépôt, environnements Python et R, intégration continue, configuration | 48 h |
+| M1 et M1-M2 | Ingestion : asthme, pollution, pollen, météo, infections respiratoires, vacances, fériés, population, Covid | 168 h |
+| M2 | Nettoyage, fusion, variables dérivées, base DuckDB | 72 h |
+| M3 | Analyse exploratoire | 72 h |
+| M4 | Modèles DLNM, méta-analyse, sensibilité, rapport | 200 h |
+| M5 | Découpage, références, XGBoost, SHAP, incertitude, validation spatiale | 192 h |
+| M6 | Couche de services et application Streamlit | 104 h |
+| M7a | Tests unitaires | 48 h |
+| M7b | Documentation | 64 h |
+| M7c | Mise en ligne gratuite, déploiement continu, surveillance | 32 h |
+
+---
+
+## MVP
+
+**Région pilote :** Île-de-France (8 départements : 75, 77, 78, 91, 92, 93, 94, 95)
+**Période :** semaines ISO 2020-W01 à la dernière semaine publiée de 2026 (au plus 366 semaines)
+**Maille :** département × semaine ISO (lundi au dimanche, format AAAA-Www)
+
+**Granularité des données sanitaires :** les passages aux urgences pour asthme (OSCOUR) sont publiés en open data par Odissé uniquement en **taux hebdomadaires pour 100 000 passages**. Les données quotidiennes et les effectifs existent dans SurSaUD® mais ne sont accessibles que par convention avec Santé publique France (tickets PULMO-074 et PULMO-075, après le MVP).
+
+**Indicateur sanitaire :** taux de passages aux urgences pour asthme, tous âges (Odissé)
+**Polluants :** PM2,5, NO2, O3 (source à confirmer au ticket PULMO-009 : Atmo Data, Airparif ou réanalyse CAMS)
+**Pollen :** concentrations Copernicus CAMS ou équivalent (ticket PULMO-077)
+**Météo :** température et humidité relative calculée à partir du point de rosée (ERA5)
+**Facteurs de confusion :** infections respiratoires aiguës (Sentinelles), vacances scolaires, jours fériés, indicateur de période Covid (2020-2021)
+
+**Secret statistique :** Odissé masque les effectifs inférieurs à 11 ; leur traitement est défini au ticket PULMO-008.
+
+**Fonctionnalités du MVP :**
+1. **Consultation des données :** séries hebdomadaires par département
+2. **Modèles DLNM :** multiplicateurs de taux par polluant, effets retardés de 0 à 4 semaines, courbes exposition-réponse, méta-analyse des 8 départements, comparaison avec la littérature (PSAS, EQIS-PA)
+3. **Modèle prédictif :** XGBoost, prévision à une semaine, avec intervalles de prédiction à 90 %
+4. **Explicabilité :** valeurs SHAP (importance globale, cascades, dépendances)
+5. **Validation spatiale :** exclusion d'un département à la fois, combinée à l'exclusion de la période de test
+6. **Application web Streamlit :** carte des 8 départements, évolution observé contre prédit, page d'explicabilité
+
+---
+
+## Sources de données
+
+| Donnée | Source | Accès | Licence | Granularité |
+|--------|--------|-------|---------|-------------|
+| **Santé (asthme)** | Santé publique France (Odissé/OSCOUR) | API publique | Licence Ouverte | Semaine × département |
+| **Pollution** | Atmo Data, Airparif ou CAMS (décision au ticket PULMO-009) | API (inscription gratuite) | ODbL ou Copernicus | Jour → semaine |
+| **Pollen** | Copernicus CAMS (ADS) ou équivalent | API (inscription gratuite) | Copernicus | Jour → semaine |
+| **Météo** | ERA5 (Copernicus CDS) | API (inscription gratuite) | Copernicus | Heure → semaine |
+| **Infections respiratoires** | Réseau Sentinelles | API publique | Licence Ouverte | Semaine (régional) |
+| **Population** | INSEE (Melodi ou population légale) | API ou CSV | Licence Ouverte 2.0 | Année |
+| **Vacances** | data.gouv.fr | CSV | Licence Ouverte | Jour |
+| **Jours fériés** | Package Python `holidays` | Code | Libre | Jour |
+
+---
+
+## Méthodologie
+
+### Modèles statistiques (R)
+- **DLNM** (package `dlnm`), un modèle par département et par polluant, soit 24 modèles :
+  - modèle gaussien sur log(taux + 1), les données ouvertes étant des taux et non des effectifs
+  - cross-basis par défaut : spline naturelle à 3 degrés de liberté pour l'exposition, polynôme de degré 2 pour le retard, retards de 0 à 4 semaines, choix final par AIC
+  - contrôle : cross-basis de température, humidité, spline du temps (3 degrés de liberté par an par défaut), infections respiratoires, pollen, vacances, jours fériés
+  - multiplicateurs pour 10 µg/m³ issus de modèles à exposition linéaire, méta-analyse REML avec correction de Knapp et Hartung, méta-analyse multivariée des courbes
+  - analyses de sensibilité : période Covid, souplesse des splines, retards, pollen, autres familles de lois
+
+### Modèles prédictifs (Python)
+- **XGBoost** sur log(taux + 1), prévision à une semaine, avec les retards du taux des semaines précédentes et les retards d'exposition
+- Références de comparaison : prévision naïve et modèle linéaire généralisé ; XGBoost n'est retenu que s'il réduit l'erreur absolue moyenne d'au moins 10 %
+- **Incertitude :** régression par quantiles (5, 50 et 95 %) et prédiction conforme avec un jeu de calibration temporel (2024)
+- **SHAP** (TreeExplainer) : explicabilité locale et globale, qui décrit le modèle et non un effet causal
+
+### Validation
+- **Temporelle :** entraînement 2020 à 2024, test 2025 à 2026 (environ 71 % et 29 %), validation croisée sur les semaines
+- **Spatiale :** exclusion d'un département à la fois, sur la période de test
+- **Hétérogénéité :** comparaison des résultats SHAP et DLNM entre départements
+
+---
+
+## Pile technique
+
+**Données et modèles :**
+- Python 3.11 (pandas, requests, xarray, scikit-learn, XGBoost, SHAP, MAPIE)
+- R 4.3 et plus (dlnm, mgcv, metafor, mixmeta, testthat)
+- DuckDB (base analytique embarquée)
+
+**Application :**
+- Couche de services Python (`src/services`) partagée entre l'application et une future API
+- Streamlit, Plotly, Folium
+
+**Hébergement et outillage, tous gratuits :**
+- Streamlit Community Cloud (application, adresse en `.streamlit.app`, HTTPS inclus)
+- GitHub Actions (tests, test de démarrage, déploiement continu par une branche `deploy`)
+- UptimeRobot, offre gratuite (surveillance de disponibilité)
+- GitHub Pages depuis un dépôt public dédié (site de présentation, après le MVP)
+
+**Coût :** **0 € pour le MVP.** Seuls des frais facultatifs peuvent apparaître après le MVP (inscription à un congrès, par exemple). Les limites des offres gratuites (environ 1 Go de mémoire, mise en veille sans visite, une seule application privée, minutes GitHub Actions limitées sur un dépôt privé) sont décrites dans `docs/04_architecture.md`.
+
+---
+
+## Licence
+
+Licence MIT (à confirmer lors de la publication)
+
+---
+
+## Contact
+
+**Développeur :** projet de Master 2 IA
+**Période envisagée :** à partir de décembre 2026, environ 15 mois à temps partiel avec marge
+
+---
+
+## Références scientifiques
+
+- Gasparrini A., Armstrong B., Kenward M. G. (2010). Distributed lag non-linear models. *Statistics in Medicine*, 29(21), 2224-2234.
+- Gasparrini A., Armstrong B., Kenward M. G. (2012). Multivariate meta-analysis for non-linear and other multi-parameter associations. *Statistics in Medicine*, 31(29), 3821-3839.
+- Santé publique France. Programme de surveillance air et santé (PSAS). https://www.santepubliquefrance.fr/
+- Santé publique France. Évaluation quantitative des impacts sanitaires de la pollution atmosphérique (EQIS-PA). https://www.santepubliquefrance.fr/
+
+---
+
+**Dernière mise à jour :** 10 décembre 2026
+**Version :** 1.1.0 · 78 tickets, hébergement gratuit, méthodologie révisée

@@ -1,0 +1,44 @@
+id: PULMO-026
+titre: Construction des cross-basis de pollution et de température
+epic: 9-DLNM
+contexte: |
+  Un modèle DLNM décrit l'effet d'une exposition à la fois selon son niveau et selon le délai écoulé. Cette double dépendance est représentée par une cross-basis, c'est-à-dire un produit de deux familles de fonctions, l'une pour la relation exposition-réponse et l'autre pour la relation retard-réponse. Le nombre de paramètres d'une cross-basis est le produit des deux dimensions : avec environ 360 semaines par département, il faut rester sobre. Un paramétrage ns(df=4) par poly(degree=4) donnerait 20 paramètres par cross-basis, 40 pour la pollution et la température, et un polynôme de degré 4 sur seulement 5 retards ne lisserait rien. La spécification de départ est donc ns(df=3) pour l'exposition et un polynôme de degré 2 pour le retard, soit 9 paramètres par cross-basis, et la comparaison des critères d'information tranche entre quelques variantes.
+objectif: |
+  Écrire en R une fonction qui construit les cross-basis de PM2.5, NO2, O3 et de la température pour n'importe quel département, choisir le paramétrage sur Paris par comparaison d'AIC, documenter le choix et l'enregistrer dans la configuration.
+taches:
+  - Implémenter src/models/dlnm_crossbasis.R avec une fonction build_crossbasis(x, cfg) qui construit avec dlnm::crossbasis une cross-basis à partir d'une série d'exposition et des paramètres de config/config.yaml, avec des retards de 0 à 4 semaines. Cette fonction est appelée pour chaque département dans les tickets suivants, car une cross-basis dépend des données du département et ne peut pas être réutilisée telle quelle d'un département à l'autre.
+  - Utiliser par défaut pour l'exposition des splines naturelles argvar=list(fun='ns', df=3) et pour le retard un polynôme arglag=list(fun='poly', degree=2).
+  - Sur le département 75, ajuster le modèle complet du ticket PULMO-027 pour chaque combinaison de argvar df parmi 2, 3 et 4, de arglag degree parmi 1 et 2, et de degrés de liberté par an de la spline du temps parmi 2, 3 et 4, soit 18 combinaisons par polluant, et les comparer par le critère d'information d'Akaike (AIC).
+  - Retenir une seule combinaison commune aux trois polluants (celle qui minimise la somme des AIC, ou la plus simple à moins de 2 points d'AIC), l'écrire dans config/config.yaml et la justifier.
+  - Sauvegarder à titre d'exemple les 4 cross-basis du département 75 dans models/crossbasis_75_pm25.rds, crossbasis_75_no2.rds, crossbasis_75_o3.rds et crossbasis_75_temperature.rds.
+  - Rédiger la documentation docs/dlnm_crossbasis_params.md avec le tableau des AIC, le nombre total de paramètres du modèle retenu et les surfaces tridimensionnelles enregistrées dans docs/figures/crossbasis_*.png.
+  - Écrire les tests testthat dans tests/test_dlnm_crossbasis.R.
+criteres:
+  - La commande Rscript src/models/dlnm_crossbasis.R se termine avec le code de sortie 0 en moins de 5 minutes.
+  - La fonction build_crossbasis(x, cfg) renvoie un objet de classe crossbasis construit avec dlnm::crossbasis(x, lag=4, argvar=list(fun='ns', df=cfg$argvar_df), arglag=list(fun='poly', degree=cfg$arglag_degree)), et elle refuse un degré de polynôme supérieur au retard maximal.
+  - Les 18 combinaisons sont comparées par AIC pour PM2.5, NO2 et O3 sur le département 75, soit 54 modèles, et le tableau des AIC est enregistré dans models/crossbasis_aic.csv.
+  - Le modèle retenu compte au plus 60 paramètres pour environ 360 observations, soit au moins 6 observations par paramètre, et ce nombre est rapporté.
+  - La combinaison retenue est écrite dans config/config.yaml (argvar_df, arglag_degree, time_df_per_year) et justifiée dans docs/dlnm_crossbasis_params.md, qui présente aussi le tableau des AIC et les surfaces tridimensionnelles enregistrées dans docs/figures/crossbasis_*.png.
+  - Les quatre fichiers models/crossbasis_75_pm25.rds, crossbasis_75_no2.rds, crossbasis_75_o3.rds et crossbasis_75_temperature.rds sont sauvegardés.
+  - Le fichier tests/test_dlnm_crossbasis.R contient au moins 5 tests testthat (objet de classe crossbasis, dimensions égales au produit des degrés de liberté, refus d'un degré supérieur au retard, construction possible pour un autre département que 75, paramètres dans les plages testées) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Lire models/crossbasis_aic.csv et vérifier qu'il compte 54 lignes de modèles.
+  - Relire un des fichiers RDS dans R et vérifier que sa classe est crossbasis et que son nombre de colonnes est égal à argvar_df multiplié par arglag_degree plus 1.
+  - Vérifier que config/config.yaml contient les paramètres retenus.
+  - Lancer les tests testthat et vérifier que les 5 tests au minimum réussissent.
+commandes:
+  - Rscript src/models/dlnm_crossbasis.R
+  - Rscript -e 'a <- read.csv("models/crossbasis_aic.csv"); stopifnot(nrow(a)==54)'
+  - Rscript -e 'cb <- readRDS("models/crossbasis_75_pm25.rds"); print(class(cb)); print(dim(cb))'
+  - grep -E 'argvar_df|arglag_degree|time_df_per_year' config/config.yaml
+  - Rscript -e 'testthat::test_file("tests/test_dlnm_crossbasis.R")'
+hors_perimetre: |
+  Ce ticket ne couvre pas l'ajustement des 24 modèles complets, traité dans le ticket suivant. Le choix du paramétrage se fait sur Paris, la fonction de construction servant à tous les départements.
+dependances: [PULMO-025]
+estimation: M
+priorite: MVP
+jalon: M4
+dod: La fonction de construction et le choix documenté du paramétrage sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : spécification ns(df=4) × poly(degree=4) remplacée par ns(df=3) × poly(degree=2) avec comparaison d''AIC sur une grille incluant les degrés de liberté de la spline du temps ; limite sur le nombre de paramètres ; fonction de construction par département au lieu de réutiliser les cross-basis de Paris pour les autres départements.'

@@ -1,0 +1,37 @@
+id: PULMO-012
+titre: Téléchargement du calendrier des vacances scolaires des zones A, B et C
+epic: 5-Confus
+contexte: |
+  Les vacances scolaires modifient les contacts entre enfants, donc la circulation des virus respiratoires, ainsi que les déplacements et l'exposition à la pollution. Elles constituent donc une variable de confusion à contrôler dans les modèles. Toute l'Île-de-France est en zone C, la variable ne varie donc que dans le temps et pas d'un département à l'autre.
+objectif: |
+  Télécharger le calendrier des vacances scolaires des zones A, B et C depuis data.gouv.fr, associer les 8 départements d'Île-de-France à la zone C et produire une variable hebdomadaire de vacances.
+taches:
+  - Implémenter src/ingestion/fetch_vacances.py pour télécharger le fichier CSV du calendrier scolaire des zones A, B et C depuis data.gouv.fr pour 2020 à 2026 et l'enregistrer dans data/raw/vacances_scolaires.csv.
+  - Associer chacun des départements 75, 77, 78, 91, 92, 93, 94 et 95 à la zone C.
+  - Produire le fichier data/clean/vacances_semaine.csv avec les colonnes semaine, departement, zone et vacances, cette dernière étant booléenne.
+  - Vérifier que la variable est identique pour tous les départements d'Île-de-France et ne varie que dans le temps.
+  - Écrire les tests dans tests/test_vacances.py.
+criteres:
+  - La commande python src/ingestion/fetch_vacances.py se termine avec le code de sortie 0 en moins de 2 minutes.
+  - Le fichier data/raw/vacances_scolaires.csv contient les zones A, B et C et les dates de vacances de 2020 à 2026, avec data.gouv.fr comme source.
+  - Les 8 départements d'Île-de-France, soit 75, 77, 78, 91, 92, 93, 94 et 95, sont tous associés à la zone C, sans variation entre départements et avec une variation seulement dans le temps.
+  - Le fichier data/clean/vacances_semaine.csv contient 8 départements sur environ 365 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement, zone et vacances de type booléen.
+  - La colonne zone vaut C sur toutes les lignes du fichier data/clean/vacances_semaine.csv.
+  - Le fichier tests/test_vacances.py contient au moins 4 tests (téléchargement du CSV, association de la zone C aux 8 départements, format booléen, idempotence) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 2 minutes.
+  - Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+  - Charger le fichier avec pandas et vérifier qu'il contient 8 départements, que la colonne vacances est booléenne et que la zone est toujours C.
+  - Lancer pytest et vérifier que les 4 tests au minimum réussissent.
+commandes:
+  - python src/ingestion/fetch_vacances.py
+  - wc -l data/clean/vacances_semaine.csv
+  - python -c 'import pandas as pd; df=pd.read_csv("data/clean/vacances_semaine.csv"); assert df.departement.nunique()==8; assert df.vacances.dtype==bool; assert (df.zone=="C").all()'
+  - pytest tests/test_vacances.py -v --cov=src/ingestion/fetch_vacances
+hors_perimetre: |
+  Ce ticket ne couvre pas les vacances des autres régions ni les ponts. Il ne traite que le calendrier scolaire officiel pour l'Île-de-France.
+dependances: [PULMO-005]
+estimation: S
+priorite: MVP
+jalon: M1
+dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

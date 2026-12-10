@@ -1,0 +1,40 @@
+id: PULMO-068
+titre: Suivi gratuit de l'usage et de la disponibilité de l'application
+epic: 19-Monitor
+contexte: |
+  Après le produit minimal viable, il devient utile de savoir combien de personnes utilisent l'application, quelles pages elles consultent et si le service reste disponible. Le projet n'ayant pas de budget, Prometheus et Grafana, qui demandent un serveur, ne sont pas retenus. Streamlit Community Cloud fournit pour chaque application des statistiques de consultation dans ses paramètres, UptimeRobot (ticket PULMO-067) mesure la disponibilité, et l'application écrit déjà des journaux structurés. Ce ticket assemble ces sources gratuites en un rapport mensuel produit automatiquement par GitHub Actions. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Produire chaque mois, sans service payant, un rapport d'usage et de disponibilité de l'application, et définir des seuils d'alerte simples.
+taches:
+  - Relever dans les paramètres de l'application sur Streamlit Community Cloud les statistiques de consultation disponibles (nombre de visiteurs et de consultations), et documenter ce qu'elles mesurent.
+  - Créer une clé d'accès en lecture seule à l'API d'UptimeRobot et l'enregistrer dans les secrets du dépôt GitHub (UPTIMEROBOT_API_KEY), jamais dans le dépôt.
+  - Écrire scripts/monthly_report.py qui interroge l'API d'UptimeRobot pour obtenir le taux de disponibilité et les incidents du mois, et produit docs/monitoring/rapport_AAAA_MM.md.
+  - Créer le workflow .github/workflows/monthly_report.yml, programmé une fois par mois, qui exécute le script et ouvre une demande de fusion avec le rapport, en restant très en dessous du quota gratuit de minutes.
+  - 'Définir dans docs/monitoring/seuils.md des seuils simples : disponibilité inférieure à 99 % sur le mois, plus de 3 incidents, et redémarrages pour dépassement de mémoire visibles dans les journaux.'
+  - Documenter dans docs/monitoring/README.md la marche à suivre si l'API FastAPI est un jour hébergée (instrumentation avec prometheus-fastapi-instrumentator et offre gratuite d'un service de métriques hébergé), sans la mettre en œuvre.
+criteres:
+  - Le script scripts/monthly_report.py interroge l'API d'UptimeRobot avec la clé lue dans une variable d'environnement et produit un rapport Markdown avec le taux de disponibilité du mois, la liste des incidents et leur durée.
+  - Le workflow .github/workflows/monthly_report.yml est programmé avec un déclencheur schedule mensuel et workflow_dispatch, dure moins de 2 minutes et ouvre une demande de fusion contenant le rapport.
+  - Aucun secret n'est présent dans le dépôt, la clé d'UptimeRobot étant fournie par les secrets GitHub.
+  - Le fichier docs/monitoring/seuils.md définit les seuils et l'action à mener pour chacun.
+  - Le fichier docs/monitoring/README.md décrit les sources utilisées (statistiques de Streamlit Community Cloud, UptimeRobot, journaux de l'application), leurs limites, et la piste de métriques détaillées si l'API est hébergée plus tard.
+  - Les tests tests/test_monthly_report.py simulent l'API d'UptimeRobot et vérifient la production du rapport.
+verification:
+  - Lancer le workflow manuellement avec workflow_dispatch et vérifier qu'une demande de fusion avec le rapport est ouverte.
+  - Ouvrir le rapport et vérifier le taux de disponibilité et la liste des incidents.
+  - Vérifier qu'aucune clé n'apparaît dans le dépôt.
+  - Lancer les tests du script.
+commandes:
+  - gh workflow run monthly_report.yml
+  - gh run list --workflow=monthly_report.yml --limit 1
+  - git grep -n "UPTIMEROBOT_API_KEY=" || echo "aucune clé dans le dépôt"
+  - pytest tests/test_monthly_report.py -v
+hors_perimetre: |
+  Ce ticket ne couvre ni Prometheus, ni Grafana, ni aucun serveur ou service payant, ni le suivi individuel des utilisateurs.
+dependances: [PULMO-067]
+estimation: S
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : Prometheus et Grafana demandaient un serveur payant ; le suivi repose désormais sur des sources gratuites (statistiques de Streamlit Community Cloud, API d''UptimeRobot, journaux) assemblées par un workflow GitHub Actions mensuel.'

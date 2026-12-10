@@ -1,0 +1,40 @@
+id: PULMO-019
+titre: Import des fichiers CSV dans DuckDB
+epic: 7-BDD
+contexte: |
+  Une fois le schéma créé, la base doit être remplie à partir des fichiers CSV nettoyés. Un import automatisé et contrôlé garantit que la base contient exactement les mêmes données que les fichiers sources, ce qui évite que l'application et les modèles travaillent sur des chiffres différents.
+objectif: |
+  Importer dans la base DuckDB les 8 tables à partir des fichiers CSV nettoyés, vérifier le nombre de lignes de chaque table et journaliser l'opération.
+taches:
+  - Implémenter src/db/import_data.py qui importe les fichiers CSV dans pulmoai.duckdb avec COPY INTO ou duckdb.read_csv().
+  - Importer les 8 tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features.
+  - Comparer pour chaque table le nombre de lignes importées avec celui du fichier source obtenu par wc -l.
+  - Écrire les résultats dans logs/import_data.log.
+  - Écrire les tests dans tests/test_import_data.py.
+criteres:
+  - La commande python src/db/import_data.py se termine avec le code de sortie 0 et remplit la base pulmoai.duckdb.
+  - Les 8 tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features sont importées avec COPY INTO ou duckdb.read_csv().
+  - Le fichier logs/import_data.log contient le nombre de lignes importées par table et la comparaison avec le nombre de lignes des fichiers sources donné par wc -l, avec un écart inférieur à 1 %.
+  - La base remplie pulmoai.duckdb pèse moins de 500 Mo, ce que montre la commande du -h.
+  - La requête SELECT COUNT(*) FROM features renvoie un nombre compris entre 2650 et 2900.
+  - La requête SELECT DISTINCT departement FROM features renvoie les 8 départements.
+  - Le fichier tests/test_import_data.py contient au moins 4 tests (import réussi, nombres de lignes corrects, intégrité des départements, idempotence) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur.
+  - Mesurer la taille de la base avec du -h et vérifier qu'elle est inférieure à 500 Mo.
+  - Exécuter les requêtes de comptage et de départements distincts et vérifier les résultats attendus.
+  - Relire logs/import_data.log et vérifier que l'écart de lignes est inférieur à 1 % pour chaque table.
+  - Lancer pytest et vérifier que les 4 tests au minimum réussissent.
+commandes:
+  - python src/db/import_data.py
+  - du -h pulmoai.duckdb
+  - duckdb pulmoai.duckdb -c 'SELECT COUNT(*) FROM features'
+  - duckdb pulmoai.duckdb -c 'SELECT DISTINCT departement FROM features'
+  - pytest tests/test_import_data.py -v --cov=src/db/import_data
+hors_perimetre: |
+  Ce ticket ne couvre ni l'optimisation des requêtes, ni la mise à jour hebdomadaire des données, qui sera traitée dans le ticket d'automatisation.
+dependances: [PULMO-017, PULMO-018]
+estimation: S
+priorite: MVP
+jalon: M2
+dod: Le script d'import est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

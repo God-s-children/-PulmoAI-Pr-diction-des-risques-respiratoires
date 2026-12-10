@@ -1,0 +1,42 @@
+id: PULMO-072
+titre: Communication dans des congrès et sur les réseaux sociaux
+epic: 21-Publi
+contexte: |
+  Un projet scientifique ouvert gagne à être présenté à la communauté de la santé publique et de l'épidémiologie environnementale, et expliqué au grand public. Les congrès permettent de recueillir des retours d'experts, tandis que les réseaux sociaux et un article de blog touchent un public plus large. Le projet n'ayant pas de budget, il faut privilégier ce qui est gratuit : la soumission d'un résumé est souvent gratuite, mais l'inscription au congrès, le déplacement et l'impression d'un poster sont payants, d'où la recherche de tarifs réduits, de bourses ou de formats en ligne. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Soumettre des résumés à au moins deux congrès en identifiant les solutions de financement, préparer posters et présentations en cas d'acceptation, publier du contenu de vulgarisation sur les réseaux sociaux et un blog gratuit, et documenter l'ensemble.
+taches:
+  - Pour chaque congrès visé, parmi le congrès de la Société française de santé publique, le congrès de l'European Respiratory Society et celui de l'International Society for Environmental Epidemiology, relever le coût de soumission, le coût d'inscription, les tarifs étudiants ou jeunes chercheurs, les bourses de voyage et l'existence d'une participation en ligne.
+  - Soumettre au moins 2 résumés, en priorité là où la soumission est gratuite et où une bourse ou une participation en ligne est possible.
+  - Préparer et exporter un poster scientifique en PDF en cas d'acceptation, en vérifiant si un poster numérique est accepté pour éviter les frais d'impression.
+  - Préparer une présentation orale chronométrée en cas d'acceptation.
+  - Rédiger un fil de discussion pour X ou Bluesky d'au moins 10 messages.
+  - Rédiger un article LinkedIn d'au moins 500 mots.
+  - Rédiger un article de blog technique d'au moins 1500 mots sur une plateforme gratuite (Medium, dev.to ou le site du ticket PULMO-073).
+  - Rédiger la documentation docs/communications/README_communications.md.
+criteres:
+  - Le fichier docs/communications/congres_couts.md indique pour chaque congrès visé les coûts de soumission et d'inscription, les tarifs réduits, les bourses et l'existence d'une participation en ligne, ainsi que la décision prise.
+  - Au moins 2 résumés de congrès sont soumis, chacun de 300 mots au plus avec les parties Background, Methods, Results et Conclusions, dans le respect des dates limites, et le suivi dans docs/communications/congres_submissions.md indique le congrès, la date de soumission, le statut accepté ou refusé, le type poster ou oral et le financement obtenu.
+  - Si un résumé est accepté en poster, le poster au format A0 de 84 par 119 centimètres est créé avec un outil gratuit (LibreOffice Impress, beamerposter ou équivalent), il contient l'introduction, les méthodes avec un schéma du flux, les résultats avec figures et tableaux, les conclusions et un code QR vers le dépôt GitHub ou l'application, et il est exporté en PDF d'au moins 300 points par pouce dans docs/communications/.
+  - Si un résumé est accepté en présentation orale de 10 à 15 minutes, les diapositives comptent au plus 15 diapositives réparties en 2 d'introduction, 3 de méthodes, 6 de résultats, 3 de discussion et conclusion et les remerciements, la répétition chronométrée dure moins de 15 minutes et le fichier PDF est enregistré dans docs/communications/.
+  - Le fil compte au moins 10 messages qui présentent le lancement de PulmoAI, les données OSCOUR, de pollution, de pollen et ERA5, les associations DLNM pour PM2.5 et NO2 telles que mesurées, les performances de XGBoost, l'explicabilité SHAP, l'application publique à son adresse en .streamlit.app et le dépôt GitHub s'il est public, avec des captures d'écran de l'application ou des figures.
+  - L'article LinkedIn de format long compte au moins 500 mots, il est vulgarisé et traite du contexte de la pollution et de la santé respiratoire, des objectifs du projet, des résultats clés tels que mesurés, de l'application interactive, de l'ouverture du code et des données et d'un appel à collaboration, avec des images de l'application et les liens vers elle.
+  - L'article de blog publié gratuitement compte au moins 1500 mots, il constitue un tutoriel technique sur la construction d'un pipeline d'apprentissage automatique de santé et d'environnement avec les étapes d'ingestion, de traitement, de modèles, de couche de services et d'application, les outils Python, R et Streamlit, l'hébergement gratuit, les difficultés des données ouvertes en taux et non en effectifs, les résultats de PulmoAI et des extraits de code.
+  - Le fichier docs/communications/README_communications.md liste les congrès soumis et acceptés, les liens vers les posters et présentations en PDF, les adresses des publications, les statistiques d'engagement, les retours de la communauté et les prochaines étapes avec les soumissions de revues du ticket PULMO-071.
+verification:
+  - Vérifier que le fichier des coûts, le fichier de suivi des soumissions et, le cas échéant, un poster existent dans docs/communications.
+  - Vérifier que les publications renvoient vers l'adresse en .streamlit.app de l'application et non vers un domaine payant.
+  - Ouvrir le fil publié, ou la capture d'écran qui en fait foi, et observer au moins 10 messages avec leurs images.
+commandes:
+  - ls docs/communications/congres_couts.md docs/communications/congres_submissions.md
+  - grep -rn "streamlit.app" docs/communications/ | head
+  - grep -rn "pulmoai.fr" docs/communications/ || echo "aucun domaine payant"
+hors_perimetre: |
+  Ce ticket ne couvre pas la rédaction de l'article scientifique, traitée par le ticket PULMO-071, ni la publicité payante ou la gestion de communauté sur la durée.
+dependances: [PULMO-065]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : liens vers l''application gratuite en .streamlit.app au lieu d''app.pulmoai.fr ; ajout du recensement des coûts des congrès et des solutions de financement, la soumission étant souvent gratuite mais pas l''inscription ; outils et plateformes gratuits ; dépendance au déploiement gratuit (#65).'

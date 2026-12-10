@@ -1,0 +1,44 @@
+id: PULMO-029
+titre: Estimation des multiplicateurs de taux exponentiés (pseudo risques relatifs)
+epic: 9-DLNM
+contexte: |
+  Les courbes d'exposition-réponse montrent la forme de l'effet, mais les épidémiologistes lisent plutôt un chiffre simple : de combien le taux de passages aux urgences est multiplié quand le polluant augmente de 10 µg/m³. Avec une spline sur l'exposition, cet effet change selon le niveau de départ, et il n'existe pas « un coefficient pour 10 unités ». Pour obtenir un chiffre unique par département, comparable à la littérature, on ajuste donc une version des modèles où la dimension de l'exposition est linéaire (argvar=list(fun='lin')), avec la même structure de retard et les mêmes variables de confusion que le ticket PULMO-027. Comme le modèle est gaussien sur le logarithme du taux, l'exponentielle d'un effet est un multiplicateur de taux et non un risque relatif strict, qui supposerait un modèle de Poisson.
+objectif: |
+  Ajuster les 24 modèles à exposition linéaire, calculer pour chacun les multiplicateurs de taux par retard et cumulé pour une hausse de 10 µg/m³, avec leur intervalle de confiance à 95 %, et rédiger leur guide de lecture.
+taches:
+  - Écrire le script R src/models/dlnm_rr.R qui, pour chaque département et chaque polluant, construit une cross-basis avec argvar=list(fun='lin') et l'arglag du ticket PULMO-026, puis ajuste le modèle avec les mêmes variables de confusion que le ticket PULMO-027.
+  - Calculer avec crosspred(cb, model, at=10, cen=0) le multiplicateur pour une hausse de 10 µg/m³ à chaque retard de 0 à 4 semaines (matRRfit, matRRlow, matRRhigh) et l'effet cumulé sur 0 à 4 semaines (allRRfit, allRRlow, allRRhigh), les intervalles étant calculés par crosspred à partir de la matrice de variance-covariance des coefficients.
+  - Enregistrer aussi, pour la méta-analyse, l'effet cumulé sur l'échelle logarithmique (allfit) et son erreur standard (allse).
+  - Comparer, pour chaque modèle, l'AIC du modèle linéaire à celui du modèle spline du ticket PULMO-027, et signaler les cas où la relation est nettement non linéaire.
+  - Enregistrer trois tableaux CSV, un par polluant, contenant une ligne par département.
+  - Rédiger le document docs/dlnm_rr_interpretation.md qui explique comment lire un multiplicateur de taux et quelles sont ses limites.
+  - Écrire les tests testthat qui vérifient la cohérence des multiplicateurs, des intervalles et des fichiers produits.
+criteres:
+  - La commande Rscript src/models/dlnm_rr.R se termine avec le code de sortie 0 en moins de 10 minutes.
+  - Les 24 modèles à exposition linéaire sont ajustés avec argvar=list(fun='lin'), la même structure de retard et les mêmes variables de confusion que les modèles principaux, et ils ont tous convergé.
+  - Les multiplicateurs pour une hausse de 10 µg/m³ sont obtenus avec crosspred(cb, model, at=10, cen=0), séparément pour les retards 0, 1, 2, 3 et 4 semaines, soit cinq valeurs par modèle, et cumulés sur 0 à 4 semaines, avec leurs intervalles de confiance à 95 %.
+  - Les fichiers models/dlnm_rr_pm25.csv, models/dlnm_rr_no2.csv et models/dlnm_rr_o3.csv comptent chacun 8 lignes de départements et les colonnes dept, lag0_rr, lag0_ci_lower, lag0_ci_upper, puis les mêmes colonnes pour les retards 1 à 4, cumul_rr, cumul_ci_lower, cumul_ci_upper, cumul_log et cumul_se, ainsi que aic_lin et aic_spline.
+  - Le document docs/dlnm_rr_interpretation.md explique que le résultat est un multiplicateur de taux et non un risque relatif strict puisque le modèle est gaussien sur le logarithme, donne l'exemple qu'un multiplicateur de 1,05 signifie une hausse de 5 % du taux pour 10 µg/m³ supplémentaires, précise que ce chiffre résume une relation supposée linéaire et renvoie aux courbes du ticket PULMO-028 pour la forme réelle, et décrit les limites, dont le fait que le dénominateur est l'activité des urgences et non la population.
+  - Les tests testthat de tests/test_dlnm_rr.R sont au nombre d'au moins 5 et vérifient que les multiplicateurs sont strictement positifs, que la borne basse est inférieure au multiplicateur lui-même, lui-même inférieur à la borne haute, que les 3 CSV sont créés, que exp(cumul_log) est égal à cumul_rr et que le document d'interprétation existe.
+  - La couverture de code des tests R est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 10 minutes.
+  - Compter les fichiers models/dlnm_rr_*.csv et constater qu'il y en a 3.
+  - Compter les lignes du fichier models/dlnm_rr_pm25.csv et constater qu'il y en a 9, soit l'en-tête et les 8 départements.
+  - Lire le tableau des multiplicateurs cumulés et vérifier que toutes les valeurs sont strictement positives et cohérentes avec cumul_log.
+  - Lancer les tests testthat et constater qu'au moins 5 tests réussissent.
+commandes:
+  - Rscript src/models/dlnm_rr.R
+  - ls models/dlnm_rr_*.csv | wc -l
+  - wc -l models/dlnm_rr_pm25.csv
+  - Rscript -e 'rr <- read.csv("models/dlnm_rr_pm25.csv"); print(summary(rr$cumul_rr)); stopifnot(all(rr$cumul_rr > 0), all(abs(exp(rr$cumul_log) - rr$cumul_rr) < 1e-6))'
+  - Rscript -e 'testthat::test_file("tests/test_dlnm_rr.R")'
+hors_perimetre: |
+  Ce ticket ne couvre pas la combinaison des résultats des huit départements, qui relève de la méta-analyse du ticket suivant, ni les tracés des courbes d'exposition-réponse.
+dependances: [PULMO-027, PULMO-028]
+estimation: M
+priorite: MVP
+jalon: M4
+dod: Le script, les tableaux et le guide de lecture sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : avec une spline sur l''exposition il n''existe pas de coefficient unique « pour 10 unités » ; les multiplicateurs sont désormais calculés sur des modèles à exposition linéaire (fun=''lin'') avec crosspred, qui fournit directement les intervalles (plus besoin de méthode delta ou de bootstrap) ; ajout de l''effet cumulé en logarithme et de son erreur standard pour la méta-analyse.'

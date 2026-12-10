@@ -1,0 +1,44 @@
+id: PULMO-046
+titre: Validation croisée spatiale en excluant un département à la fois
+epic: 13-Valid
+contexte: |
+  La validation temporelle teste le modèle sur le futur des mêmes départements. Elle ne dit rien de sa capacité à fonctionner dans un département qu'il n'a jamais vu. La validation croisée spatiale, appelée leave-one-department-out, ou LODO, comble ce manque, en entraînant le modèle sur sept départements et en le testant sur le huitième, tour à tour pour chacun. Une version purement spatiale serait toutefois trop optimiste : les 8 départements partagent les mêmes semaines, la même incidence régionale des infections respiratoires, les mêmes vacances et une météo voisine, si bien qu'un modèle entraîné sur les autres départements aux mêmes semaines « voit » déjà ces semaines. Le protocole principal combine donc exclusion du département et exclusion de la période de test. L'hypothèse de travail est que l'erreur sera plus élevée que dans la validation temporelle, de l'ordre de 10 à 30 %, mais cette hypothèse doit être mesurée et non supposée.
+objectif: |
+  Mesurer la capacité du modèle XGBoost optimisé à généraliser à un département non vu et à une période future, avec 8 découpages, et comparer ces résultats à la validation temporelle.
+taches:
+  - Écrire le script Python src/models/validate_spatial.py qui définit les 8 découpages, un par département exclu parmi 75, 77, 78, 91, 92, 93, 94 et 95.
+  - Pour chaque découpage, entraîner un XGBoost avec les hyperparamètres du ticket PULMO-038 sur les 7 autres départements et sur la période d'entraînement du ticket PULMO-035 uniquement, puis prédire le département exclu sur la période de test. Les variables indicatrices de département sont retirées pour ce protocole, le département exclu n'ayant pas de modalité apprise.
+  - En complément, mesurer le protocole LODO purement spatial (toutes les semaines), en le signalant comme optimiste.
+  - Calculer pour chaque découpage l'erreur absolue moyenne, la racine de l'erreur quadratique moyenne et le coefficient de détermination, sur l'échelle du taux.
+  - Agréger les métriques par moyenne et écart type sur les 8 découpages.
+  - Comparer la validation spatio-temporelle à la validation temporelle du ticket PULMO-039, restreinte au même département et à la même période de test pour chaque découpage, dans un tableau.
+  - Rédiger le rapport docs/validation_spatiale.md et écrire les tests pytest.
+criteres:
+  - La commande python src/models/validate_spatial.py se termine avec le code de sortie 0 en moins de 30 minutes pour les 8 découpages.
+  - Pour chaque département i parmi 75, 77, 78, 91, 92, 93, 94 et 95, le jeu d'entraînement est l'ensemble des lignes dont le département est différent de i et dont la semaine appartient à la période d'entraînement, le jeu de test est l'ensemble des lignes du département i dont la semaine appartient à la période de test, et un test vérifie qu'aucune semaine de test n'est présente dans l'entraînement.
+  - Les métriques MAE, RMSE et R2 sont calculées pour chacun des 8 départements exclus et enregistrées dans models/spatial_cv_metrics_by_fold.csv avec les colonnes fold_dept, protocole, MAE, RMSE, R2 et n_samples, qui compte 16 lignes de données, 8 pour le protocole spatio-temporel et 8 pour le protocole purement spatial.
+  - Les moyennes et écarts types de MAE, de RMSE et de R2 sur les 8 découpages sont calculés pour chaque protocole et enregistrés dans models/spatial_cv_metrics_summary.csv.
+  - Un tableau comparatif avec les colonnes validation_type, MAE, RMSE et R2 oppose la validation temporelle, la validation spatio-temporelle et la validation purement spatiale, et le rapport en interprète l'écart relatif et l'hétérogénéité spatiale, quelle que soit la valeur observée.
+  - Le rapport docs/validation_spatiale.md décrit les deux protocoles et explique pourquoi le protocole purement spatial est optimiste, présente les métriques par département et agrégées, la comparaison temporelle, une interprétation des départements difficiles à prédire, c'est-à-dire ceux dont la MAE est élevée, et des recommandations, comme un recalibrage local avant un déploiement dans un nouveau département.
+  - Les tests pytest de tests/test_validate_spatial.py sont au nombre d'au moins 5 et vérifient que les 8 découpages sont exécutés, l'absence de semaine de test dans l'entraînement, le calcul des métriques, la création du fichier de synthèse et celle du rapport.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 30 minutes.
+  - Compter les lignes du fichier par découpage et constater qu'il y en a 17, en-tête compris.
+  - Afficher le fichier par découpage avec Python et vérifier qu'il compte 8 lignes par protocole et qu'aucune métrique n'est manquante.
+  - Ouvrir le rapport et vérifier la présence du tableau comparatif des trois validations.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/validate_spatial.py
+  - wc -l models/spatial_cv_metrics_by_fold.csv
+  - python -c 'import pandas as pd; m = pd.read_csv("models/spatial_cv_metrics_by_fold.csv"); print(m); assert (m.groupby("protocole").size() == 8).all(); assert m[["MAE","RMSE","R2"]].notna().all().all()'
+  - pytest tests/test_validate_spatial.py -v
+hors_perimetre: |
+  Ce ticket ne modifie pas les hyperparamètres du modèle et ne couvre pas l'explication des écarts entre départements, traitée dans le ticket suivant.
+dependances: [PULMO-038, PULMO-039]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: La validation spatiale, ses tableaux et son rapport sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : le LODO purement spatial est optimiste, car le modèle voit les mêmes semaines dans les départements voisins (variables régionales partagées) ; le protocole principal exclut désormais aussi la période de test, le LODO spatial étant conservé en complément.'

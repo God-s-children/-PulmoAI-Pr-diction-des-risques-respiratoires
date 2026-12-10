@@ -1,0 +1,42 @@
+id: PULMO-076
+titre: Refonte de l'interface en GraphQL avec abonnements en temps réel
+epic: 22-PostMVP
+contexte: |
+  L'interface actuelle est de type REST, c'est à dire avec un point d'accès par ressource, et l'application doit interroger régulièrement le serveur pour voir de nouvelles données. GraphQL est un langage de requête où le client précise exactement les champs voulus à partir d'un point d'accès unique, et ses abonnements (subscriptions) poussent les mises à jour vers le client par WebSocket. Il reste à évaluer si ce gain justifie la complexité pour PulmoAI, d'où une comparaison documentée. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Ajouter une interface GraphQL avec Strawberry en parallèle de l'interface REST, avec des requêtes, une mutation et un abonnement en temps réel, puis documenter la comparaison et la migration progressive.
+taches:
+  - Définir le schéma GraphQL dans src/api/graphql/schema.py avec les types, les requêtes et la mutation.
+  - Installer Strawberry et monter le routeur GraphQL sur /graphql dans l'application FastAPI.
+  - Écrire les résolveurs qui réutilisent la logique des tickets PULMO-049, PULMO-050 et PULMO-051.
+  - Implémenter l'abonnement predictionUpdates avec un mécanisme de publication et d'abonnement en mémoire ou avec Redis.
+  - Rédiger la comparaison docs/api/rest_vs_graphql.md.
+  - Maintenir les points d'accès REST en parallèle et planifier la migration.
+  - Rédiger la documentation docs/api/graphql_migration.md.
+criteres:
+  - 'Le fichier src/api/graphql/schema.py définit le type Prediction avec les champs departement de type Int!, semaine de type String! au format AAAA-Www, taux_predit de type Float!, intervalle_prediction_90 de type IntervallePrediction! et scenario de type Boolean!, les types DataPoint et Explanation, les requêtes getPrediction(departement: Int!, semaine: String!) renvoyant Prediction, listData(filters: DataFilters) renvoyant [DataPoint!]! et getExplanation renvoyant Explanation, et la mutation triggerIngestion renvoyant Boolean, protégée par une authentification.'
+  - Après pip install strawberry-graphql[fastapi], l'application ajoute la route /graphql avec GraphQLRouter(schema), et les résolveurs query_get_prediction appellent le modèle XGBoost avec la même fonction prepare_features que le ticket PULMO-049, query_list_data appelle DuckDB avec la même table de correspondance et les mêmes requêtes paramétrées que le ticket PULMO-050 et query_get_explanation appelle SHAP comme le ticket PULMO-051.
+  - 'L''abonnement predictionUpdates(departement: Int!) renvoie un Prediction! selon un schéma de publication et d''abonnement en mémoire ou avec Redis, et quand l''ingestion hebdomadaire de nouvelles données se termine, un événement est publié et les clients WebSocket reçoivent les nouvelles prédictions automatiquement, au lieu d''interroger le serveur régulièrement.'
+  - Le document docs/api/rest_vs_graphql.md présente les avantages de GraphQL que sont les requêtes flexibles où le client choisit les champs, un point d'accès unique, les abonnements en temps réel par WebSocket et l'introspection du schéma, ses inconvénients que sont la complexité de mise en place, une mise en cache moins standard et un risque de sur-ingénierie pour des données hebdomadaires, et la décision documentée de garder REST et de passer à GraphQL seulement en cas de besoin fort de temps réel.
+  - Les points d'accès REST des tickets PULMO-049 à PULMO-051 sont conservés pour la compatibilité ascendante, le point d'accès /graphql est ajouté en parallèle, le frontend peut choisir entre REST avec interrogation régulière et abonnements GraphQL en temps réel, et la dépréciation de REST n'est annoncée dans la version 3 que si GraphQL est adopté.
+  - Le fichier docs/api/graphql_migration.md décrit la motivation de la migration, l'architecture avec Strawberry, FastAPI, la publication Redis et WebSocket, le schéma GraphQL complet avec ses types, requêtes, mutations et abonnements, des exemples de requête getPrediction et d'abonnement predictionUpdates, la configuration du client avec Apollo Client pour React ou WebSocket pour Streamlit, et la feuille de route avec REST en version 1, GraphQL en parallèle en version 2 et dépréciation de REST en version 3.
+verification:
+  - Vérifier que le fichier src/api/graphql/schema.py existe.
+  - Vérifier que strawberry est installé avec pip list.
+  - Envoyer une requête d'introspection du schéma au point d'accès /graphql et observer la liste des types dans la réponse, dont IntervallePrediction.
+  - Vérifier que la mutation triggerIngestion refuse une requête non authentifiée.
+  - Vérifier la présence des sections sur les abonnements et les WebSocket dans docs/api/graphql_migration.md.
+commandes:
+  - ls src/api/graphql/schema.py
+  - pip list | grep strawberry
+  - 'curl -X POST http://localhost:8000/graphql -H ''Content-Type: application/json'' -d ''{"query": "{__schema {types {name}}}"}'''
+  - grep -i -E "(subscription|websocket)" docs/api/graphql_migration.md | wc -l
+hors_perimetre: |
+  Ce ticket ne remplace pas l'interface REST existante et ne couvre pas le développement d'un nouveau frontend. La suppression de REST n'est pas prévue dans ce ticket.
+dependances: [PULMO-066]
+estimation: L
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : champ intervalle_confiance_90 renommé intervalle_prediction_90, comme dans l''endpoint REST révisé (#49) ; ajout du champ scenario ; réutilisation explicite de prepare_features et des requêtes paramétrées ; la mutation qui déclenche l''ingestion doit être authentifiée.'

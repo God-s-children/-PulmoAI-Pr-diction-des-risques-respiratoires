@@ -1,0 +1,43 @@
+id: PULMO-050
+titre: Endpoint GET /v1/data pour les séries temporelles filtrées
+epic: 14-API
+contexte: |
+  Le tableau de bord et les utilisateurs de l'API ont besoin de consulter l'historique des taux d'asthme et des polluants. Les données sont stockées dans DuckDB, une base analytique intégrée aux fichiers, très rapide en lecture sur des colonnes. Cet endpoint expose ces séries avec des filtres par département, par période et par variable, et une pagination pour borner les réponses. Les noms de variables exposés par l'API sont courts (pm25, ira) alors que les colonnes de la table features portent les noms canoniques du ticket PULMO-016 (pm25_mean, ira_lag0) : une table de correspondance explicite est donc nécessaire. La semaine est stockée en DATE (lundi de la semaine) dans la base, alors que l'API reçoit le format AAAA-Www : la conversion se fait avant la requête SQL.
+objectif: |
+  Implémenter l'endpoint GET /v1/data qui lit DuckDB en lecture seule et renvoie des séries filtrées et paginées.
+taches:
+  - Créer le schéma Pydantic DataPoint dont les champs de variables dépendent de celles demandées.
+  - Écrire l'endpoint avec ses paramètres de requête, dont les variables, la limite et le décalage.
+  - 'Définir dans src/api/utils.py la correspondance entre noms d''API et colonnes : taux_asthme vers taux_asthme, pm25 vers pm25_mean, no2 vers no2_mean, o3 vers o3_mean, pollen vers pollen_total, temperature vers temperature_mean, humidity vers humidity_mean, ira vers ira_lag0, vacances vers vacances.'
+  - Se connecter à la base DuckDB en lecture seule et construire une requête SQL paramétrée (valeurs passées en paramètres, jamais concaténées dans la chaîne) à partir des filtres validés, les noms de colonnes venant uniquement de la table de correspondance.
+  - Valider les paramètres, soit le format des semaines, la liste des variables autorisées et les départements permis, et convertir les semaines AAAA-Www en date du lundi correspondant.
+  - Ajouter la pagination, avec le nombre total d'éléments dans un en-tête et des liens vers les pages précédente et suivante.
+  - Mesurer et journaliser la durée des requêtes, puis écrire les tests pytest.
+criteres:
+  - L'endpoint est défini dans src/api/routers/data.py par @router.get('/data', response_model=List[DataPoint]) avec une fonction asynchrone get_data dont les paramètres sont departement optionnel, start_week et end_week obligatoires, variables de type liste avec Query par défaut taux_asthme, pm25, no2 et o3, limit égal à 1000 par défaut et offset égal à 0 par défaut.
+  - Le schéma DataPoint contient semaine au format AAAA-Www, departement et un champ numérique pour chaque variable demandée, nommé avec le nom d'API.
+  - La connexion utilise duckdb.connect('data/duckdb/pulmoai.duckdb', read_only=True) et une requête paramétrée de la forme SELECT semaine, departement et les colonnes correspondant aux variables demandées FROM features WHERE semaine BETWEEN ? AND ?, avec en option AND departement = ?, puis ORDER BY departement, semaine LIMIT ? OFFSET ?. Un test vérifie qu'une valeur malveillante dans un paramètre ne modifie pas la requête.
+  - Les semaines de début et de fin sont validées par expression régulière au format AAAA-Www et converties en date du lundi, start_week doit être antérieure ou égale à end_week, les variables doivent appartenir à taux_asthme, pm25, no2, o3, pollen, temperature, humidity, ira et vacances, et le département, s'il est fourni, doit appartenir à 75, 77, 78, 91, 92, 93, 94 et 95.
+  - La limite est plafonnée à 5000 par validation, l'en-tête X-Total-Count contient le résultat de la requête count(*) avec les mêmes filtres, et un en-tête Link au format de la RFC 8288 indique les pages suivante et précédente avec les relations next et prev.
+  - La latence a pour objectif un 95e centile inférieur à 300 millisecondes grâce au stockage en colonnes de DuckDB et à la contrainte d'unicité sur departement et semaine définie au ticket PULMO-018, et le temps de chaque requête est journalisé.
+  - Les tests pytest de tests/test_data_endpoint.py sont au nombre d'au moins 8 et vérifient une réponse 200 pour des paramètres valides, le filtre par département, le filtre par semaines, un sous-ensemble de variables avec la bonne correspondance de colonnes, la pagination avec limite et décalage, un code 422 pour des paramètres invalides, la résistance à l'injection SQL et une latence inférieure à 1 seconde.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer pytest et constater qu'au moins 8 tests réussissent.
+  - Appeler l'endpoint pour Paris sur les semaines 2024-W01 à 2024-W10 avec une limite de 10 et vérifier le code 200 et au plus 10 éléments.
+  - Vérifier que l'en-tête X-Total-Count est présent et cohérent avec le nombre de lignes de la base, et que l'en-tête Link contient rel="next".
+  - Appeler l'endpoint avec une variable inconnue et vérifier le code 422.
+  - Consulter les journaux et vérifier que la durée de chaque requête est enregistrée.
+commandes:
+  - pytest tests/test_data_endpoint.py -v
+  - python -c "from fastapi.testclient import TestClient; from src.api.main import app; client = TestClient(app); resp = client.get('/v1/data?start_week=2024-W01&end_week=2024-W10&departement=75&limit=10'); print(resp.json(), resp.headers.get('X-Total-Count')); assert resp.status_code == 200; assert len(resp.json()) <= 10"
+hors_perimetre: |
+  Ce ticket ne couvre pas la mise en cache avec Redis, prévue après le produit minimal viable, ni l'écriture de données dans la base.
+dependances: [PULMO-019, PULMO-048]
+estimation: M
+priorite: POST
+jalon: POST
+dod: L'endpoint est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : table de correspondance entre noms d''API et colonnes canoniques (les noms pm25 ou ira n''existent pas dans la table features) ; conversion des semaines AAAA-Www en dates ; requêtes paramétrées contre l''injection SQL ; en-tête Link selon la RFC 8288 (et non HAL) ; l''index cité dans le ticket #19 n''existait pas, c''est la contrainte d''unicité du ticket #18 qui sert.'
+  - 'Révision du 10/12/2026 (2) : ticket reporté après le produit minimal viable ; l''hébergement gratuit ne permet pas de faire tourner une API séparée, l''application appelle directement la couche de services (#78).'

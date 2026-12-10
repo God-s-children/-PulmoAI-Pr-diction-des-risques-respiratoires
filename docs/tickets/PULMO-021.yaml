@@ -1,0 +1,38 @@
+id: PULMO-021
+titre: Analyse de la saisonnalité et des tendances par décomposition STL
+epic: 8-EDA
+contexte: |
+  Les passages aux urgences pour asthme et la pollution suivent des cycles saisonniers marqués. L'hypothèse de départ, tirée de la littérature en épidémiologie respiratoire, est que les pics d'asthme se situent en septembre et octobre, avec la rentrée scolaire, et en hiver. Cette hypothèse doit être testée sur les données et non supposée, car la saisonnalité commune à la pollution et à l'asthme est une source de confusion à contrôler dans les modèles.
+objectif: |
+  Décomposer les séries d'asthme et de pollution en tendance, saison et résidu avec la méthode STL, comparer les périodes avant, pendant et après le Covid, et mesurer l'autocorrélation du taux d'asthme.
+taches:
+  - Créer le notebook notebooks/02_saisonnalite.ipynb exécutable de bout en bout en moins de 5 minutes.
+  - Appliquer la décomposition STL (Seasonal-Trend decomposition using Loess, c'est-à-dire séparation d'une série en tendance, saison et résidu par lissage local) avec statsmodels.tsa.seasonal.STL au taux d'asthme et aux polluants PM2.5, NO2 et O3 agrégés pour l'Île-de-France, avec une période saisonnière de 52 semaines.
+  - Identifier les pics saisonniers à partir de la composante saisonnière et les rapprocher de la pollution et de la météo.
+  - Comparer les périodes avant le Covid, pendant le Covid de 2020 à 2021 et après le Covid de 2022 à 2026, avec des moyennes mobiles sur 4 semaines et un test de Kruskal et Wallis, test non paramétrique de comparaison de plusieurs groupes.
+  - Estimer la tendance du taux d'asthme par une régression linéaire sur le temps et tracer l'autocorrélation (ACF) et l'autocorrélation partielle (PACF).
+  - Enregistrer les graphiques dans docs/figures/.
+criteres:
+  - Le notebook notebooks/02_saisonnalite.ipynb s'exécute de bout en bout en moins de 5 minutes.
+  - La décomposition STL est réalisée avec statsmodels.tsa.seasonal.STL sur le taux d'asthme et sur PM2.5, NO2 et O3 agrégés pour l'Île-de-France, avec une période saisonnière de 52 semaines, et produit des graphiques de tendance, de saison et de résidu.
+  - Les pics du taux d'asthme sont identifiés par les semaines où la composante saisonnière est maximale, leurs périodes sont documentées quelles qu'elles soient, et leur lien avec la pollution et la météo est examiné par corrélation.
+  - La comparaison des périodes affiche les moyennes mobiles sur 4 semaines du taux d'asthme avant le Covid, pendant le Covid de 2020 à 2021 et après le Covid de 2022 à 2026, la période avant le Covid étant 2018 à 2019 si les données existent et le début de 2020 sinon, avec un test de Kruskal et Wallis dont la valeur p est rapportée avec un seuil de 0,05.
+  - La tendance est estimée par régression linéaire du taux d'asthme sur le temps, avec la pente et sa valeur p rapportées, et son interprétation est notée comme augmentation, diminution ou stabilité selon le résultat observé.
+  - Les graphiques d'autocorrélation et d'autocorrélation partielle du taux d'asthme sont produits, l'autocorrélation aux retards de 1 à 4 semaines est identifiée et son implication pour le contrôle temporel des modèles est expliquée.
+  - Au moins 8 graphiques sont enregistrés dans docs/figures/, dont les décompositions STL, les comparaisons de périodes, les tendances et les graphiques d'autocorrélation.
+verification:
+  - Exécuter le notebook avec jupyter nbconvert et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les fichiers docs/figures/*saisonnalite*.png et vérifier qu'il y en a au moins 8.
+  - Rechercher dans le notebook les mots septembre, rentrée, hiver et pic, et vérifier que les résultats observés sont commentés.
+  - Vérifier que la valeur p du test de Kruskal et Wallis et celle de la pente de tendance sont affichées.
+commandes:
+  - jupyter nbconvert --execute --to notebook --inplace notebooks/02_saisonnalite.ipynb
+  - ls docs/figures/*saisonnalite*.png | wc -l
+  - grep -E '(septembre|rentrée|hiver|pic)' notebooks/02_saisonnalite.ipynb
+hors_perimetre: |
+  Ce ticket ne couvre pas la modélisation de l'effet de la pollution, qui est traitée dans les tickets du modèle à retards distribués non linéaires. Il ne fait qu'explorer la saisonnalité et les tendances.
+dependances: [PULMO-017]
+estimation: M
+priorite: MVP
+jalon: M3
+dod: Le notebook est livré et s'exécute sans erreur, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

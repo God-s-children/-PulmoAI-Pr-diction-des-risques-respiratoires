@@ -1,0 +1,48 @@
+id: PULMO-028
+titre: Prédictions du modèle DLNM et courbes exposition-réponse
+epic: 9-DLNM
+contexte: |
+  Les 24 modèles DLNM (modèle à retards distribués non linéaires, qui décrit comment l'effet d'un polluant varie à la fois selon son niveau et selon le délai écoulé) ont été ajustés dans le ticket précédent. Leurs coefficients bruts sont difficiles à lire seuls. Il faut les traduire en courbes d'exposition-réponse, qui montrent comment le taux de passages aux urgences évolue quand le polluant augmente. Avec une spline sur l'exposition, un effet ne se lit que par rapport à un niveau de référence (l'argument cen de crosspred) : ce niveau doit être fixé explicitement et identique pour tous les départements, sinon les courbes ne sont pas comparables. Ces courbes servent ensuite à l'interprétation scientifique, à la méta-analyse et à la publication.
+objectif: |
+  Produire, pour chacun des 24 modèles, les prédictions DLNM par rapport à un niveau de référence commun, trois familles de graphiques (effet cumulé, surface en trois dimensions, effet par retard) et un fichier de résultats exploitable.
+taches:
+  - Fixer dans config/config.yaml un niveau de référence commun par polluant (paramètre cen), égal par défaut au 5e centile régional du polluant calculé sur l'ensemble de l'Île-de-France, et documenter ce choix. Une analyse complémentaire avec les valeurs guides 2021 de l'Organisation mondiale de la santé (5 µg/m³ pour PM2.5, 10 µg/m³ pour NO2) peut être ajoutée si ces valeurs sont dans la plage observée.
+  - Écrire le script R src/models/dlnm_predict.R qui charge les 24 modèles ajustés et leurs cross-basis, puis boucle sur les huit départements et les trois polluants.
+  - Calculer pour chaque modèle les prédictions avec la fonction dlnm::crosspred, avec cen égal à la référence du polluant, sur 50 niveaux d'exposition allant du minimum observé au 95e centile du polluant dans le département, avec effet cumulé activé.
+  - Tracer pour chaque modèle la courbe de l'effet cumulé sur 0 à 4 semaines, avec l'intervalle de confiance à 95 % en zone ombrée et la référence marquée.
+  - Tracer pour chaque modèle la surface en trois dimensions croisant le niveau d'exposition et le retard.
+  - Tracer pour chaque modèle les courbes de l'effet par retard (0, 1, 2, 3 et 4 semaines) aux 25e, 50e et 75e centiles d'exposition.
+  - Enregistrer pour chaque modèle un fichier CSV de prédictions contenant l'exposition, le retard, l'effet et les bornes de l'intervalle de confiance.
+  - Écrire les tests testthat qui contrôlent la classe des objets produits, la présence des fichiers et l'absence de valeurs manquantes.
+criteres:
+  - La commande Rscript src/models/dlnm_predict.R se termine avec le code de sortie 0 en moins de 15 minutes pour les 24 modèles.
+  - Le niveau de référence de chaque polluant est lu dans config/config.yaml, il est identique pour les 8 départements, et sa valeur ainsi que sa justification figurent dans docs/dlnm_reference.md.
+  - Les prédictions sont calculées pour chacun des 24 modèles avec dlnm::crosspred(cb, model, cen=reference, at=niveaux), sur 50 niveaux d'exposition entre le minimum observé et le 95e centile du polluant, avec un pas de retard de 0,2 et l'effet cumulé activé, et l'effet vaut 1 (multiplicateur) au niveau de référence.
+  - Les courbes de l'effet cumulé sont enregistrées en 24 fichiers docs/figures/dlnm_overall_dept*.png, chacun avec l'intervalle de confiance à 95 % en zone ombrée et une ligne verticale au niveau de référence.
+  - Les surfaces en trois dimensions croisant exposition et retard sont enregistrées en 24 fichiers docs/figures/dlnm_3d_*.png, tracées avec les angles de vue theta égal à 240 et phi égal à 40.
+  - Les courbes de l'effet par retard, tracées aux 25e, 50e et 75e centiles d'exposition pour les retards 0, 1, 2, 3 et 4 semaines, sont enregistrées en 24 fichiers docs/figures/dlnm_lags_*.png.
+  - Les 24 fichiers models/dlnm_predictions_dept*_*.csv contiennent les colonnes exposition, retard, effet, ci_lower et ci_upper, pour permettre les analyses ultérieures.
+  - Les tests testthat de tests/test_dlnm_predict.R sont au nombre d'au moins 5 et vérifient que l'objet produit est de classe crosspred, que l'effet vaut 1 au niveau de référence, que les PNG et les CSV sont créés et que les intervalles de confiance ne contiennent aucune valeur manquante.
+  - La couverture de code des tests R est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 15 minutes.
+  - Compter les fichiers PNG de chaque famille et constater que chacune en compte 24.
+  - Compter les fichiers CSV de prédictions et constater qu'il y en a 24.
+  - Ouvrir deux ou trois figures au hasard et vérifier que les axes sont nommés, que la zone ombrée de l'intervalle de confiance est visible et que la référence est marquée.
+  - Lancer les tests testthat et constater qu'au moins 5 tests réussissent sans échec.
+commandes:
+  - Rscript src/models/dlnm_predict.R
+  - ls docs/figures/dlnm_overall_*.png | wc -l
+  - ls docs/figures/dlnm_3d_*.png | wc -l
+  - ls docs/figures/dlnm_lags_*.png | wc -l
+  - ls models/dlnm_predictions_*.csv | wc -l
+  - Rscript -e 'testthat::test_file("tests/test_dlnm_predict.R")'
+hors_perimetre: |
+  Ce ticket ne couvre pas le calcul des multiplicateurs pour une hausse de 10 µg/m³ ni leur interprétation, traités dans le ticket suivant, ni la méta-analyse entre départements.
+dependances: [PULMO-027]
+estimation: M
+priorite: MVP
+jalon: M4
+dod: Le script, les figures et les fichiers de prédictions sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : ajout d''un niveau de référence commun (cen) obligatoire pour lire un effet avec une spline sur l''exposition ; plage d''exposition à partir du minimum observé plutôt que de 0 (souvent hors données pour l''ozone) ; un fichier de prédictions par modèle.'

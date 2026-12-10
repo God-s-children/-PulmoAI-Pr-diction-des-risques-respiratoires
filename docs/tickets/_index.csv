@@ -1,0 +1,79 @@
+id,titre,epic,estimation,priorite,jalon,dependances
+PULMO-001,Initialisation du dépôt Git et structure du projet,1-Init,S,MVP,M0,
+PULMO-002,Configuration de l'environnement virtuel Python 3.11,1-Init,S,MVP,M0,PULMO-001
+PULMO-003,Configuration de l'environnement R 4.3 avec renv,1-Init,S,MVP,M0,PULMO-001
+PULMO-004,Mise en place de l'intégration continue GitHub Actions pour Python et R,1-Init,M,MVP,M0,"PULMO-001,PULMO-002,PULMO-003"
+PULMO-005,Fichier de configuration central avec validation de schéma,1-Init,S,MVP,M0,"PULMO-001,PULMO-002"
+PULMO-006,Vérification des taux et des effectifs de passages aux urgences et décision méthodologique,2-Sanit,M,MVP,M1,PULMO-005
+PULMO-007,Téléchargement des taux hebdomadaires d'asthme aux urgences en Île-de-France,2-Sanit,M,MVP,M1,"PULMO-005,PULMO-006"
+PULMO-008,"Nettoyage des données d'asthme aux urgences, cohérence temporelle, valeurs aberrantes et valeurs masquées",2-Sanit,M,MVP,M2,PULMO-007
+PULMO-009,Téléchargement et agrégation hebdomadaire départementale de la pollution de l'air,3-Pollu,L,MVP,M1-M2,PULMO-005
+PULMO-010,Téléchargement et agrégation hebdomadaire départementale de la météo ERA5,4-Meteo,L,MVP,M1-M2,PULMO-005
+PULMO-011,Téléchargement de l'incidence hebdomadaire des infections respiratoires aiguës du réseau Sentinelles,5-Confus,M,MVP,M1,PULMO-005
+PULMO-012,"Téléchargement du calendrier des vacances scolaires des zones A, B et C",5-Confus,S,MVP,M1,PULMO-005
+PULMO-013,Génération des jours fériés français de 2020 à 2026,5-Confus,S,MVP,M1,
+PULMO-014,Téléchargement de la population départementale INSEE,5-Confus,M,MVP,M1,PULMO-005
+PULMO-015,Création de l'indicateur de la période Covid de 2020 et 2021,5-Confus,S,MVP,M1,
+PULMO-016,Fusion des tables par département et par semaine,6-Fusion,M,MVP,M2,"PULMO-008,PULMO-009,PULMO-010,PULMO-011,PULMO-012,PULMO-013,PULMO-014,PULMO-015,PULMO-077"
+PULMO-017,Création des variables dérivées avec retards de 0 à 4 semaines et variables cycliques,6-Fusion,M,MVP,M2,PULMO-016
+PULMO-018,Schéma de la base DuckDB à la maille hebdomadaire,7-BDD,M,MVP,M2,PULMO-002
+PULMO-019,Import des fichiers CSV dans DuckDB,7-BDD,S,MVP,M2,"PULMO-017,PULMO-018"
+PULMO-020,Analyse exploratoire de la qualité des données,8-EDA,M,MVP,M3,PULMO-017
+PULMO-021,Analyse de la saisonnalité et des tendances par décomposition STL,8-EDA,M,MVP,M3,PULMO-017
+PULMO-022,Corrélations croisées entre l'exposition et l'asthme pour les retards de 0 à 4 semaines,8-EDA,M,MVP,M3,PULMO-017
+PULMO-023,Analyse de la colinéarité entre polluants par le facteur d'inflation de la variance,8-EDA,S,MVP,M3,PULMO-017
+PULMO-024,Comparaison des 8 départements d'Île-de-France,8-EDA,M,MVP,M3,PULMO-017
+PULMO-025,Préparation des données pour le modèle DLNM et export par département,9-DLNM,S,MVP,M4,"PULMO-016,PULMO-017"
+PULMO-026,Construction des cross-basis de pollution et de température,9-DLNM,M,MVP,M4,PULMO-025
+PULMO-027,"Ajustement des 24 modèles DLNM gaussiens, 8 départements et 3 polluants",9-DLNM,L,MVP,M4,"PULMO-026,PULMO-077"
+PULMO-028,Prédictions du modèle DLNM et courbes exposition-réponse,9-DLNM,M,MVP,M4,PULMO-027
+PULMO-029,Estimation des multiplicateurs de taux exponentiés (pseudo risques relatifs),9-DLNM,M,MVP,M4,"PULMO-027,PULMO-028"
+PULMO-030,Méta-analyse des résultats DLNM sur les 8 départements,9-DLNM,M,MVP,M4,PULMO-029
+PULMO-031,"Analyses de sensibilité du DLNM, sans la période Covid et avec d'autres paramètres",9-DLNM,L,MVP,M4,PULMO-030
+PULMO-032,Analyse de sensibilité avec les familles quasi-binomiale et bêta,9-DLNM,M,MVP,M4,PULMO-027
+PULMO-033,Comparaison des résultats avec la littérature scientifique,9-DLNM,M,MVP,M4,"PULMO-029,PULMO-030"
+PULMO-034,Rapport scientifique complet sur le DLNM,9-DLNM,L,MVP,M4,PULMO-033
+PULMO-035,Découpage temporel des données en entraînement et test,10-ML,S,MVP,M5,PULMO-017
+PULMO-036,"Modèles de référence, moyenne mobile saisonnière et modèle linéaire généralisé",10-ML,M,MVP,M5,PULMO-035
+PULMO-037,Entraînement d'un modèle XGBoost et comparaison aux modèles de référence,10-ML,M,MVP,M5,PULMO-036
+PULMO-038,Optimisation des hyperparamètres de XGBoost par recherche sur grille,10-ML,M,MVP,M5,PULMO-037
+PULMO-039,Validation finale du modèle XGBoost et analyse des résidus,10-ML,M,MVP,M5,PULMO-038
+PULMO-040,Export du modèle XGBoost avec ses métadonnées,10-ML,S,MVP,M5,PULMO-039
+PULMO-041,Calcul des valeurs SHAP avec TreeExplainer,11-SHAP,M,MVP,M5,PULMO-040
+PULMO-042,"Visualisations SHAP, résumé global, cascades individuelles et dépendances",11-SHAP,M,MVP,M5,PULMO-041
+PULMO-043,"Régression par quantiles avec XGBoost pour les quantiles 5, 50 et 95",12-Incert,M,MVP,M5,PULMO-038
+PULMO-044,Prédiction conforme avec MAPIE et comparaison à la régression par quantiles,12-Incert,M,MVP,M5,PULMO-043
+PULMO-045,"Évaluation de la qualité des intervalles de prédiction, couverture et largeur",12-Incert,M,MVP,M5,PULMO-044
+PULMO-046,Validation croisée spatiale en excluant un département à la fois,13-Valid,M,MVP,M5,"PULMO-038,PULMO-039"
+PULMO-047,Analyse de l'hétérogénéité entre départements des résultats SHAP et DLNM,13-Valid,M,MVP,M5,"PULMO-042,PULMO-030"
+PULMO-048,Structure de l'API FastAPI avec routeurs modulaires,14-API,M,POST,POST,PULMO-002
+PULMO-049,Endpoint POST /v1/predict avec intervalle de prédiction,14-API,M,POST,POST,"PULMO-019,PULMO-040,PULMO-043,PULMO-048"
+PULMO-050,Endpoint GET /v1/data pour les séries temporelles filtrées,14-API,M,POST,POST,"PULMO-019,PULMO-048"
+PULMO-051,Endpoint GET /v1/explain pour les valeurs SHAP d'une prédiction,14-API,M,POST,POST,"PULMO-041,PULMO-048"
+PULMO-052,Structure de l'application Streamlit avec navigation multipages,15-Front,M,MVP,M6,"PULMO-002,PULMO-078"
+PULMO-053,Page d'accueil avec description et avertissements,15-Front,S,MVP,M6,PULMO-052
+PULMO-054,Carte interactive du risque par département d'Île-de-France,15-Front,L,MVP,M6,"PULMO-052,PULMO-078"
+PULMO-055,Graphiques d'évolution temporelle des taux observés et prédits,15-Front,M,MVP,M6,"PULMO-052,PULMO-078"
+PULMO-056,Page d'explicabilité avec valeurs SHAP et graphique en cascade,15-Front,M,MVP,M6,"PULMO-041,PULMO-052,PULMO-078"
+PULMO-057,Tests unitaires des scripts d'ingestion avec simulation des interfaces externes,16-Tests,M,MVP,M7a,"PULMO-007,PULMO-009,PULMO-010,PULMO-077"
+PULMO-058,Tests unitaires des scripts de traitement et de construction des variables,16-Tests,M,MVP,M7a,"PULMO-008,PULMO-016,PULMO-017"
+PULMO-059,Tests unitaires des modèles d'apprentissage automatique et de SHAP,16-Tests,M,MVP,M7a,"PULMO-040,PULMO-043"
+PULMO-060,Tests d'intégration des points d'accès de l'interface FastAPI,16-Tests,M,POST,POST,"PULMO-049,PULMO-050,PULMO-051"
+PULMO-061,"Documentation technique de l'architecture, de la base de données et de l'interface",17-Doc,M,MVP,M7b,"PULMO-019,PULMO-065,PULMO-078"
+PULMO-062,Guide utilisateur du tableau de bord,17-Doc,M,MVP,M7b,PULMO-056
+PULMO-063,Documentation méthodologique des modèles DLNM et d'apprentissage automatique,17-Doc,L,MVP,M7b,"PULMO-034,PULMO-042"
+PULMO-064,Préparation du dépôt pour l'hébergement gratuit sur Streamlit Community Cloud,18-Deploy,S,MVP,M7c,"PULMO-052,PULMO-078"
+PULMO-065,Mise en ligne gratuite de l'application sur Streamlit Community Cloud,18-Deploy,S,MVP,M7c,"PULMO-053,PULMO-054,PULMO-055,PULMO-056,PULMO-064"
+PULMO-066,Déploiement continu gratuit : branche deploy mise à jour par GitHub Actions après réussite des tests,18-Deploy,S,MVP,M7c,"PULMO-004,PULMO-065"
+PULMO-067,Surveillance gratuite de la disponibilité et suivi des journaux de l'application,19-Monitor,S,MVP,M7c,PULMO-065
+PULMO-068,Suivi gratuit de l'usage et de la disponibilité de l'application,19-Monitor,S,POST,POST,PULMO-067
+PULMO-069,Ingestion des données de la région Auvergne-Rhône-Alpes,20-Multi,L,POST,POST,PULMO-019
+PULMO-070,Entraînement de modèles multi-régions Île-de-France et Auvergne-Rhône-Alpes,20-Multi,L,POST,POST,PULMO-069
+PULMO-071,Rédaction d'un article scientifique pour une revue à comité de lecture,21-Publi,L,POST,POST,PULMO-066
+PULMO-072,Communication dans des congrès et sur les réseaux sociaux,21-Publi,M,POST,POST,PULMO-065
+PULMO-073,Création du site web de présentation sur GitHub Pages,21-Publi,M,POST,POST,PULMO-065
+PULMO-074,Demande d'accès aux données quotidiennes de Santé publique France,22-PostMVP,M,POST,POST,PULMO-006
+PULMO-075,Demande d'accès aux effectifs absolus de passages aux urgences de Santé publique France,22-PostMVP,M,POST,POST,PULMO-006
+PULMO-076,Refonte de l'interface en GraphQL avec abonnements en temps réel,22-PostMVP,L,POST,POST,PULMO-066
+PULMO-077,Téléchargement et agrégation hebdomadaire départementale des concentrations de pollen,3-Pollu,M,MVP,M1-M2,"PULMO-005,PULMO-010"
+PULMO-078,"Couche de services Python partagée pour la prédiction, les données et l'explication",14-API,M,MVP,M6,"PULMO-019,PULMO-040,PULMO-041,PULMO-043"

@@ -1,0 +1,37 @@
+id: PULMO-022
+titre: Corrélations croisées entre l'exposition et l'asthme pour les retards de 0 à 4 semaines
+epic: 8-EDA
+contexte: |
+  La corrélation croisée mesure, pour un décalage donné en semaines, le lien entre deux séries, ici une exposition comme la pollution ou la température et le taux d'asthme. Elle donne une première idée des retards auxquels l'effet est le plus marqué avant de construire un modèle complexe. L'hypothèse tirée de la littérature est que les retards optimaux se situent entre 0 et 2 semaines pour la pollution et entre 0 et 1 semaine pour la température, une corrélation supérieure à 0,3 étant jugée substantielle, mais elle doit être vérifiée sur les données.
+objectif: |
+  Calculer les corrélations croisées entre PM2.5, NO2, O3 ou température et le taux d'asthme pour les retards de 0 à 4 semaines, identifier les retards optimaux et en déduire le retard maximal à retenir pour le modèle DLNM.
+taches:
+  - Créer le notebook notebooks/03_ccf.ipynb exécutable de bout en bout en moins de 5 minutes.
+  - Calculer les corrélations croisées (CCF, Cross-Correlation Function) avec statsmodels.tsa.stattools.ccf pour PM2.5, NO2, O3 et la température face au taux d'asthme, pour des retards de moins 4 à plus 4 semaines, en se concentrant sur les retards positifs de 0 à 4, et enregistrer les résultats dans un fichier CSV.
+  - Identifier pour chaque variable le retard où la corrélation est maximale et rapporter sa valeur.
+  - Comparer la moyenne pour l'Île-de-France aux résultats individuels des 8 départements et quantifier l'hétérogénéité.
+  - Produire les graphiques dans docs/figures/.
+  - Rédiger la section « Lags retenus DLNM » qui recommande le retard maximal à partir des résultats observés.
+criteres:
+  - Le notebook notebooks/03_ccf.ipynb s'exécute de bout en bout en moins de 5 minutes.
+  - Les corrélations croisées sont calculées avec statsmodels.tsa.stattools.ccf pour PM2.5, NO2, O3 et la température face au taux d'asthme, pour des retards de moins 4 à plus 4 semaines, et les résultats sont tabulés dans un fichier CSV.
+  - Pour chaque polluant, le retard où la corrélation croisée est maximale est identifié et documenté quel que soit le retard observé, avec la valeur de la corrélation rapportée.
+  - La comparaison des départements présente la corrélation croisée moyenne pour l'Île-de-France et les corrélations individuelles des 8 départements, et quantifie l'hétérogénéité par l'écart type et l'étendue de la corrélation au retard optimal.
+  - Au moins 12 graphiques sont enregistrés dans docs/figures/, dont les courbes de corrélation croisée par polluant, une carte de chaleur des retards optimaux par département et une comparaison entre polluants.
+  - La section « Lags retenus DLNM » recommande le retard maximal du modèle à partir des résultats observés, avec une justification reproductible.
+verification:
+  - Exécuter le notebook avec jupyter nbconvert et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les fichiers docs/figures/*ccf*.png et vérifier qu'il y en a au moins 12.
+  - Rechercher dans le notebook les expressions lag optimal, CCF maximum et 0-4 semaines, et vérifier qu'elles figurent dans les commentaires.
+  - Relire la section « Lags retenus DLNM » et vérifier que la recommandation s'appuie sur les valeurs observées.
+commandes:
+  - jupyter nbconvert --execute --to notebook --inplace notebooks/03_ccf.ipynb
+  - ls docs/figures/*ccf*.png | wc -l
+  - grep -E '(lag optimal|CCF maximum|0-4 semaines)' notebooks/03_ccf.ipynb
+hors_perimetre: |
+  Ce ticket ne couvre pas l'estimation de l'effet de la pollution, qui sera faite par le modèle DLNM. Une corrélation croisée ne contrôle ni la saisonnalité ni les variables de confusion.
+dependances: [PULMO-017]
+estimation: M
+priorite: MVP
+jalon: M3
+dod: Le notebook est livré et s'exécute sans erreur, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

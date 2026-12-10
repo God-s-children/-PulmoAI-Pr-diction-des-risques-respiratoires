@@ -1,0 +1,39 @@
+id: PULMO-003
+titre: Configuration de l'environnement R 4.3 avec renv
+epic: 1-Init
+contexte: |
+  Le projet PulmoAI utilise R 4.3 spécifiquement pour les modèles DLNM qui permettent d'analyser les effets retardés non linéaires de la pollution sur la santé respiratoire. Le package dlnm n'est disponible que sous R et constitue le cœur scientifique de la validation causale du projet. L'outil renv permet de gérer les dépendances R de manière reproductible, similaire à ce que fait venv pour Python.
+objectif: |
+  Configurer un environnement R 4.3 avec renv et installer les packages essentiels pour les analyses DLNM, en garantissant la reproductibilité de l'environnement entre différents postes de travail.
+taches:
+  - Vérifier que R 4.3 ou supérieur est installé sur le système avec R --version.
+  - Initialiser renv dans le projet avec renv::init() pour créer la structure de gestion des dépendances.
+  - "Installer les packages R nécessaires aux modèles DLNM : dlnm pour les modèles à retards distribués, mgcv pour les splines de lissage, metafor pour les méta-analyses et testthat pour les tests unitaires."
+  - Créer un snapshot de l'environnement avec renv::snapshot() pour figer les versions des packages dans le fichier renv.lock.
+  - Documenter dans le README la procédure d'installation de R et de restauration de l'environnement renv pour les contributeurs.
+  - Vérifier que le package dlnm s'importe correctement et que ses fonctions principales sont accessibles.
+criteres:
+  - Le dossier renv existe dans le répertoire racine avec les sous-dossiers library, local et staging.
+  - La commande R --version renvoie une version 4.3.0 ou supérieure.
+  - Le fichier renv.lock existe et contient au moins 20 packages avec leurs versions exactes au format JSON.
+  - L'exécution de renv::restore() dans une nouvelle session R installe tous les packages sans erreur.
+  - Le fichier README.md contient une section dédiée à la configuration de l'environnement R avec les commandes renv nécessaires.
+  - Le chargement du package dlnm avec library(dlnm) réussit et la fonction crossbasis est accessible.
+verification:
+  - Lancer R et vérifier la version installée.
+  - Vérifier que renv est initialisé en listant le contenu du dossier renv.
+  - Ouvrir le fichier renv.lock et compter le nombre de packages déclarés.
+  - Tester la restauration de l'environnement dans une nouvelle session R avec renv::restore().
+  - Charger le package dlnm et vérifier que les fonctions principales sont disponibles.
+commandes:
+  - R --version
+  - ls -la renv/
+  - Rscript -e "renv::restore()"
+  - Rscript -e "library(dlnm); print(crossbasis)"
+hors_perimetre: |
+  Ce ticket ne couvre pas l'installation des packages R pour le data wrangling comme dplyr ou tidyr, ni les packages de visualisation comme ggplot2. Ces dépendances seront ajoutées au fur et à mesure des besoins dans les tickets d'analyse exploratoire.
+dependances: [PULMO-001]
+estimation: S
+priorite: MVP
+jalon: M0
+dod: L'environnement R 4.3 avec renv est configuré, les packages DLNM essentiels sont installés et le fichier renv.lock est versionné.

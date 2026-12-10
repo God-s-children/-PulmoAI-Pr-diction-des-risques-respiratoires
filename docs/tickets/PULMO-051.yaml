@@ -1,0 +1,41 @@
+id: PULMO-051
+titre: Endpoint GET /v1/explain pour les valeurs SHAP d'une prédiction
+epic: 14-API
+contexte: |
+  Une prédiction de risque respiratoire n'est acceptée que si l'on peut expliquer ce qui la produit. Cet endpoint renvoie, pour un jeu de conditions donné, la contribution de chaque variable à la prédiction, calculée avec SHAP (SHapley Additive exPlanations). Il réutilise l'explicateur et la préparation des variables du ticket de prédiction, afin que les deux endpoints restent cohérents.
+objectif: |
+  Implémenter l'endpoint GET /v1/explain qui renvoie les valeurs SHAP d'une instance, la valeur de base, la prédiction et les 10 variables qui contribuent le plus.
+taches:
+  - Créer le schéma Pydantic ExplainResponse.
+  - Charger l'explicateur SHAP au démarrage de l'application et le conserver en mémoire.
+  - Factoriser la fonction de préparation des variables dans src/api/utils.py pour la partager avec l'endpoint de prédiction.
+  - Calculer les valeurs SHAP de l'instance, la valeur de base et la prédiction.
+  - Construire la liste des 10 principales contributions triées par valeur absolue décroissante.
+  - Mesurer la durée du calcul, la journaliser et écrire les tests pytest.
+criteres:
+  - L'endpoint est défini dans src/api/routers/explain.py par @router.get('/explain', response_model=ExplainResponse) avec une fonction asynchrone explain qui reçoit departement, semaine, pm25, no2, o3, temperature, humidity et les autres variables nécessaires.
+  - Le schéma ExplainResponse contient departement, semaine, shap_values sous forme de dictionnaire de nom de variable vers nombre, expected_value, prediction, et top_contributors, liste des 10 contributions classées par valeur absolue de shap_value décroissante, chacune avec feature, shap_value et feature_value.
+  - L'explicateur models/shap_explainer_v1.pkl du ticket PULMO-041 est chargé au démarrage avec @app.on_event('startup'), conservé en mémoire et réutilisé pour toutes les requêtes.
+  - La fonction prepare_features du ticket PULMO-049 est factorisée dans src/api/utils.py pour être partagée sans duplication, et produit un tableau d'une ligne.
+  - Le calcul utilise shap_values égal à explainer.shap_values(X)[0], vecteur à une dimension, expected_value égal à explainer.expected_value et prediction égal à model.predict(X)[0].
+  - Les 10 principales contributions sont obtenues en associant feature_names, shap_values et X[0], en triant par valeur absolue de shap_value décroissante et en gardant les 10 premières au format feature, shap_value et feature_value.
+  - La latence a pour objectif un 95e centile inférieur à 1 seconde grâce à l'optimisation de TreeExplainer, et la durée du calcul SHAP est journalisée.
+  - Les tests pytest de tests/test_explain_endpoint.py sont au nombre d'au moins 6 et vérifient une réponse 200 pour des paramètres valides, un dictionnaire shap_values non vide, une liste top_contributors de longueur 10, une valeur expected_value de type nombre, un code 422 pour des paramètres invalides et une latence inférieure à 2 secondes, avec une couverture de code supérieure ou égale à 80 %.
+verification:
+  - Lancer pytest et constater qu'au moins 6 tests réussissent.
+  - Appeler l'endpoint pour Paris en semaine 2024-W10 avec des valeurs de polluants et de météo et vérifier le code 200 et la présence de shap_values.
+  - Vérifier que top_contributors contient 10 éléments triés par valeur absolue décroissante.
+  - Vérifier que la somme de la valeur de base et des valeurs SHAP est cohérente avec la prédiction.
+  - Appeler l'endpoint avec des paramètres manquants et vérifier le code 422.
+commandes:
+  - pytest tests/test_explain_endpoint.py -v
+  - python -c "from fastapi.testclient import TestClient; from src.api.main import app; client = TestClient(app); resp = client.get('/v1/explain?departement=75&semaine=2024-W10&pm25=25&no2=40&o3=50&temperature=12&humidity=70'); print(resp.json()); assert resp.status_code == 200; assert 'shap_values' in resp.json()"
+hors_perimetre: |
+  Ce ticket ne couvre pas les visualisations SHAP côté interface et ne recalcule pas l'explicateur. Il ne gère pas non plus l'authentification.
+dependances: [PULMO-041, PULMO-048]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : ticket reporté après le produit minimal viable ; l''hébergement gratuit ne permet pas de faire tourner une API séparée, l''application appelle directement la couche de services (#78).'

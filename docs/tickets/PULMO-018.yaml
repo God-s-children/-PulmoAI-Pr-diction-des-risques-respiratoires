@@ -1,0 +1,37 @@
+id: PULMO-018
+titre: Schéma de la base DuckDB à la maille hebdomadaire
+epic: 7-BDD
+contexte: |
+  DuckDB est une base de données analytique qui fonctionne sans serveur, directement dans un fichier, ce qui convient à un projet mené par une seule personne. Le projet a besoin d'un schéma explicite pour garantir l'intégrité des données, par exemple l'absence de doublons pour un même département et une même semaine, et pour que l'application et les modèles lisent les mêmes tables.
+objectif: |
+  Écrire le script SQL qui crée les 8 tables de la base DuckDB avec leurs contraintes et leurs types, et documenter le schéma avec un diagramme entité relation.
+taches:
+  - Écrire le fichier src/db/schema.sql avec une instruction CREATE TABLE pour chacune des 8 tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features.
+  - Définir pour chaque table une clé primaire id et une contrainte d'unicité sur le couple departement et semaine pour éviter les doublons.
+  - Choisir les types de colonnes, soit DATE pour la semaine qui est le lundi de la semaine, VARCHAR(2) pour le département, FLOAT pour les mesures et BOOLEAN pour les indicateurs.
+  - Ajouter des clés étrangères lorsqu'elles sont applicables.
+  - Rédiger la documentation docs/schema_bdd.md avec un diagramme entité relation en Mermaid ou en texte, la description des tables, des colonnes, des types et des contraintes.
+criteres:
+  - Le fichier src/db/schema.sql contient 8 instructions CREATE TABLE pour les tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features.
+  - Chaque table possède une clé primaire id et une contrainte UNIQUE sur le couple departement et semaine, afin d'éviter les doublons.
+  - Les types sont appropriés, avec semaine de type DATE qui désigne le lundi de la semaine, departement de type VARCHAR(2) pour les codes 75 à 95, et FLOAT pour taux_passages_asthme_sau, pm25_mean et temperature_mean, et BOOLEAN pour vacances et periode_covid.
+  - La commande duckdb pulmoai.duckdb < src/db/schema.sql se termine avec le code de sortie 0 et crée une base vide pulmoai.duckdb de moins de 10 Mo.
+  - La commande duckdb pulmoai.duckdb -c '.tables' affiche les 8 tables.
+  - Le fichier docs/schema_bdd.md contient au moins 60 lignes, avec un diagramme entité relation en Mermaid ou en texte, la description des 8 tables, de leurs colonnes, de leurs types et de leurs contraintes.
+verification:
+  - Exécuter le script SQL dans DuckDB et vérifier qu'il se termine sans erreur.
+  - Lister les tables avec la commande .tables et compter qu'il y en a 8.
+  - Mesurer la taille du fichier de base avec du -h et vérifier qu'elle est inférieure à 10 Mo.
+  - Compter les lignes de docs/schema_bdd.md et vérifier qu'elles sont au moins 60.
+commandes:
+  - duckdb pulmoai.duckdb < src/db/schema.sql
+  - duckdb pulmoai.duckdb -c '.tables'
+  - du -h pulmoai.duckdb
+  - wc -l docs/schema_bdd.md
+hors_perimetre: |
+  Ce ticket ne couvre pas le chargement des données, qui fait l'objet du ticket suivant. Il ne crée que la structure vide de la base.
+dependances: [PULMO-002]
+estimation: M
+priorite: MVP
+jalon: M2
+dod: Le schéma SQL et sa documentation sont livrés, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

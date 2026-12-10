@@ -1,0 +1,36 @@
+id: PULMO-023
+titre: Analyse de la colinéarité entre polluants par le facteur d'inflation de la variance
+epic: 8-EDA
+contexte: |
+  Les polluants PM2.5, NO2 et O3 varient souvent ensemble, car ils partagent des sources comme le trafic. Lorsque deux variables sont très corrélées, un modèle qui les inclut toutes les deux peine à séparer leurs effets. L'hypothèse de départ est que PM2.5 et NO2 sont corrélés entre 0,6 et 0,8 et que O3 est anticorrélé autour de moins 0,3, ce qui conduirait à des modèles séparés par polluant, mais ce sont les valeurs observées qui décident.
+objectif: |
+  Mesurer la colinéarité entre les trois polluants par les corrélations de Pearson et le facteur d'inflation de la variance, puis décider et documenter si les modèles DLNM sont séparés par polluant ou multipolluants.
+taches:
+  - Créer le notebook notebooks/04_vif.ipynb exécutable de bout en bout en moins de 3 minutes.
+  - Calculer la matrice de corrélation de Pearson entre PM2.5, NO2 et O3 et en produire une carte de chaleur.
+  - Calculer le facteur d'inflation de la variance (VIF, Variance Inflation Factor, qui mesure de combien la variance d'un coefficient augmente à cause de la colinéarité) avec statsmodels.stats.outliers_influence.variance_inflation_factor pour chaque polluant.
+  - Appliquer la règle de décision selon laquelle des modèles séparés sont retenus si le VIF dépasse 5 pour au moins deux polluants, et un modèle multipolluant reste possible sinon.
+  - Rédiger le document docs/decisions/collinearite_polluants.md avec les valeurs observées et la décision justifiée.
+criteres:
+  - Le notebook notebooks/04_vif.ipynb s'exécute de bout en bout en moins de 3 minutes.
+  - La matrice de corrélation de Pearson entre PM2.5, NO2 et O3 est calculée et rapportée pour chaque paire, une carte de chaleur est générée et les corrélations supérieures à 0,7 sont identifiées quelle que soit la valeur observée.
+  - Le VIF de chaque polluant est calculé avec statsmodels.stats.outliers_influence.variance_inflation_factor, les valeurs sont rapportées, et l'interprétation précise qu'un VIF supérieur à 5 est problématique et qu'un VIF supérieur à 10 est sévère.
+  - La règle de décision appliquée est documentée, soit des modèles séparés si le VIF dépasse 5 pour au moins deux polluants et un modèle multipolluant possible sinon, et la décision est justifiée par les valeurs de VIF observées.
+  - Le document docs/decisions/collinearite_polluants.md contient au moins 30 lignes avec les valeurs de VIF en tableau, les corrélations rapportées et la décision finale, modèles séparés ou multipolluant, justifiée par les résultats observés.
+  - Ce document contient au moins 3 lignes mentionnant VIF, modèles séparés ou colinéarité, ce que vérifie la commande grep indiquée plus bas.
+verification:
+  - Exécuter le notebook avec jupyter nbconvert et vérifier qu'il se termine sans erreur en moins de 3 minutes.
+  - Compter les lignes du document de décision avec wc -l et vérifier qu'elles sont au moins 30.
+  - Compter avec grep les lignes contenant VIF, modèles séparés ou colinéarité et vérifier que le total est d'au moins 3.
+  - Relire la décision et vérifier qu'elle cite les valeurs de VIF observées.
+commandes:
+  - jupyter nbconvert --execute --to notebook --inplace notebooks/04_vif.ipynb
+  - wc -l docs/decisions/collinearite_polluants.md
+  - grep -E '(VIF|modèles séparés|colinéarité)' docs/decisions/collinearite_polluants.md | wc -l
+hors_perimetre: |
+  Ce ticket ne couvre pas l'ajustement des modèles DLNM, qui suivra la décision prise ici. Il ne traite pas non plus la colinéarité entre retards d'une même variable.
+dependances: [PULMO-017]
+estimation: S
+priorite: MVP
+jalon: M3
+dod: Le notebook et le document de décision sont livrés, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

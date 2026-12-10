@@ -1,0 +1,39 @@
+id: PULMO-047
+titre: Analyse de l'hétérogénéité entre départements des résultats SHAP et DLNM
+epic: 13-Valid
+contexte: |
+  Le projet produit deux familles de résultats, l'importance des variables selon SHAP pour le modèle prédictif, et les coefficients du DLNM (modèle à retards distribués non linéaires) pour l'effet des polluants. Ces résultats peuvent varier d'un département à l'autre. Comprendre pourquoi, en lien avec le degré d'urbanisation, est essentiel pour savoir si un modèle unique est adapté à toute l'Île-de-France. L'hypothèse à examiner est que les départements urbains denses et périurbains diffèrent, sans la présupposer.
+objectif: |
+  Comparer par département l'importance SHAP et les coefficients du DLNM, identifier les départements atypiques et examiner leur lien avec l'urbanisation.
+taches:
+  - Créer le carnet notebooks/06_heterogeneite.ipynb qui charge les valeurs SHAP du ticket PULMO-041 et les coefficients du ticket PULMO-029.
+  - Segmenter les valeurs SHAP par département et calculer les 10 variables les plus importantes de chacun, puis les comparer au classement global du ticket PULMO-042.
+  - Calculer pour chaque polluant les écarts standardisés, appelés scores Z, des coefficients exponentiés cumulés des 8 départements, et tracer les diagrammes en forêt correspondants.
+  - Identifier les départements atypiques à partir d'un score Z agrégé.
+  - Calculer la corrélation de rang de Spearman entre l'urbanisation et, d'une part, les coefficients du DLNM, d'autre part, l'importance SHAP des polluants.
+  - Produire au moins 8 graphiques et rédiger les conclusions dans le carnet.
+criteres:
+  - Le carnet notebooks/06_heterogeneite.ipynb est créé et s'exécute entièrement en moins de 10 minutes.
+  - Les valeurs SHAP du ticket PULMO-041 sont segmentées par département, les 10 variables les plus importantes sont calculées pour chacun des 8 départements et comparées au top 10 global, avec une carte de chaleur du classement des variables par département.
+  - Les coefficients exponentiés cumulés des polluants PM2.5, NO2 et O3 du ticket PULMO-029 sont repris pour les 8 départements, un diagramme en forêt est tracé par polluant en se concentrant sur l'hétérogénéité, et le score Z, égal à la différence entre le coefficient et la moyenne divisée par l'écart type, est calculé.
+  - Le score Z agrégé, égal à la moyenne des valeurs absolues des scores Z sur les 3 polluants du DLNM combinée à l'écart de classement SHAP, est calculé, et les départements dont il dépasse 2 sont identifiés et caractérisés, par exemple urbain dense ou périurbain.
+  - La corrélation de Spearman, avec sa valeur p, est calculée entre la densité de population issue de data/raw/population_idf.csv du ticket PULMO-014, ainsi qu'un classement d'urbanisation approché par l'ordre 75, 92, 93, 94, 91, 78, 95 puis 77, et d'une part les coefficients du DLNM, d'autre part l'importance SHAP des polluants.
+  - Au moins 8 graphiques sont enregistrés dans docs/figures/, dont la carte de chaleur du classement SHAP, les diagrammes en forêt du DLNM par polluant, les nuages de points entre urbanisation et coefficients et les boîtes à moustaches comparant les départements urbains et périurbains.
+  - La section de conclusions du carnet, d'au moins 30 lignes en cellules Markdown, examine si les départements urbains denses 75, 92 et 93 diffèrent des départements périurbains 77 et 78, discute les implications pour le déploiement, comme un recalibrage local, et commente la cohérence entre les résultats SHAP et ceux du DLNM.
+verification:
+  - Exécuter le carnet avec nbconvert et vérifier qu'il se termine sans erreur en moins de 10 minutes.
+  - Compter les fichiers de graphiques d'hétérogénéité et constater qu'il y en a au moins 8.
+  - Vérifier que la table des 8 départements affiche des scores Z sans valeur manquante.
+  - Rechercher les mots urbain et périurbain dans le carnet et constater qu'ils apparaissent au moins 5 fois.
+  - Lire la section de conclusions et vérifier qu'elle compte au moins 30 lignes.
+commandes:
+  - jupyter nbconvert --execute --to notebook --inplace notebooks/06_heterogeneite.ipynb
+  - ls docs/figures/*heterogeneite*.png | wc -l
+  - grep -ci 'urbain' notebooks/06_heterogeneite.ipynb
+hors_perimetre: |
+  Ce ticket ne réentraîne aucun modèle et ne produit pas de nouvelle estimation du DLNM. Il se limite à l'analyse des résultats déjà calculés.
+dependances: [PULMO-042, PULMO-030]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

@@ -1,0 +1,43 @@
+id: PULMO-056
+titre: Page d'explicabilité avec valeurs SHAP et graphique en cascade
+epic: 15-Front
+contexte: |
+  Un modèle de prédiction n'est utile que si l'on comprend pourquoi il prédit une valeur. SHAP est une méthode qui attribue à chaque variable une contribution, positive ou négative, à la prédiction d'un modèle. Cette page présente ces contributions sous forme de graphique en cascade (waterfall) et de phrases en langage courant, et permet de comparer un département urbain dense avec un département périurbain. Les contributions SHAP décrivent le fonctionnement du modèle et non un effet causal de la pollution, ce que la page doit rappeler. Les explications viennent directement de la couche de services du ticket PULMO-078.
+objectif: |
+  Implémenter la page d'explicabilité qui calcule les valeurs SHAP d'une prédiction, affiche les dix principales contributions en cascade, les commente en langage vulgarisé et compare deux départements.
+taches:
+  - Implémenter render_page() dans src/frontend/pages/explicabilite.py avec le titre Explicabilité prédictions SHAP values.
+  - Ajouter les sélecteurs de la barre latérale pour le département et la semaine, et un mode scénario optionnel pour la pollution et la météo.
+  - Appeler src.services.explain.explain et lire les valeurs SHAP, la valeur de base, la prédiction et les principaux contributeurs, avec mise en cache par @st.cache_data.
+  - Construire le graphique en cascade des dix principales contributions avec Plotly ou Matplotlib.
+  - Générer des explications textuelles vulgarisées pour les cinq premiers contributeurs, avec un rappel que SHAP décrit le modèle et non un lien de cause à effet.
+  - Ajouter la comparaison de deux départements avec deux cascades côte à côte et un commentaire sur les écarts.
+  - Écrire les tests dans tests/test_explicabilite_page.py.
+criteres:
+  - Le fichier src/frontend/pages/explicabilite.py définit render_page() qui affiche st.title('Explicabilité prédictions - SHAP values').
+  - La barre latérale propose st.sidebar.selectbox('Département') parmi 75, 77, 78, 91, 92, 93, 94 et 95, le choix de la semaine parmi celles de la base, et une case Mode scénario qui affiche des st.sidebar.number_input pour PM2.5, NO2, O3, la température et l'humidité, initialisés aux valeurs observées de la semaine.
+  - L'appel à explain(departement, semaine, overrides) de la couche de services, sans aucun appel HTTP, renvoie shap_values, expected_value, prediction et top_contributors, qui sont lus par la page.
+  - Le graphique en cascade, en Plotly ou en Matplotlib si c'est plus simple, montre les 10 contributeurs dont la valeur SHAP absolue est la plus grande, avec la valeur SHAP en axe horizontal, un enchaînement de la valeur de base vers la prédiction, le nom et la valeur de chaque variable, le rouge pour une contribution qui augmente la prédiction et le bleu pour une contribution qui la diminue, et une note précisant que les valeurs sont sur l'échelle log(taux + 1).
+  - 'Une section Markdown intitulée Interprétation vulgarisée génère pour les 5 premiers contributeurs une phrase du type : le niveau de PM2.5 est de tant de microgrammes par mètre cube, au dessus de la médiane, et pousse la prédiction vers le haut de tant, et rappelle que cette contribution décrit le modèle et ne prouve pas un effet de la pollution.'
+  - Un bouton Comparer avec autre département permet de choisir un second département, d'appeler explain pour la même semaine, d'afficher les deux cascades côte à côte et de commenter les différences de contribution de la pollution, par exemple entre le département 75 urbain dense et le département 77 périurbain.
+  - Le calcul d'une explication dure moins de 2 secondes grâce à TreeExplainer, avec st.spinner('Calcul SHAP values...') affiché.
+  - Le fichier tests/test_explicabilite_page.py contient au moins 5 tests qui vérifient que render_page() est appelable, que la couche de services est simulée, que la cascade est générée, qu'au moins 3 explications textuelles avec le rappel non causal sont produites et que la comparaison de départements fonctionne, avec une couverture d'au moins 70 %.
+verification:
+  - Exécuter pytest sur tests/test_explicabilite_page.py et observer au moins 5 tests réussis.
+  - Importer render_page depuis Python et observer qu'aucune erreur n'est levée.
+  - Lancer streamlit run, ouvrir la page Explicabilité SHAP, et observer la cascade des 10 contributeurs avec ses couleurs, les phrases d'interprétation et le rappel non causal.
+  - Cliquer sur Comparer avec autre département et observer deux cascades côte à côte avec un commentaire.
+  - Chronométrer le calcul d'une explication et observer qu'il dure moins de 2 secondes.
+commandes:
+  - pytest tests/test_explicabilite_page.py -v
+  - python -c "from src.frontend.pages.explicabilite import render_page"
+  - streamlit run src/frontend/app.py
+hors_perimetre: |
+  Ce ticket ne couvre pas le calcul des valeurs SHAP, qui relève de la couche de services (ticket PULMO-078) et de l'explicateur du ticket PULMO-041. La page se limite à les afficher et à les commenter.
+dependances: [PULMO-041, PULMO-052, PULMO-078]
+estimation: M
+priorite: MVP
+jalon: M6
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : hébergement gratuit sans API séparée, les explications viennent de la couche de services (#78) au lieu de /v1/explain ; valeurs d''entrée lues dans la base par défaut, saisie manuelle en mode scénario ; rappel que SHAP décrit le modèle et non un effet causal.'

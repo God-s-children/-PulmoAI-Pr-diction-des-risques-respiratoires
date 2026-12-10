@@ -1,0 +1,46 @@
+id: PULMO-010
+titre: Téléchargement et agrégation hebdomadaire départementale de la météo ERA5
+epic: 4-Meteo
+contexte: |
+  La température et l'humidité modifient à la fois la pollution et la santé respiratoire. Elles doivent donc être prises en compte dans les modèles pour ne pas attribuer à la pollution un effet qui vient du climat. ERA5 est une réanalyse météorologique du centre européen Copernicus qui fournit des valeurs horaires sur une grille de 0,25 degré, qu'il faut ramener aux départements et aux semaines. ERA5 ne fournit pas directement l'humidité relative à 2 mètres : elle se calcule à partir de la température et de la température du point de rosée à 2 mètres.
+objectif: |
+  Télécharger la température et la température du point de rosée à 2 mètres horaires d'ERA5 pour l'Île-de-France de 2020 à 2026, calculer l'humidité relative, puis agréger par département et par semaine dans data/clean/meteo_semaine.csv.
+taches:
+  - Implémenter src/ingestion/fetch_era5.py pour télécharger via l'interface CDS de Copernicus les variables 2m_temperature (t2m) et 2m_dewpoint_temperature (d2m) du jeu reanalysis-era5-single-levels, horaires, sur la grille de 0,25 degré couvrant 48 à 49,5 degrés nord et 1,5 à 3,5 degrés est, de 2020 à 2026.
+  - Configurer la clé d'accès CDS dans le fichier ~/.cdsapirc ou dans une variable d'environnement.
+  - Calculer l'humidité relative horaire à partir de t2m et d2m avec la formule de Magnus, en pourcentage, et la borner à 100 %.
+  - Implémenter src/processing/aggregate_meteo.py qui calcule pour chaque département une moyenne des mailles pondérée par la surface d'intersection de chaque maille avec le polygone du département, tiré de data/geo/departements_idf.geojson obtenu depuis IGN ADMIN EXPRESS, OpenStreetMap ou data.gouv.fr. Cette méthode est nécessaire car Paris (75) et les départements de petite couronne (92, 93, 94) sont trop petits pour contenir à coup sûr le centre d'une maille de 0,25 degré.
+  - Agréger les valeurs horaires par semaine du lundi 00 h au dimanche 23 h, avec la moyenne de la température en degrés Celsius et de l'humidité en pourcentage.
+  - Vérifier les plages physiques et signaler dans les journaux les valeurs qui en sortent.
+  - Écrire les tests dans tests/test_meteo.py avec une interface simulée.
+criteres:
+  - Le pipeline formé de src/ingestion/fetch_era5.py puis de src/processing/aggregate_meteo.py se termine en moins de 30 minutes, l'interface CDS étant lente, avec une clé CDS configurée dans ~/.cdsapirc ou dans une variable d'environnement.
+  - Les fichiers NetCDF horaires data/raw/era5/t2m_*.nc et d2m_*.nc couvrent la période 2020 à 2026 et une grille englobant l'Île-de-France, entre 48 et 49,5 degrés nord et entre 1,5 et 3,5 degrés est.
+  - L'humidité relative est calculée avec la formule de Magnus, RH = 100 × exp(17,625 × Td / (243,04 + Td)) / exp(17,625 × T / (243,04 + T)), avec T et Td en degrés Celsius, et elle est comprise entre 0 et 100 %.
+  - Pour chaque département, l'agrégation spatiale est la moyenne des mailles pondérée par leur surface d'intersection avec le polygone du département, et chacun des 8 départements, y compris 75, 92, 93 et 94, reçoit au moins une maille de poids non nul, ce qu'un test vérifie.
+  - L'agrégation temporelle est la moyenne par semaine du lundi 00 h au dimanche 23 h de la température en degrés Celsius et de l'humidité en pourcentage.
+  - Le fichier data/clean/meteo_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les 6 colonnes semaine au format AAAA-Www, departement, temperature_mean, temperature_std, humidity_mean et humidity_std.
+  - Les plages physiques sont vérifiées avec une température de moins 10 à 40 degrés Celsius et une humidité de 10 à 100 %, et les valeurs hors plage sont signalées dans les journaux.
+  - La proportion de valeurs manquantes après agrégation est inférieure à 2 %, c'est-à-dire que la somme des NaN des colonnes de moyennes divisée par le nombre de lignes multiplié par 2 est inférieure à 0.02.
+  - Le fichier tests/test_meteo.py contient au moins 7 tests (interface ERA5 simulée, calcul de l'humidité relative, agrégation spatiale pondérée, présence d'une maille pour chaque département, agrégation temporelle, plages, idempotence) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-057.
+verification:
+  - Lancer les deux scripts à la suite et vérifier que la durée totale est inférieure à 30 minutes.
+  - Vérifier la présence des fichiers NetCDF t2m et d2m dans data/raw/era5 et le nombre de lignes de meteo_semaine.csv avec wc -l.
+  - Charger le fichier avec pandas et vérifier qu'il a le nombre de colonnes attendu, que la température reste entre moins 10 et 40 degrés et que l'humidité reste entre 0 et 100 %.
+  - Lire les journaux pour repérer les valeurs hors plage signalées.
+  - Lancer pytest et vérifier que les 7 tests au minimum réussissent.
+commandes:
+  - python src/ingestion/fetch_era5.py && python src/processing/aggregate_meteo.py
+  - ls data/raw/era5
+  - wc -l data/clean/meteo_semaine.csv
+  - 'python -c ''import pandas as pd; df=pd.read_csv("data/clean/meteo_semaine.csv", dtype={"departement": str}); assert df.shape[1]==6; assert df.departement.nunique()==8; assert df.temperature_mean.between(-10,40).all(); assert df.humidity_mean.between(0,100).all()'''
+  - pytest tests/test_meteo.py -v --cov=src
+hors_perimetre: |
+  Ce ticket ne couvre ni les autres variables météorologiques comme le vent, la pression ou les précipitations, ni la création de variables dérivées comme les vagues de chaleur. Elles pourront être ajoutées dans des tickets ultérieurs.
+dependances: [PULMO-005]
+estimation: L
+priorite: MVP
+jalon: M1-M2
+dod: Le pipeline météo est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : ERA5 ne fournit pas d''humidité relative à 2 m, elle est désormais calculée à partir du point de rosée (d2m) ; l''agrégation par centre de maille est remplacée par une pondération par surface d''intersection, car Paris et la petite couronne risquaient de ne recevoir aucune maille.'

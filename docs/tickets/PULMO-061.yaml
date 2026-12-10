@@ -1,0 +1,44 @@
+id: PULMO-061
+titre: Documentation technique de l'architecture, de la base de données et de l'interface
+epic: 17-Doc
+contexte: |
+  Un projet de recherche reste utile seulement si une autre personne peut le comprendre et le reprendre. La documentation technique décrit comment les données circulent depuis l'ingestion jusqu'à l'application web, quelles tables contient la base DuckDB, comment utiliser la couche de services Python et comment installer l'environnement de développement. Dans le produit minimal viable, le projet est hébergé gratuitement : l'application Streamlit tourne sur Streamlit Community Cloud et appelle directement la couche de services (ticket PULMO-078), sans API HTTP ni serveur. L'API FastAPI est prévue après le produit minimal viable (tickets PULMO-048 à PULMO-051) et doit être présentée comme telle.
+objectif: |
+  Rédiger le document docs/architecture_technique.md avec l'architecture, le schéma de la base, la couche de services, la pile technique, des diagrammes et les instructions pour les développeurs.
+taches:
+  - Créer le fichier docs/architecture_technique.md avec les sections Vue ensemble architecture, Schéma DuckDB, Couche de services, Hébergement gratuit, Stack technique, Diagrammes, Instructions développeurs, Évolutions prévues et Références.
+  - Documenter les 8 tables de la base DuckDB du ticket PULMO-018 avec leurs colonnes principales, leurs clés, leurs contraintes et leur volumétrie.
+  - Documenter les fonctions predict, get_data et explain de la couche de services avec leurs paramètres, leurs valeurs de retour, leurs exceptions et des exemples d'appel en Python.
+  - 'Décrire l''hébergement gratuit : Streamlit Community Cloud et ses limites, la branche deploy mise à jour par GitHub Actions, les artefacts versionnés dans artifacts/ et la surveillance par UptimeRobot.'
+  - Rédiger le tableau de la pile technique avec le composant, la technologie, la version et le rôle.
+  - Produire au moins 2 diagrammes au format Mermaid, PlantUML ou image PNG.
+  - Rédiger les instructions de mise en place et de lancement pour les développeurs.
+  - Présenter dans Évolutions prévues l'API FastAPI après le produit minimal viable, qui enveloppera la couche de services, et ce qu'il faudrait pour l'héberger.
+criteres:
+  - Le fichier docs/architecture_technique.md existe et contient les sections Vue ensemble architecture, Schéma DuckDB, Couche de services, Hébergement gratuit, Stack technique, Diagrammes, Instructions développeurs, Évolutions prévues et Références.
+  - La section sur DuckDB contient un tableau des 8 tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features du ticket PULMO-018, avec les colonnes principales, la contrainte d'unicité sur département et semaine et la volumétrie d'environ 2900 lignes pour la table features.
+  - La section Couche de services documente predict, get_data et explain avec leurs paramètres, leurs valeurs de retour et les exceptions DonneesIndisponibles et ParametreInvalide, avec au moins 3 exemples d'appel en Python.
+  - La section Hébergement gratuit décrit Streamlit Community Cloud (limites de mémoire, mise en veille, une seule application privée, absence de domaine personnalisé), la branche deploy, le dossier artifacts/ et la surveillance, sans aucun service payant.
+  - La section sur la pile technique contient un tableau avec les colonnes Composant, Technologie, Version et Rôle et les lignes Ingestion en Python 3.11 avec requests et pandas, Traitement en Python avec pandas, Base de données DuckDB, Apprentissage avec XGBoost, MAPIE et scikit-learn, Causal avec R 4.3 ou supérieur, dlnm, metafor et mixmeta, Couche de services en Python, Frontend avec Streamlit, Intégration continue avec GitHub Actions, pytest et ruff, Hébergement avec Streamlit Community Cloud, et Surveillance avec UptimeRobot.
+  - Au moins 2 diagrammes sont fournis au format Mermaid, PlantUML ou PNG, dont un diagramme de séquence d'une prédiction de l'utilisateur vers la page Streamlit, la couche de services, le modèle puis l'affichage, et un diagramme des composants montrant le flux des données de l'ingestion vers la base, les modèles, les artefacts et l'application.
+  - Les instructions pour les développeurs donnent les commandes de mise en place git clone, python3.11 -m venv, pip install -r requirements.txt, Rscript -e 'renv::restore()' et python scripts/build_artifacts.py, ainsi que les commandes de lancement pytest et streamlit run src/frontend/app.py.
+verification:
+  - Vérifier la présence des 9 sections avec grep.
+  - Compter avec grep les lignes mentionnant DuckDB, Streamlit, XGBoost, dlnm ou services et observer au moins 10 lignes.
+  - Vérifier qu'aucun service payant (VPS, Nginx, nom de domaine acheté) n'est présenté comme faisant partie du produit minimal viable.
+  - Compter avec grep les mentions de mermaid, plantuml ou png et observer au moins 2 diagrammes.
+  - Suivre les instructions pour les développeurs sur une machine propre et observer que les commandes de lancement fonctionnent.
+commandes:
+  - grep -E "^## " docs/architecture_technique.md
+  - grep -E "(DuckDB|Streamlit|XGBoost|dlnm|services)" docs/architecture_technique.md | wc -l
+  - grep -i -E "(hetzner|nginx|certbot|vps)" docs/architecture_technique.md || echo "aucun service payant"
+  - grep -i -E "(mermaid|plantuml|png)" docs/architecture_technique.md | wc -l
+hors_perimetre: |
+  Ce ticket ne couvre pas le guide destiné aux utilisateurs de l'application, traité par le ticket PULMO-062, ni la documentation scientifique du projet.
+dependances: [PULMO-019, PULMO-065, PULMO-078]
+estimation: M
+priorite: MVP
+jalon: M7b
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : documentation alignée sur l''hébergement gratuit — couche de services au lieu des points d''accès de l''API, Streamlit Community Cloud au lieu de Docker, Nginx et Hetzner, noms de tables du ticket #18 ; l''API devient une évolution prévue.'

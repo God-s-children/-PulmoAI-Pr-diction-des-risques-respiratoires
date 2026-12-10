@@ -1,0 +1,45 @@
+id: PULMO-052
+titre: Structure de l'application Streamlit avec navigation multipages
+epic: 15-Front
+contexte: |
+  PulmoAI doit offrir une interface web simple pour consulter les prédictions de risque respiratoire. Streamlit est une bibliothèque Python qui permet de construire une application web interactive avec peu de code, et elle est hébergée gratuitement sur Streamlit Community Cloud (tickets PULMO-064 et PULMO-065). Dans cette configuration gratuite, il n'y a pas d'API séparée : l'application appelle directement la couche de services du ticket PULMO-078, et charge les modèles une seule fois grâce au cache de Streamlit. Ce ticket pose le squelette commun que les quatre pages suivantes (accueil, carte, évolution, explicabilité) viendront remplir.
+objectif: |
+  Créer le fichier principal de l'application Streamlit avec une navigation latérale, quatre pages modulaires vides, le chargement unique des modèles, un état de session partagé, un style visuel et un logo.
+taches:
+  - Créer le fichier src/frontend/app.py qui configure la page avec st.set_page_config en titre PulmoAI, icône et disposition large, puis qui affiche la page choisie dans la navigation.
+  - Créer les quatre modules src/frontend/pages/accueil.py, carte.py, evolution.py et explicabilite.py, chacun avec une fonction render_page() qui sert de point d'entrée.
+  - Créer src/frontend/state.py avec une fonction get_artifacts() décorée par @st.cache_resource qui appelle load_artifacts() de la couche de services, afin que les modèles et la connexion DuckDB soient chargés une seule fois pour tous les visiteurs.
+  - Construire la navigation latérale avec le logo, un titre et un bouton radio proposant les quatre pages dans l'ordre Accueil, Carte risque, Évolution temporelle et Explicabilité SHAP.
+  - Initialiser l'état de session Streamlit (session_state) avec le département sélectionné et la semaine sélectionnée.
+  - Écrire la feuille de style src/frontend/style.css avec les couleurs de la marque et la police Roboto, puis la charger avec st.markdown et l'option unsafe_allow_html.
+  - Générer un logo provisoire docs/logo_pulmoai.png de 200 par 200 pixels portant le texte PulmoAI, avec la bibliothèque Pillow.
+  - Écrire les tests dans tests/test_frontend_app.py.
+criteres:
+  - Le fichier src/frontend/app.py importe streamlit, appelle st.set_page_config avec page_title='PulmoAI', page_icon='🫁' et layout='wide', affiche la navigation latérale et appelle la page correspondant à la sélection.
+  - Les quatre modules src/frontend/pages/accueil.py, carte.py, evolution.py et explicabilite.py existent comme ébauches, chacun expose une fonction render_page(), et ils seront complétés par les tickets PULMO-053, PULMO-054, PULMO-055 et PULMO-056.
+  - La fonction get_artifacts() de src/frontend/state.py est décorée par @st.cache_resource, et un test vérifie que deux appels successifs renvoient le même objet sans recharger les modèles.
+  - 'Aucun module de src/frontend n''effectue d''appel HTTP vers une API : toutes les données et prédictions passent par src/services.'
+  - La navigation latérale affiche le logo docs/logo_pulmoai.png, le titre Navigation et un bouton radio dont les options sont Accueil, Carte risque, Évolution temporelle et Explicabilité SHAP, avec Accueil sélectionné par défaut.
+  - L'état de session est initialisé avec selected_departement valant 75 et selected_week valant la première semaine du jeu de test, 2025-W01, et ces valeurs sont partagées entre toutes les pages.
+  - 'La feuille src/frontend/style.css définit le bleu de marque #0066CC, l''orange #FF6B35 et la police Roboto, et elle est injectée dans la page avec st.markdown et unsafe_allow_html=True.'
+  - Le logo docs/logo_pulmoai.png existe sous forme d'image de 200 par 200 pixels portant le texte PulmoAI et il s'affiche dans la barre latérale.
+  - Le fichier tests/test_frontend_app.py contient au moins 5 tests qui vérifient que app.py est importable, que les quatre pages sont importables, que l'état de session est initialisé, que le cache des modèles fonctionne et que le logo existe, avec une couverture d'au moins 70 %.
+verification:
+  - Lister avec ls les fichiers app.py, state.py, les quatre pages, style.css et le logo, et observer qu'ils existent tous.
+  - Lancer l'application avec streamlit run en mode sans navigateur sur le port 8501 et observer qu'elle démarre sans erreur dans la console.
+  - Vérifier qu'aucun appel HTTP n'est fait depuis src/frontend.
+  - Exécuter pytest sur tests/test_frontend_app.py et observer au moins 5 tests réussis avec une couverture d'au moins 70 %.
+commandes:
+  - ls src/frontend/app.py src/frontend/state.py src/frontend/pages/accueil.py src/frontend/pages/carte.py src/frontend/pages/evolution.py src/frontend/pages/explicabilite.py src/frontend/style.css docs/logo_pulmoai.png
+  - streamlit run src/frontend/app.py --server.headless true --server.port 8501
+  - 'grep -rnE "requests\.|aiohttp|httpx" src/frontend && echo "ERREUR : appel HTTP" || echo "OK"'
+  - pytest tests/test_frontend_app.py -v
+hors_perimetre: |
+  Ce ticket ne remplit pas le contenu des pages, qui est traité par les tickets PULMO-053 à PULMO-056. Il ne couvre pas non plus la mise en ligne de l'application (tickets PULMO-064 et PULMO-065).
+dependances: [PULMO-002, PULMO-078]
+estimation: M
+priorite: MVP
+jalon: M6
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : hébergement gratuit sans API séparée ; l''application appelle la couche de services (#78) au lieu d''une adresse d''API, et charge les modèles une seule fois avec st.cache_resource ; semaine par défaut prise dans la période de test.'

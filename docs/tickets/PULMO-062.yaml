@@ -1,0 +1,39 @@
+id: PULMO-062
+titre: Guide utilisateur du tableau de bord
+epic: 17-Doc
+contexte: |
+  Les utilisateurs visés sont des chercheurs, des étudiants et des professionnels de santé publique qui ne connaissent pas forcément les modèles statistiques. Le guide leur explique comment naviguer dans l'application Streamlit, comment lire une prédiction et surtout comment ne pas la mal interpréter. Les avertissements y occupent une place importante, car les données sont agrégées et ne permettent aucune conclusion individuelle.
+objectif: |
+  Rédiger le guide docs/guide_utilisateur.md d'au moins 80 lignes avec la navigation, des scénarios d'usage, des avertissements détaillés, un glossaire et une foire aux questions, illustrés par au moins 5 captures d'écran.
+taches:
+  - Créer le fichier docs/guide_utilisateur.md avec les sections Introduction, Navigation interface, Cas usage, Avertissements, Glossaire, FAQ et Contact support.
+  - Décrire les 4 pages de l'application et produire au moins 5 captures d'écran annotées dans docs/figures.
+  - Rédiger au moins 4 scénarios d'usage détaillés pas à pas.
+  - Rédiger une section d'avertissements d'au moins 30 lignes.
+  - Rédiger un glossaire d'au moins 15 termes.
+  - Rédiger une foire aux questions d'au moins 10 questions avec leurs réponses.
+criteres:
+  - "Le fichier docs/guide_utilisateur.md existe, compte au moins 80 lignes et contient les sections Introduction, Navigation interface, Cas usage, Avertissements, Glossaire, FAQ et Contact support."
+  - "La section de navigation décrit les 4 pages : Accueil avec la vue d'ensemble et les indicateurs, Carte risque avec la carte par département et le choix de la semaine, Évolution temporelle avec les courbes observées et prédites par département, et Explicabilité SHAP avec le graphique en cascade des contributeurs, et elle est illustrée par au moins 5 captures d'écran dans docs/figures/ui_*.png."
+  - "La section des cas d'usage détaille au moins 4 scénarios : consulter le risque de Paris pour la semaine 2024-W10 en passant par la carte, le département 75 et la lecture du taux et de l'intervalle, comparer les départements 75 et 77 dans la page d'évolution et interpréter les écarts, analyser la tendance 2024 sur la période complète et repérer les pics, et comprendre une prédiction avec les valeurs SHAP de la pollution et de la météo."
+  - "La section des avertissements compte au moins 30 lignes et indique que l'outil est un outil de recherche non clinique, que les prédictions sont agrégées par département et par semaine et non individuelles, qu'elles ne remplacent pas un avis médical, que les données sont des taux et non des effectifs, qu'il existe un biais écologique et des incertitudes statistiques, et que les utilisateurs visés sont les chercheurs, les étudiants et les professionnels de santé publique."
+  - "Le glossaire définit au moins 15 termes, dont le taux pour 100 000 passages, l'intervalle de confiance à 90 %, les valeurs SHAP, les polluants PM2.5, NO2 et O3, le département, la semaine ISO, XGBoost, DLNM, OSCOUR, Atmo et ERA5."
+  - "La foire aux questions contient au moins 10 questions avec leurs réponses, qui précisent la période couverte de 2020 à 2026, les 8 départements d'Île-de-France, l'usage du modèle XGBoost, la précision mesurée par l'erreur absolue moyenne, les sources Santé publique France, Atmo et ERA5, la possibilité de télécharger les données en CSV, le caractère historique et non temps réel, le sens de l'intervalle à 90 %, les limites liées aux taux agrégés et au biais écologique, et l'adresse de contact pulmoai@example.com."
+verification:
+  - Compter les lignes du guide avec wc et observer au moins 80 lignes.
+  - Compter les fichiers docs/figures/ui_*.png et observer au moins 5 captures.
+  - Compter les points d'interrogation du guide et observer au moins 10 questions.
+  - Compter les mentions d'avertissement, de limitation et de non remplacement d'un avis médical et observer au moins 5 occurrences.
+  - Faire lire le guide à une personne qui ne connaît pas le projet et vérifier qu'elle réussit chacun des 4 scénarios.
+commandes:
+  - wc -l docs/guide_utilisateur.md
+  - ls docs/figures/ui_*.png | wc -l
+  - grep -c "?" docs/guide_utilisateur.md
+  - grep -c -i -E "(avertissement|limitation|ne remplace pas)" docs/guide_utilisateur.md
+hors_perimetre: |
+  Ce ticket ne couvre pas la documentation technique, traitée par le ticket PULMO-061, ni le développement de l'application elle-même.
+dependances: [PULMO-056]
+estimation: M
+priorite: MVP
+jalon: M7b
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

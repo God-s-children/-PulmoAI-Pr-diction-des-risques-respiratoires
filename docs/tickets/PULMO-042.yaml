@@ -1,0 +1,43 @@
+id: PULMO-042
+titre: Visualisations SHAP, résumé global, cascades individuelles et dépendances
+epic: 11-SHAP
+contexte: |
+  Les valeurs SHAP calculées au ticket précédent sont des tableaux de nombres difficiles à lire. Les visualisations les rendent compréhensibles. Le graphique de résumé montre l'importance globale des variables, les graphiques en cascade, appelés waterfall, décomposent une prédiction individuelle, et les graphiques de dépendance montrent comment une variable, comme un polluant, influence la prédiction et comment elle interagit avec une autre, comme la température.
+objectif: |
+  Générer au moins 12 graphiques SHAP en haute résolution et rédiger un guide qui explique comment les lire.
+taches:
+  - Écrire le script Python src/models/visualize_shap.py qui charge les valeurs SHAP, le jeu de test et les noms de variables.
+  - Tracer le graphique de résumé en nuage de points des 20 variables les plus importantes.
+  - Tracer 5 graphiques en cascade pour des exemples de départements et de semaines variés.
+  - Tracer 6 graphiques de dépendance pour les polluants PM2.5, NO2 et O3 aux retards 0 et 1, colorés par la température.
+  - Enregistrer tous les graphiques au format PNG avec une résolution de 300 points par pouce.
+  - Rédiger le guide docs/shap_interpretation.md et écrire les tests pytest.
+criteres:
+  - La commande python src/models/visualize_shap.py se termine avec le code de sortie 0 en moins de 5 minutes.
+  - Le graphique de résumé est produit avec shap.summary_plot(shap_values, X_test, plot_type='dot', max_display=20), il affiche les 20 variables les plus importantes, la couleur représente la valeur de la variable avec le rouge pour une valeur élevée et le bleu pour une valeur faible, et il est enregistré dans docs/figures/shap_summary.png avec dpi égal à 300.
+  - Cinq graphiques en cascade sont produits avec shap.waterfall_plot appliqué à un objet shap.Explanation construit avec les valeurs SHAP, la valeur de base, les données et les noms de variables, pour les indices 0, 100, 200, 300 et 400 ou pour une sélection de départements et de semaines variés, et enregistrés dans docs/figures/shap_waterfall_{i}.png.
+  - Six graphiques de dépendance sont produits avec shap.dependence_plot et interaction_index égal à 'temperature_lag0' pour pm25_lag0, no2_lag0, o3_lag0, pm25_lag1, no2_lag1 et o3_lag1, et enregistrés dans docs/figures/shap_dependence_*.png.
+  - Le total est d'au moins 12 fichiers PNG, soit 1 résumé, 5 cascades et 6 dépendances, tous en haute résolution avec dpi égal à 300.
+  - Le guide docs/shap_interpretation.md compte au moins 50 lignes et explique ce qu'est une valeur SHAP, c'est-à-dire la contribution locale d'une variable à une prédiction, comment lire le graphique de résumé, comment lire une cascade pour une prédiction individuelle et comment lire les dépendances et les interactions non linéaires entre la température et la pollution.
+  - Les tests pytest de tests/test_visualize_shap.py sont au nombre d'au moins 4 et vérifient la création du graphique de résumé, des cascades, des dépendances et du guide.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les fichiers docs/figures/shap_*.png et constater qu'il y en a au moins 12.
+  - Vérifier avec la commande file que le graphique de résumé est bien une image PNG.
+  - Ouvrir le graphique de résumé et vérifier que 20 variables sont listées avec une échelle de couleur.
+  - Compter les lignes du guide et constater qu'il y en a au moins 50.
+  - Lancer pytest et constater qu'au moins 4 tests réussissent.
+commandes:
+  - python src/models/visualize_shap.py
+  - ls docs/figures/shap_*.png | wc -l
+  - file docs/figures/shap_summary.png
+  - wc -l docs/shap_interpretation.md
+  - pytest tests/test_visualize_shap.py -v
+hors_perimetre: |
+  Ce ticket ne calcule pas les valeurs SHAP, qui viennent du ticket précédent, et ne couvre pas leur exposition par l'interface de programmation.
+dependances: [PULMO-041]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

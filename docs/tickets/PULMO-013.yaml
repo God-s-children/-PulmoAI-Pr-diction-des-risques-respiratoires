@@ -1,0 +1,39 @@
+id: PULMO-013
+titre: Génération des jours fériés français de 2020 à 2026
+epic: 5-Confus
+contexte: |
+  Les jours fériés modifient le recours aux urgences, car les cabinets de ville sont fermés, et les déplacements, donc l'exposition à la pollution. Ils sont aussi une variable de confusion à contrôler dans les modèles. Le package Python holidays fournit le calendrier officiel sans téléchargement externe, ce qui rend ce ticket indépendant des autres.
+objectif: |
+  Générer la liste des jours fériés français de 2020 à 2026 avec le package holidays, puis produire une variable hebdomadaire indiquant la présence d'au moins un jour férié dans la semaine.
+taches:
+  - Implémenter src/ingestion/generate_feries.py qui génère les jours fériés avec holidays.France(years=range(2020,2027)).
+  - Écrire le fichier data/raw/jours_feries.csv avec les colonnes date au format AAAA-MM-JJ et nom_ferie.
+  - Associer chaque jour férié à sa semaine ISO.
+  - Produire le fichier data/clean/feries_semaine.csv avec les colonnes semaine, departement et ferie, cette dernière valant vrai si au moins un jour férié tombe dans la semaine, pour chacun des 8 départements.
+  - Écrire les tests dans tests/test_feries.py.
+criteres:
+  - La commande python src/ingestion/generate_feries.py se termine avec le code de sortie 0 en moins de 1 minute.
+  - Le fichier data/raw/jours_feries.csv contient entre 75 et 85 lignes selon wc -l, soit 11 à 12 jours fériés par an sur 7 ans, avec les colonnes date au format AAAA-MM-JJ et nom_ferie.
+  - Le script utilise le package holidays avec import holidays puis fr_holidays = holidays.France(years=range(2020,2027)).
+  - Le fichier data/clean/feries_semaine.csv contient 8 départements sur environ 365 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement et ferie de type booléen.
+  - La colonne ferie vaut vrai si et seulement si la semaine ISO contient au moins un jour férié.
+  - Le fichier tests/test_feries.py contient au moins 4 tests (génération avec holidays, nombre de jours fériés par an d'environ 11 à 12, association à la semaine, format booléen) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 1 minute.
+  - Compter les lignes du fichier des jours fériés avec wc -l et vérifier qu'elles sont entre 75 et 85.
+  - Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+  - Charger le fichier hebdomadaire avec pandas et vérifier que la colonne ferie est de type booléen.
+  - Lancer pytest et vérifier que les 4 tests au minimum réussissent.
+commandes:
+  - python src/ingestion/generate_feries.py
+  - wc -l data/raw/jours_feries.csv
+  - wc -l data/clean/feries_semaine.csv
+  - python -c 'import pandas as pd; df=pd.read_csv("data/clean/feries_semaine.csv"); assert df.ferie.dtype==bool'
+  - pytest tests/test_feries.py -v --cov=src/ingestion/generate_feries
+hors_perimetre: |
+  Ce ticket ne couvre ni les jours fériés propres à l'Alsace-Moselle, ni les ponts, ni les jours de grève. Seul le calendrier national est utilisé.
+dependances: []
+estimation: S
+priorite: MVP
+jalon: M1
+dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

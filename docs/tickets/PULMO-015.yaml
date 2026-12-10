@@ -1,0 +1,38 @@
+id: PULMO-015
+titre: Création de l'indicateur de la période Covid de 2020 et 2021
+epic: 5-Confus
+contexte: |
+  Les confinements, le télétravail et les gestes barrières de 2020 et 2021 ont modifié à la fois la pollution et le recours aux urgences pour asthme. Un indicateur simple de cette période permet de contrôler ces perturbations dans les modèles d'apprentissage automatique et de mener les analyses de sensibilité du modèle à retards distribués non linéaires (DLNM). Dans le modèle DLNM principal, en revanche, une spline du temps est déjà présente : un indicateur en marche d'escalier sur deux années entières lui serait presque colinéaire, il n'y figure donc pas (voir le ticket PULMO-027).
+objectif: |
+  Créer une variable binaire periode_covid valant vrai pour les semaines ISO de 2020 et 2021, pour chacun des 8 départements, dans data/clean/covid_semaine.csv.
+taches:
+  - Implémenter src/processing/create_covid_indicator.py qui crée la variable binaire periode_covid, vraie si l'année ISO de la semaine est 2020 ou 2021, c'est-à-dire de 2020-W01 à 2021-W52, et fausse sinon.
+  - Produire le fichier data/clean/covid_semaine.csv avec les colonnes semaine au format AAAA-Www, departement et periode_covid de type booléen, pour 8 départements sur environ 366 semaines.
+  - Vérifier que les semaines de 2020-W01 à 2021-W52 sont marquées vraies, soit 105 semaines pour chacun des 8 départements, l'année ISO 2020 comptant 53 semaines.
+  - Écrire les tests dans tests/test_covid_indicator.py.
+criteres:
+  - La commande python src/processing/create_covid_indicator.py se termine avec le code de sortie 0 en moins de 1 minute.
+  - Le fichier data/clean/covid_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement et periode_covid de type booléen.
+  - Les semaines de 2020-W01 à 2021-W52 ont periode_covid égal à vrai, ce qui donne 105 semaines (53 en 2020 et 52 en 2021) multipliées par 8 départements, soit 840 lignes vraies, et toutes les autres lignes sont fausses.
+  - La commande python -c 'import pandas as pd; df=pd.read_csv("data/clean/covid_semaine.csv"); assert df.periode_covid.sum() == 840' se termine sans erreur.
+  - La colonne periode_covid est de type booléen, ce que vérifie df.periode_covid.dtype==bool.
+  - Le fichier tests/test_covid_indicator.py contient au moins 5 tests (logique des années ISO 2020 et 2021, présence de la semaine 2020-W53, format booléen, nombre de lignes vraies égal à 840, idempotence) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 1 minute.
+  - Compter les lignes du fichier avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+  - Exécuter le contrôle Python et vérifier que la somme de periode_covid vaut 840 et que le type est booléen.
+  - Lancer pytest et vérifier que les 5 tests au minimum réussissent.
+commandes:
+  - python src/processing/create_covid_indicator.py
+  - wc -l data/clean/covid_semaine.csv
+  - python -c 'import pandas as pd; df=pd.read_csv("data/clean/covid_semaine.csv"); assert df.periode_covid.sum()==840; assert df.periode_covid.dtype==bool; assert (df.semaine=="2020-W53").any()'
+  - pytest tests/test_covid_indicator.py -v --cov=src/processing/create_covid_indicator
+hors_perimetre: |
+  Ce ticket ne couvre pas la modélisation fine des confinements, par exemple leur intensité semaine par semaine. Il se limite à un indicateur binaire de la période.
+dependances: []
+estimation: S
+priorite: MVP
+jalon: M1
+dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : l''année ISO 2020 compte 53 semaines, il y a donc 840 lignes vraies et non 832 ; l''indicateur est défini sur l''année ISO et non sur les dates civiles ; précision sur son usage (modèles d''apprentissage automatique et sensibilité, mais pas le DLNM principal où il est colinéaire à la spline du temps).'

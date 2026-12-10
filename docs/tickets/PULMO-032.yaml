@@ -1,0 +1,41 @@
+id: PULMO-032
+titre: Analyse de sensibilité avec les familles quasi-binomiale et bêta
+epic: 9-DLNM
+contexte: |
+  Le modèle principal est gaussien sur le logarithme du taux plus un. C'est simple, mais le taux pour 100 000 passages est une proportion bornée, ce qui peut justifier d'autres familles de distribution. Le modèle quasi-binomial gère une proportion avec une dispersion libre, et la régression bêta (package betareg) est conçue pour des valeurs strictement comprises entre 0 et 1. Ce ticket les compare au modèle principal sur un département test pour vérifier que les conclusions ne dépendent pas de la famille retenue.
+objectif: |
+  Ajuster des modèles quasi-binomial et bêta pour Paris et les trois polluants, comparer leurs coefficients à ceux du modèle gaussien et documenter les limites de chaque approche.
+taches:
+  - Écrire le script R src/models/dlnm_alternative_families.R qui traite le département test de Paris, numéro 75, pour les trois polluants.
+  - Ajuster trois modèles quasi-binomial avec la fonction glm sur la proportion du taux rapporté à 100 000, et vérifier leur convergence.
+  - Ajuster trois modèles de régression bêta avec la fonction betareg::betareg, en transformant le taux en proportion strictement comprise entre 0 et 1, et vérifier leur convergence.
+  - Comparer les coefficients des trois familles avec ceux du modèle principal gaussien du ticket PULMO-027 dans un tableau CSV, avec l'écart relatif.
+  - Rédiger le document docs/dlnm_alternative_families.md avec les équations, l'interprétation des coefficients et les limites de chaque famille.
+  - Écrire les tests testthat qui vérifient la convergence, la création du tableau et du document, et la validité des coefficients.
+criteres:
+  - La commande Rscript src/models/dlnm_alternative_families.R se termine avec le code de sortie 0 en moins de 10 minutes.
+  - Trois modèles quasi-binomial sont ajustés avec glm(cbind(taux, 100000 - taux) ~ cb.polluant + ..., family = quasibinomial()), un par polluant PM2.5, NO2 et O3, pour le département 75, et leur convergence est vérifiée.
+  - Trois modèles de régression bêta sont ajustés avec betareg::betareg sur la variable (taux + 0,01) divisée par 100000,01, ce qui garantit une proportion strictement comprise entre 0 et 1, et leur convergence est vérifiée.
+  - Le fichier models/dlnm_alternative_families.csv compte 4 lignes, l'en-tête et les 3 polluants, avec les colonnes polluant, coef_gaussien, coef_quasibinom, coef_beta et ecart_relatif_pct.
+  - Le document docs/dlnm_alternative_families.md compte au moins 50 lignes et présente les équations des trois modèles, l'interprétation de leurs coefficients, à savoir un multiplicateur de taux pour le gaussien, un rapport de cotes pour le quasi-binomial et un changement de proportion pour le bêta.
+  - Ce même document décrit les limites, le modèle gaussien étant simple mais approximatif et le modèle bêta plus précis mais exigeant une transformation plus complexe, et il énonce la recommandation finale de garder le gaussien pour le produit minimal viable et d'utiliser les autres familles en analyse de sensibilité.
+  - Les tests testthat de tests/test_dlnm_alternative.R sont au nombre d'au moins 4 et vérifient que les 3 modèles convergent, que le CSV est créé, que le document est créé et que tous les coefficients sont des nombres finis.
+  - La couverture de code des tests R est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 10 minutes.
+  - Compter les lignes du fichier de comparaison et constater qu'il y en a 4.
+  - Ouvrir le tableau et vérifier que chaque polluant a un coefficient pour les trois familles, sans valeur manquante.
+  - Compter les lignes du document et constater qu'il y en a au moins 50.
+  - Lancer les tests testthat et constater qu'au moins 4 tests réussissent.
+commandes:
+  - Rscript src/models/dlnm_alternative_families.R
+  - wc -l models/dlnm_alternative_families.csv
+  - wc -l docs/dlnm_alternative_families.md
+  - Rscript -e 'testthat::test_dir("tests/")'
+hors_perimetre: |
+  Ce ticket ne couvre que le département de Paris et ne généralise pas à tous les départements. Il ne remplace pas le modèle principal gaussien.
+dependances: [PULMO-027]
+estimation: M
+priorite: MVP
+jalon: M4
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

@@ -1,0 +1,2 @@
+# Requirements pour scripts de validation backlog
+pyyaml>=6.0

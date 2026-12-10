@@ -1,0 +1,44 @@
+id: PULMO-035
+titre: Découpage temporel des données en entraînement et test
+epic: 10-ML
+contexte: |
+  Pour évaluer honnêtement un modèle de prévision, il faut le tester sur des périodes qu'il n'a jamais vues. Avec des séries temporelles, un tirage au hasard fuiterait l'information du futur vers l'entraînement. Ce ticket sépare donc les données de façon chronologique, avec les années ISO 2020 à 2024 pour l'entraînement et 2025 à la dernière semaine publiée de 2026 pour le test, et il contrôle qu'il n'y a aucune fuite temporelle.
+objectif: |
+  Découper le fichier des variables en un jeu d'entraînement et un jeu de test chronologiques, vérifier l'absence de fuite et comparer les distributions des deux jeux.
+taches:
+  - Écrire le script Python src/models/split_data.py qui lit le fichier data/features/features.csv.
+  - Séparer les données avec les semaines de 2020-W01 à 2024-W52 pour l'entraînement et de 2025-W01 à la dernière semaine disponible pour le test, les bornes étant lues dans config/config.yaml, puis enregistrer data/models/train.csv et data/models/test.csv.
+  - Vérifier automatiquement que la dernière semaine du jeu d'entraînement précède strictement la première semaine du jeu de test, en comparant des dates (lundi de chaque semaine) et non des chaînes de caractères.
+  - Calculer les moyennes et les écarts types du taux d'asthme, des polluants PM2.5, NO2 et O3 et de la température dans chaque jeu, et comparer leurs distributions avec le test de Kolmogorov-Smirnov, qui mesure si deux échantillons suivent la même loi.
+  - Enregistrer ces statistiques dans le fichier logs/split_stats.log.
+  - Écrire les tests pytest correspondants.
+criteres:
+  - La commande python src/models/split_data.py se termine avec le code de sortie 0 et produit les fichiers data/models/train.csv et data/models/test.csv.
+  - Le jeu d'entraînement contient les semaines de 2020-W01 à 2024-W52, soit 261 semaines (l'année ISO 2020 en compte 53) moins les 4 premières supprimées par la construction des retards, pour 8 départements, soit environ 2050 lignes, et le jeu de test contient les semaines de 2025-W01 à la dernière semaine disponible, soit environ 100 semaines pour 8 départements et environ 800 lignes.
+  - La part de lignes d'entraînement est calculée et enregistrée dans le journal, et elle est comprise entre 65 % et 85 % du total.
+  - La vérification automatique du script confirme que la plus grande semaine du jeu d'entraînement est strictement antérieure à la plus petite semaine du jeu de test.
+  - Le fichier logs/split_stats.log contient les moyennes et écarts types du taux d'asthme, de PM2.5, de NO2, d'O3 et de la température pour chaque jeu, ainsi que le résultat du test de Kolmogorov-Smirnov, une valeur p inférieure ou égale à 0,05 produisant un avertissement non bloquant.
+  - Le fichier data/models/train.csv compte entre 1900 et 2100 lignes selon le nettoyage appliqué après la construction des variables, et le fichier data/models/test.csv compte entre 750 et 850 lignes.
+  - Les tests pytest de tests/test_split_data.py sont au nombre d'au moins 5 et vérifient la part d'entraînement, l'absence de fuite temporelle, la création des fichiers, l'identité des colonnes entre les deux jeux et le calcul des statistiques.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur.
+  - Compter les lignes des deux fichiers et constater qu'elles respectent les fourchettes attendues.
+  - Comparer le lundi de la dernière semaine du jeu d'entraînement et celui de la première semaine du jeu de test avec une commande Python et constater que le premier est antérieur au second.
+  - Ouvrir le journal des statistiques et vérifier que chaque variable apparaît pour les deux jeux.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/split_data.py
+  - wc -l data/models/train.csv
+  - wc -l data/models/test.csv
+  - 'python -c ''import pandas as pd; f=lambda s: pd.to_datetime(s+"-1", format="%G-W%V-%u"); train = pd.read_csv("data/models/train.csv"); test = pd.read_csv("data/models/test.csv"); assert f(train.semaine).max() < f(test.semaine).min()'''
+  - pytest tests/test_split_data.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas la validation croisée pour le réglage des hyperparamètres, qui utilisera un découpage temporel dédié, ni l'entraînement des modèles.
+dependances: [PULMO-017]
+estimation: S
+priorite: MVP
+jalon: M5
+dod: Le script de découpage est livré, ses tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : format de semaine AAAA-Www ; prise en compte des 53 semaines de 2020 et des semaines de fin 2026 non encore publiées ; comparaison des semaines par dates et non par chaînes.'

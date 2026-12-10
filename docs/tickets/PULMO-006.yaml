@@ -1,0 +1,41 @@
+id: PULMO-006
+titre: Vérification des taux et des effectifs de passages aux urgences et décision méthodologique
+epic: 2-Sanit
+contexte: |
+  Les données sanitaires d'Odissé fournissent des taux de passages aux urgences pour asthme pour 100 000 passages, et non des effectifs bruts. Ce choix de nature de données conditionne le type de modèle statistique utilisable : un modèle de Poisson avec décalage (offset) exige des effectifs et un dénominateur, alors qu'un modèle gaussien s'applique à un taux transformé. Il faut donc trancher cette question avant de construire les modèles, et la documenter pour que la décision reste traçable.
+objectif: |
+  Vérifier les champs réellement disponibles dans l'interface de programmation d'Odissé, chercher un jeu de données complémentaire contenant des effectifs, puis documenter la décision méthodologique retenue pour le modèle à retards distribués non linéaires (DLNM).
+taches:
+  - Interroger l'interface de programmation d'Odissé pour le jeu de données asthme-passages-aux-urgences-et-actes-sos-medecins-dep et sauvegarder un échantillon JSON dans data/api_tests/oscour_sample.json.
+  - Lister les champs disponibles et déterminer s'ils fournissent des taux pour 100 000 passages, des effectifs ou un dénominateur.
+  - Rechercher un jeu de données complémentaire contenant des effectifs ou un dénominateur d'activité des urgences.
+  - Analyser l'échantillon pour calculer la médiane des taux et examiner la distribution de log(taux + 1), c'est-à-dire du logarithme du taux auquel on ajoute 1 pour éviter le logarithme de zéro, avec un test de normalité de Shapiro et Wilk et un histogramme.
+  - Rédiger le document docs/decisions/oscour_taux_vs_effectifs.md qui consigne la nature des données, la décision pour le MVP, les alternatives et les analyses de sensibilité prévues.
+  - Planifier deux analyses de sensibilité, une régression quasi-binomiale sur la proportion taux divisé par 100 000 et une régression bêta avec le package R betareg.
+criteres:
+  - La commande curl 'https://odisse.santepubliquefrance.fr/api/explore/v2.1/catalog/datasets/asthme-passages-aux-urgences-et-actes-sos-medecins-dep/exports/json?limit=10' renvoie du JSON valide et la réponse est sauvegardée dans data/api_tests/oscour_sample.json.
+  - Le document docs/decisions/oscour_taux_vs_effectifs.md contient au moins 50 lignes, ce que confirme la commande wc -l.
+  - Ce document décrit la nature des données comme des taux pour 100 000 passages, précise que le dénominateur est l'activité des urgences toutes causes confondues, et énonce la décision du MVP, qui est un modèle gaussien sur log(taux + 1).
+  - Ce document justifie la constante ajoutée dans la transformation logarithmique en s'appuyant sur la médiane observée des taux, qui doit être très supérieure à cette constante, et présente comme alternative après le MVP l'usage d'effectifs avec un modèle de Poisson et un décalage, selon la convention de Santé publique France.
+  - L'analyse préliminaire de l'échantillon indique la médiane des taux, qui doit être d'au moins 500 pour 100 000 pour que la constante soit négligeable, ainsi que le résultat du test de Shapiro et Wilk et l'histogramme de log(taux + 1), rapportés tels qu'observés quelle que soit l'issue.
+  - Le document planifie les deux analyses de sensibilité, une régression quasi-binomiale sur la proportion taux divisé par 100 000 et une régression bêta avec le package R betareg.
+  - Le document retient la classe d'âge « Tous âges » pour le MVP par agrégation et prévoit la classe « 00-14 ans » après le MVP si l'effectif est d'au moins 30, ce que vérifie la commande grep 'Tous âges' docs/decisions/.
+verification:
+  - Exécuter la requête curl et vérifier qu'elle renvoie un JSON non vide, puis contrôler la présence du fichier data/api_tests/oscour_sample.json.
+  - Compter les lignes du document de décision avec wc -l et vérifier que le résultat est d'au moins 50.
+  - Compter avec grep les lignes du document qui contiennent les expressions taux pour 100000 passages, gaussien, log(taux+1) et quasi-binomial, et vérifier que le total est d'au moins 4.
+  - Relire la section sur la transformation et vérifier que la médiane, le test de normalité et l'histogramme y figurent avec leurs valeurs observées.
+  - Rechercher l'expression Tous âges dans docs/decisions/ et vérifier qu'elle est présente.
+commandes:
+  - curl 'https://odisse.santepubliquefrance.fr/api/explore/v2.1/catalog/datasets/asthme-passages-aux-urgences-et-actes-sos-medecins-dep/exports/json?limit=10' -o data/api_tests/oscour_sample.json
+  - wc -l docs/decisions/oscour_taux_vs_effectifs.md
+  - grep -E '(taux pour 100000 passages|gaussien|log\(taux\+1\)|quasi-binomial)' docs/decisions/oscour_taux_vs_effectifs.md | wc -l
+  - grep 'Tous âges' docs/decisions/oscour_taux_vs_effectifs.md
+  - ls data/api_tests/oscour_sample.json
+hors_perimetre: |
+  Ce ticket ne couvre pas le téléchargement complet des données, ni l'ajustement des modèles. Il se limite à l'analyse de la nature des données et à la décision méthodologique.
+dependances: [PULMO-005]
+estimation: M
+priorite: MVP
+jalon: M1
+dod: Le document de décision est rédigé et relu, l'échantillon de l'interface est sauvegardé, la documentation est à jour et la modification est fusionnée dans la branche main.

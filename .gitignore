@@ -1,0 +1,73 @@
+# ==============================================================
+# PulmoAI · fichiers exclus du dépôt
+# ==============================================================
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/
+
+# --- Environnements virtuels ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Secrets et configuration locale ---
+.env
+.env.*
+!.env.example
+.cdsapirc
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# --- R ---
+.Rhistory
+.RData
+.Rproj.user/
+.Ruserdata
+*.Rproj
+renv/library/
+renv/staging/
+renv/local/
+
+# --- Données (volumineuses ou régénérables) ---
+data/*
+!data/.gitkeep
+*.nc
+*.grib
+
+# --- Modèles entraînés (publiés dans artifacts/ si nécessaire) ---
+models/*
+!models/.gitkeep
+
+# --- Journaux d'exécution ---
+logs/*
+!logs/.gitkeep
+*.log
+
+# --- Fichiers générés ponctuellement ---
+preview_PULMO-*.md
+
+# --- Système et éditeurs ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~

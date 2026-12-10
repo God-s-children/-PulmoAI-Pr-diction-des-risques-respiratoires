@@ -1,0 +1,36 @@
+id: PULMO-075
+titre: Demande d'accès aux effectifs absolus de passages aux urgences de Santé publique France
+epic: 22-PostMVP
+contexte: |
+  Le produit minimal viable utilise des taux pour 100 000 passages et un modèle gaussien sur le logarithme du taux, faute de disposer des effectifs. Un modèle de Poisson, adapté aux comptages, repose sur l'hypothèse que la variance est égale à l'espérance, et il permet d'intégrer le nombre total de passages comme terme de décalage (offset). Disposer des effectifs d'asthme et du dénominateur des passages toutes causes permettrait de comparer les deux approches. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Demander à Santé publique France l'accès aux effectifs absolus de passages pour asthme et aux passages totaux, avec une justification scientifique de l'usage de modèles de Poisson, puis documenter la procédure.
+taches:
+  - Contacter l'équipe SurSaUD de Santé publique France pour demander les effectifs absolus et le dénominateur.
+  - Rédiger la justification scientifique d'au moins 3 pages sur les modèles de Poisson et quasi-Poisson.
+  - Préciser les données demandées, leur période et leur granularité.
+  - Suivre la même procédure de convention que le ticket PULMO-074.
+  - Rédiger la documentation docs/data_access/spf_demande_effectifs.md.
+criteres:
+  - "Un courriel est envoyé à l'équipe SurSaUD avec l'objet Demande accès effectifs absolus OSCOUR asthme + dénominateur, il présente la version minimale de PulmoAI à base de taux et ses limites, dont la variance non conforme à un modèle de Poisson avec un modèle gaussien sur le logarithme du taux, et il expose les objectifs de la version 2, soit un modèle de Poisson sur les effectifs avec le dénominateur en décalage et la comparaison avec le modèle gaussien dans l'analyse de sensibilité du ticket PULMO-032."
+  - "Le document de justification scientifique compte au moins 3 pages et s'appuie sur la littérature des modèles DLNM de Poisson, avec Gasparrini 2011 sur les modèles à retards distribués pour des comptages et Bhaskaran 2013 sur la régression de Poisson de séries temporelles, sur l'apport du terme offset(log(denominator)) qui corrige la variance, et sur le test de sensibilité entre modèle gaussien et modèle de Poisson dont les coefficients et les erreurs standard seront comparés sans résultat présupposé."
+  - "Les données demandées sont les effectifs de passages aux urgences pour asthme, en comptages absolus et non en taux pour 100 000, par département et par semaine, ainsi que le dénominateur des passages aux urgences toutes causes, pour la période de 2020 à 2026 avec la granularité hebdomadaire par département du produit minimal viable, puis quotidienne dans la version ultérieure du ticket PULMO-074."
+  - "La convention de recherche suit la même procédure que le ticket PULMO-074, avec signature, engagements de confidentialité et de sécurité, usage limité à la recherche et à la publication, et une durée de 1 à 3 ans."
+  - "Le fichier docs/data_access/spf_demande_effectifs.md compte au moins 50 lignes et explique la motivation du modèle de Poisson face au modèle gaussien avec les équations de variance, soit E[Y] = μ pour Poisson et σ au carré pour le modèle gaussien, les étapes de la demande, le calendrier, le statut et les prochaines étapes qui sont le réajustement du DLNM de Poisson avec offset, la comparaison des résultats gaussien et Poisson et un rapport de sensibilité si la demande est acceptée."
+verification:
+  - Vérifier que le fichier de procédure existe dans docs/data_access.
+  - Compter les mentions de Poisson, d'effectifs et d'offset dans le fichier et observer au moins 5 lignes.
+  - Compter les lignes du fichier et observer au moins 50 lignes.
+  - Chercher les noms Gasparrini et Bhaskaran dans le fichier et observer au moins une référence de littérature.
+commandes:
+  - ls docs/data_access/spf_demande_effectifs.md
+  - grep -i -E "(poisson|effectifs|offset)" docs/data_access/spf_demande_effectifs.md | wc -l
+  - wc -l docs/data_access/spf_demande_effectifs.md
+  - grep -E "(Gasparrini|Bhaskaran)" docs/data_access/spf_demande_effectifs.md
+hors_perimetre: |
+  Ce ticket ne réalise pas le nouvel ajustement du DLNM de Poisson, qui sera traité après l'obtention des données, et ne couvre pas la demande de données quotidiennes du ticket PULMO-074.
+dependances: [PULMO-006]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

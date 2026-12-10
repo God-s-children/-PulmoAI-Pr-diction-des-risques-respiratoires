@@ -1,0 +1,43 @@
+id: PULMO-048
+titre: Structure de l'API FastAPI avec routeurs modulaires
+epic: 14-API
+contexte: |
+  Les prédictions, les données et les explications du projet doivent être accessibles à l'application web et à d'autres clients par une interface de programmation, appelée API, c'est-à-dire un ensemble d'adresses web qui renvoient du JSON. FastAPI est le cadre Python retenu, qui génère automatiquement la documentation interactive. Ce ticket pose la structure commune, avec un routeur par fonction, le contrôle d'accès entre domaines, la journalisation et un point de santé, afin que les trois endpoints métier des tickets suivants s'y branchent sans réécriture.
+objectif: |
+  Créer le squelette de l'API FastAPI, avec ses quatre routeurs, ses middlewares, son point de santé et sa documentation OpenAPI, et le tester.
+taches:
+  - Créer le fichier src/api/main.py qui instancie l'application FastAPI avec son titre, sa version et sa description, puis y inclut les quatre routeurs.
+  - Créer les quatre routeurs predict, data, explain et health dans src/api/routers, sous forme de squelettes que les tickets suivants complèteront.
+  - Ajouter le middleware CORS, qui contrôle quels sites web peuvent appeler l'API depuis un navigateur, avec une configuration permissive pour le produit minimal viable.
+  - Configurer une journalisation structurée et un middleware qui enregistre chaque requête.
+  - Implémenter le point de santé GET /health, qui sert de test de vie du service.
+  - Renseigner les métadonnées de la documentation OpenAPI et écrire les tests pytest.
+criteres:
+  - Le fichier src/api/main.py crée l'application avec from fastapi import FastAPI puis app = FastAPI(title='PulmoAI API', version='1.0.0', description='Prédiction du risque respiratoire en Île-de-France'), et inclut les routeurs avec app.include_router pour predict_router, data_router, explain_router et health_router.
+  - Les fichiers src/api/routers/predict.py, data.py, explain.py et health.py existent, sont des squelettes du produit minimal viable complétés dans les tickets PULMO-049, PULMO-050 et PULMO-051, et chacun définit un APIRouter avec un préfixe de la forme /v1/....
+  - Le middleware CORS est ajouté avec from fastapi.middleware.cors import CORSMiddleware puis app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*']), configuration permissive pour le produit minimal viable dont le durcissement est prévu après celui-ci.
+  - La journalisation est configurée avec logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s'), et un middleware enregistre chaque requête.
+  - 'Le point de santé est défini par @app.get(''/health'') avec une fonction asynchrone health qui renvoie {''status'': ''ok'', ''version'': ''1.0.0''}, et il répond toujours avec le code 200 pour servir de sonde de vie, par exemple pour Kubernetes.'
+  - La documentation OpenAPI est disponible automatiquement sur /docs avec Swagger UI et sur /redoc avec ReDoc, et les métadonnées de l'API, à savoir titre, version, description et contact, sont renseignées.
+  - Les tests pytest de tests/test_api_main.py sont au nombre d'au moins 5 et utilisent from fastapi.testclient import TestClient pour vérifier la création de l'application, l'enregistrement des routeurs, la réponse 200 du point de santé, les en-têtes CORS et la réponse 200 de /docs.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Vérifier que les cinq fichiers de l'API existent avec la commande ls.
+  - Importer l'application avec Python et vérifier que son titre est PulmoAI API.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+  - Si le serveur uvicorn est lancé, appeler le point de santé avec curl et vérifier la réponse 200 avec le statut ok, ou le faire avec le client de test.
+  - Ouvrir /docs dans un navigateur et vérifier que les quatre routeurs apparaissent.
+commandes:
+  - ls src/api/main.py src/api/routers/predict.py src/api/routers/data.py src/api/routers/explain.py src/api/routers/health.py
+  - python -c 'from src.api.main import app; print(app.title)'
+  - pytest tests/test_api_main.py -v
+  - curl http://localhost:8000/health
+hors_perimetre: |
+  Ce ticket ne contient aucune logique de prédiction, de lecture de données ou d'explication, ni d'authentification. Ces éléments relèvent des tickets suivants.
+dependances: [PULMO-002]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : ticket reporté après le produit minimal viable ; l''hébergement gratuit ne permet pas de faire tourner une API séparée, l''application appelle directement la couche de services (#78).'

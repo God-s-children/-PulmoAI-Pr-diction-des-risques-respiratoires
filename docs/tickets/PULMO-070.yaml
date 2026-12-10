@@ -1,0 +1,41 @@
+id: PULMO-070
+titre: Entraînement de modèles multi-régions Île-de-France et Auvergne-Rhône-Alpes
+epic: 20-Multi
+contexte: |
+  Une fois les données d'Auvergne-Rhône-Alpes disponibles, on peut se demander si un modèle unique entraîné sur deux régions prédit aussi bien qu'un modèle propre à chaque région. L'hypothèse de départ est qu'un modèle commun peut légèrement dégrader la précision en Île-de-France, ou au contraire l'améliorer par transfert d'information, et cette hypothèse doit être testée sans présupposer le résultat. La validation en laissant un département de côté (LODO) mesure la capacité du modèle à prédire un département qu'il n'a jamais vu. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Entraîner un modèle XGBoost sur les 21 départements des deux régions, le valider par la méthode LODO, le comparer aux modèles mono-régions, analyser l'importance de la variable région avec SHAP et documenter la stratégie retenue.
+taches:
+  - Fusionner les jeux de données des deux régions et ajouter les variables region et densite_urbaine.
+  - Entraîner le modèle XGBoost multi-régions avec optimisation GridSearch et TimeSeriesSplit.
+  - Réaliser la validation LODO sur 21 plis départementaux et calculer l'erreur absolue moyenne par département.
+  - Comparer les performances du modèle multi-régions avec celles du modèle d'Île-de-France seule du ticket PULMO-038.
+  - Calculer les valeurs SHAP et analyser l'importance de la variable région.
+  - Décider et documenter la stratégie, modèle unique ou modèles séparés, puis rédiger docs/multi_regions_model.md.
+criteres:
+  - "Le fichier data/features/features_multi.csv contient environ 7800 lignes, soit 2920 pour l'Île-de-France et 4880 pour Auvergne-Rhône-Alpes, avec les colonnes region valant IDF ou ARA et densite_urbaine valant urbain_dense, periurbain ou rural, calculées à partir de la densité de population par kilomètre carré."
+  - "Le script src/models/train_xgboost_multi.py entraîne le modèle sur features_multi.csv avec des hyperparamètres optimisés par GridSearch et TimeSeriesSplit, inclut les variables region et densite_urbaine et sauvegarde models/xgboost_multi_v1.pkl."
+  - "Le script src/models/validate_spatial_multi.py réalise la validation LODO sur 21 départements, soit 8 d'Île-de-France et 13 d'Auvergne-Rhône-Alpes, et produit l'erreur absolue moyenne par département dans models/spatial_cv_multi_metrics_by_fold.csv ainsi que l'erreur moyenne agrégée par région."
+  - "Le rapport compare l'erreur absolue moyenne de l'Île-de-France avec le modèle multi-régions à celle du modèle d'Île-de-France seule, et l'écart relatif est rapporté tel que mesuré, qu'il s'agisse d'une dégradation ou d'une amélioration."
+  - "Les valeurs SHAP sont calculées, le rang d'importance de la variable region est rapporté, et un graphique de dépendance de region contre les valeurs SHAP est produit afin d'examiner si les schémas diffèrent entre Île-de-France et Auvergne-Rhône-Alpes."
+  - "Quand l'écart d'erreur absolue moyenne entre les deux régions dépasse 30 %, deux modèles séparés ou une calibration par région sont entraînés, et la décision prise est documentée dans logs/multi_region_strategy.log."
+  - "Le fichier docs/multi_regions_model.md compte au moins 70 lignes et décrit la fusion des jeux de données, les variables de région et de densité, l'entraînement, les résultats LODO en tableau, la comparaison des modèles mono-région et multi-régions, l'importance SHAP de la région, la recommandation entre modèle unique et modèles séparés, et les limites de la généralisation aux autres régions françaises."
+verification:
+  - Compter les lignes de features_multi.csv et observer entre 7600 et 8000 lignes.
+  - Charger le fichier avec pandas, afficher le nombre de lignes par région et vérifier que la colonne region existe.
+  - Vérifier que models/xgboost_multi_v1.pkl existe.
+  - Compter les lignes du fichier de métriques par pli et observer 22 lignes, soit l'en-tête et 21 plis.
+  - Compter les lignes de docs/multi_regions_model.md et observer au moins 70 lignes.
+commandes:
+  - wc -l data/features/features_multi.csv
+  - python -c "import pandas as pd; df = pd.read_csv('data/features/features_multi.csv'); print(df.region.value_counts()); assert 'region' in df.columns"
+  - ls models/xgboost_multi_v1.pkl
+  - wc -l models/spatial_cv_multi_metrics_by_fold.csv
+  - wc -l docs/multi_regions_model.md
+hors_perimetre: |
+  Ce ticket ne couvre pas l'ingestion des données de la seconde région, traitée par le ticket PULMO-069, ni le déploiement du modèle multi-régions dans l'interface.
+dependances: [PULMO-069]
+estimation: L
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

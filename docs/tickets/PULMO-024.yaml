@@ -1,0 +1,37 @@
+id: PULMO-024
+titre: Comparaison des 8 départements d'Île-de-France
+epic: 8-EDA
+contexte: |
+  Les 8 départements d'Île-de-France diffèrent par leur densité, leur trafic et leur population. L'hypothèse de départ est que les départements urbains denses, comme Paris (75), se distinguent des départements périurbains, comme la Seine-et-Marne (77). Cette comparaison éclaire le choix d'un modèle par département suivi d'une méta-analyse, et permet de repérer les départements atypiques avant de modéliser.
+objectif: |
+  Comparer les distributions de l'asthme, de la pollution et de la météo entre les 8 départements, tester leurs différences et identifier les départements atypiques.
+taches:
+  - Créer le notebook notebooks/05_interdept.ipynb exécutable de bout en bout en moins de 5 minutes.
+  - Tracer par département les boîtes à moustaches du taux d'asthme, de PM2.5, de NO2, d'O3, de la température et de l'humidité.
+  - Appliquer le test de Kruskal et Wallis, test non paramétrique qui compare plusieurs groupes, avec scipy.stats.kruskal sur le taux d'asthme entre les 8 départements.
+  - Calculer pour chaque département un score Z agrégé, moyenne des scores Z du taux d'asthme, de la pollution et de la météo, et lister les départements dont ce score dépasse 2.
+  - Produire des cartes choroplèthes, c'est-à-dire colorées selon une valeur par territoire, avec folium ou geopandas, pour les moyennes de 2020 à 2026 du taux d'asthme et de PM2.5.
+  - Enregistrer les graphiques et cartes dans docs/figures/.
+criteres:
+  - Le notebook notebooks/05_interdept.ipynb s'exécute de bout en bout en moins de 5 minutes.
+  - Les boîtes à moustaches du taux d'asthme, de PM2.5, de NO2, d'O3, de la température et de l'humidité sont tracées par département, soit 6 variables pour 8 départements, sous forme de 48 boîtes ou de 6 graphiques multiples.
+  - Le test scipy.stats.kruskal est appliqué au taux d'asthme entre les 8 départements, sa valeur p est calculée et rapportée, et les différences sont déclarées significatives si la valeur p est inférieure à 0,05, quel que soit le résultat observé.
+  - Le score Z agrégé, moyenne des scores Z du taux d'asthme, de la pollution et de la météo, est calculé pour les 8 départements et les départements dont le score dépasse 2 sont listés, quels qu'ils soient.
+  - Des cartes choroplèthes réalisées avec folium ou geopandas présentent les moyennes de 2020 à 2026 du taux d'asthme et de PM2.5 par département à partir des contours des départements d'Île-de-France, et sont enregistrées dans docs/figures/ au format html ou png.
+  - Au moins 10 graphiques sont enregistrés dans docs/figures/, dont des boîtes à moustaches, des cartes, des nuages de points entre départements et une carte de chaleur des corrélations spatiales.
+verification:
+  - Exécuter le notebook avec jupyter nbconvert et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les fichiers docs/figures/*interdept*.png et vérifier qu'il y en a au moins 10.
+  - Vérifier que la valeur p du test de Kruskal et Wallis et la liste des départements atypiques sont affichées dans le notebook.
+  - Ouvrir les cartes et vérifier que les 8 départements y sont colorés.
+commandes:
+  - jupyter nbconvert --execute --to notebook --inplace notebooks/05_interdept.ipynb
+  - ls docs/figures/*interdept*.png | wc -l
+  - grep -E '(Kruskal|atypique|hétérogénéité)' notebooks/05_interdept.ipynb
+hors_perimetre: |
+  Ce ticket ne couvre pas l'explication causale des différences entre départements ni la modélisation spatiale. Il décrit et compare seulement les départements.
+dependances: [PULMO-017]
+estimation: M
+priorite: MVP
+jalon: M3
+dod: Le notebook est livré et s'exécute sans erreur, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

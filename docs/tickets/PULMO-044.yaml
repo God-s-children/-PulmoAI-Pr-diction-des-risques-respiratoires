@@ -1,0 +1,45 @@
+id: PULMO-044
+titre: Prédiction conforme avec MAPIE et comparaison à la régression par quantiles
+epic: 12-Incert
+contexte: |
+  La prédiction conforme est une méthode qui construit des intervalles de prédiction dont la couverture est garantie sous une hypothèse d'échangeabilité des observations, en mesurant les erreurs du modèle sur un jeu de calibration qu'il n'a pas vu. Le package MAPIE l'implémente pour les modèles de régression. Deux points demandent de l'attention. D'une part, une série temporelle n'est pas échangeable : il faut un jeu de calibration placé dans le temps entre l'entraînement et le test, et la couverture obtenue sur le futur n'est qu'approximative, d'où l'intérêt de la mesurer. D'autre part, calibrer sur les résidus du jeu d'entraînement donnerait des intervalles trop étroits, car le modèle a déjà vu ces données. Enfin, la version 1.0 de MAPIE a remplacé la classe MapieRegressor par de nouvelles classes, dont SplitConformalRegressor. La prédiction conforme est une alternative à la régression par quantiles du ticket précédent, et la comparaison des deux méthodes permet de choisir la plus fiable et la plus étroite pour l'application.
+objectif: |
+  Construire des intervalles de prédiction à 90 % par prédiction conforme avec un jeu de calibration temporel, et comparer leur couverture et leur largeur à ceux de la régression par quantiles.
+taches:
+  - Écrire le script Python src/models/conformal_prediction.py qui charge les jeux de données et les meilleurs hyperparamètres du ticket PULMO-038.
+  - Réentraîner un XGBoost avec ces hyperparamètres sur les semaines 2020-W01 à 2023-W52, et réserver les semaines 2024-W01 à 2024-W52 comme jeu de calibration, le jeu de test restant celui du ticket PULMO-035.
+  - 'Utiliser l''API de la version de MAPIE épinglée dans requirements.txt : avec MAPIE 1.0 ou supérieure, SplitConformalRegressor(estimator=modele, confidence_level=0.9, prefit=True), puis conformalize(X_calib, y_calib) et predict_interval(X_test). Avec une version antérieure, l''équivalent MapieRegressor(cv=''prefit'') ajusté sur le jeu de calibration. La version utilisée est documentée.'
+  - Calculer les intervalles sur l'échelle de la cible log(taux_asthme + 1), puis les ramener à l'échelle du taux par transformation inverse, ce qui conserve la couverture.
+  - Calculer la couverture empirique et la largeur moyenne des intervalles sur le jeu de test, globalement et par trimestre pour voir si la couverture se dégrade avec le temps.
+  - Comparer ces valeurs à celles de la régression par quantiles dans un tableau CSV.
+  - Sauvegarder le modèle conforme et les prédictions, puis écrire les tests pytest.
+criteres:
+  - La commande python src/models/conformal_prediction.py se termine avec le code de sortie 0 en moins de 10 minutes.
+  - Le modèle de base est entraîné uniquement sur 2020-W01 à 2023-W52, la calibration utilise uniquement 2024-W01 à 2024-W52, et un test vérifie qu'aucune semaine de calibration ou de test n'a servi à l'entraînement du modèle de base.
+  - La prédiction conforme est réalisée avec SplitConformalRegressor de MAPIE 1.0 ou supérieure, ou avec son équivalent cv='prefit' d'une version antérieure, au niveau de confiance de 90 %, et la version de MAPIE est enregistrée dans les métadonnées.
+  - La couverture empirique sur le jeu de test est calculée comme la moyenne de (y_test supérieur ou égal à la borne basse) et (y_test inférieur ou égal à la borne haute), avec un objectif de 88 à 92 %, la valeur observée étant rapportée telle quelle, ainsi que la couverture par trimestre.
+  - Le fichier models/uncertainty_comparison.csv compte 2 lignes de données, quantile_regression et conformal_prediction, avec les colonnes method, coverage_pct et interval_width_mean, la largeur étant exprimée en taux pour 100 000 passages, et la largeur moyenne des intervalles des deux méthodes est comparée.
+  - Le fichier models/mapie_regressor_v1.pkl pèse moins de 100 Mo et le fichier models/mapie_predictions_test.csv contient les colonnes semaine, departement, y_test, y_pred, lower et upper.
+  - Les tests pytest de tests/test_conformal_prediction.py sont au nombre d'au moins 5 et vérifient la séparation temporelle entraînement, calibration et test, le calcul de la couverture sur un petit exemple fixé, l'ordre lower inférieur ou égal à y_pred inférieur ou égal à upper, le fichier de comparaison et la sauvegarde du pickle. Aucun test n'impose de seuil sur la couverture obtenue avec les données réelles.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 10 minutes.
+  - Vérifier que le pickle et le fichier de comparaison existent et que le pickle pèse moins de 100 Mo.
+  - Afficher le tableau de comparaison et vérifier qu'il compte les deux méthodes avec leur couverture et leur largeur moyenne.
+  - Ouvrir le fichier des prédictions et vérifier que pour chaque ligne la borne inférieure est inférieure à la borne supérieure.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/conformal_prediction.py
+  - ls -lh models/mapie_regressor_v1.pkl models/uncertainty_comparison.csv
+  - python -c 'import pandas as pd; c = pd.read_csv("models/uncertainty_comparison.csv"); print(c); assert c.shape[0] == 2'
+  - python -c 'import pandas as pd; p = pd.read_csv("models/mapie_predictions_test.csv"); assert (p.lower <= p.upper).all()'
+  - pytest tests/test_conformal_prediction.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas le recalibrage périodique des intervalles en production, ni les méthodes conformes adaptatives pour séries temporelles, qui pourront être étudiées après le produit minimal viable, ni leur affichage dans le tableau de bord.
+dependances: [PULMO-043]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Les intervalles conformes et la comparaison sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : la méthode « plus » avec TimeSeriesSplit, ou cv=''prefit'' calibré sur les données d''entraînement, ne garantit pas la couverture ; un jeu de calibration temporel (2024) est désormais réservé ; MapieRegressor a été remplacé dans MAPIE 1.0, l''API dépend donc de la version épinglée ; le test sur la couverture réelle est retiré des tests unitaires.'

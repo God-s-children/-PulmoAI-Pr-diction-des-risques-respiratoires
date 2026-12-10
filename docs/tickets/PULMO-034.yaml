@@ -1,0 +1,41 @@
+id: PULMO-034
+titre: Rapport scientifique complet sur le DLNM
+epic: 9-DLNM
+contexte: |
+  Les résultats du DLNM (modèle à retards distribués non linéaires) doivent être rassemblés dans un rapport scientifique autonome, qui puisse être relu par des tiers et servir de base à une publication. Il suit la structure IMRaD, c'est-à-dire Introduction, Méthodes, Résultats et Discussion, et il est contrôlé avec la liste STROBE, une grille internationale de 22 items qui garantit la qualité de présentation des études observationnelles. Le rapport doit être reproductible et honnête sur ses limites.
+objectif: |
+  Produire le rapport docs/rapport_dlnm.pdf, rédigé en LaTeX ou en Word, qui présente la méthode, les résultats avec leurs intervalles de confiance, la discussion et les références.
+taches:
+  - Rédiger l'introduction, qui présente le contexte de la pollution et de la santé respiratoire ainsi que les objectifs de PulmoAI.
+  - Rédiger les méthodes, qui décrivent les données OSCOUR (surveillance des urgences), Atmo (qualité de l'air) et ERA5 (météorologie), les équations du DLNM avec ses bases croisées, ses splines et ses polynômes, la justification du modèle gaussien sur le logarithme du taux plus un, et le contrôle des facteurs de confusion.
+  - Rédiger les résultats, avec les tableaux de multiplicateurs de taux, les courbes d'exposition-réponse, les diagrammes en forêt de la méta-analyse et les analyses de sensibilité.
+  - Rédiger la discussion, avec la comparaison à la littérature, l'interprétation des multiplicateurs de taux et les limites liées au dénominateur et à la maille hebdomadaire.
+  - Rédiger la conclusion et la liste d'au moins 15 références.
+  - Faire appliquer par un relecteur extérieur la liste STROBE et en joindre le résultat en annexe.
+  - Générer le fichier PDF avec pdflatex, ou avec pandoc à partir de Word.
+criteres:
+  - Le fichier docs/rapport_dlnm.pdf est généré avec pdflatex ou avec pandoc à partir de Word, et il contient les sections complètes Introduction, Méthodes, Résultats et Discussion selon la structure IMRaD.
+  - Tous les résultats chiffrés, qu'il s'agisse des coefficients du DLNM, des méta-analyses ou des analyses de sensibilité, sont présentés avec leur intervalle de confiance à 95 %, et aucun résultat chiffré n'apparaît sans intervalle.
+  - Chaque figure cite le script source, par exemple un fichier src/models/dlnm_*.R ou un carnet notebooks/*.ipynb, et les commandes de reproduction sont documentées en annexe ou dans le fichier README.
+  - La discussion consacre une partie d'au moins 2 pages aux limites, qui couvrent le fait que le taux n'est pas un effectif et que le dénominateur est l'activité des urgences, l'agrégation à la semaine, le biais écologique qui consiste à tirer des conclusions sur des individus à partir de données de population, et l'absence de données individuelles sur les comorbidités.
+  - Les références comptent au moins 15 sources, dont Gasparrini pour le package dlnm et ses études de séries temporelles de 2010 à 2016, et Santé publique France pour le PSAS et l'EQIS-PA, au format APA ou Vancouver, avec un fichier bibtex ou équivalent.
+  - La liste STROBE, grille de 22 items de présentation des études observationnelles, est appliquée par un relecteur extérieur à l'équipe, chacun des 22 items est évalué, et l'annexe du rapport liste les items validés avec une justification pour tout item jugé non applicable.
+verification:
+  - Lire les métadonnées du PDF avec pdfinfo et vérifier que le fichier existe et qu'il compte plusieurs pages.
+  - Extraire le texte du PDF et vérifier que les titres des quatre sections IMRaD apparaissent au moins une fois chacun.
+  - Compter les mentions d'intervalle de confiance à 95 % dans le texte extrait et constater qu'il y en a au moins 15.
+  - Vérifier que la mention STROBE figure dans le rapport ou dans son annexe, avec les 22 items évalués.
+  - Rechercher dans les sources du rapport les références Gasparrini, PSAS et EQIS et constater qu'il y en a au moins 3.
+commandes:
+  - pdfinfo docs/rapport_dlnm.pdf
+  - pdftotext docs/rapport_dlnm.pdf - | grep -E '(Introduction|Méthodes|Résultats|Discussion)' | wc -l
+  - pdftotext docs/rapport_dlnm.pdf - | grep -ciE 'IC 95 ?%|CI 95 ?%|95 ?% CI|confidence interval'
+  - pdftotext docs/rapport_dlnm.pdf - | grep -i 'STROBE'
+  - grep -E '(Gasparrini|PSAS|EQIS)' docs/rapport_dlnm.tex docs/rapport_dlnm.md | wc -l
+hors_perimetre: |
+  Ce ticket ne couvre pas la partie de prédiction par apprentissage automatique, qui fera l'objet d'un rapport distinct, ni la soumission du rapport à une revue.
+dependances: [PULMO-033]
+estimation: L
+priorite: MVP
+jalon: M4
+dod: Le rapport est relu, la liste STROBE est annexée et la branche est fusionnée dans main.

@@ -1,0 +1,41 @@
+id: PULMO-041
+titre: Calcul des valeurs SHAP avec TreeExplainer
+epic: 11-SHAP
+contexte: |
+  Un modèle XGBoost prédit bien mais ne dit pas pourquoi. SHAP, abréviation de SHapley Additive exPlanations, attribue à chaque variable sa contribution à chaque prédiction, en s'appuyant sur la théorie des jeux. L'outil TreeExplainer est la version optimisée pour les modèles à arbres, et son calcul est rapide. Ces explications sont nécessaires pour les visualisations, pour l'interface de programmation d'explication et pour la confiance des utilisateurs.
+objectif: |
+  Calculer les valeurs SHAP du modèle XGBoost du ticket PULMO-040 sur le jeu de test et sauvegarder l'explicateur, les valeurs et les noms de variables.
+taches:
+  - Écrire le script Python src/models/compute_shap.py qui charge le modèle XGBoost exporté et le jeu de test.
+  - Créer un explicateur avec shap.TreeExplainer et récupérer sa valeur de base, qui est la prédiction moyenne avant toute contribution.
+  - Calculer les valeurs SHAP sur le jeu de test, ou sur un échantillon de 500 lignes si le calcul complet dépasse 10 minutes.
+  - Sauvegarder l'explicateur au format pickle.
+  - Sauvegarder les valeurs SHAP au format numpy, les noms de variables et la valeur de base au format JSON.
+  - Écrire les tests pytest correspondants.
+criteres:
+  - La commande python src/models/compute_shap.py se termine avec le code de sortie 0 en moins de 15 minutes.
+  - L'explicateur est créé avec shap.TreeExplainer(model), version optimisée pour XGBoost, et sa valeur de base explainer.expected_value est calculée.
+  - Les valeurs SHAP sont calculées avec explainer.shap_values(X_test), ou sur un échantillon de 500 lignes du jeu de test si le calcul complet dépasse 10 minutes, et leur forme est égale au nombre d'échantillons par le nombre de variables.
+  - Le fichier models/shap_explainer_v1.pkl, qui contient l'explicateur sérialisé, pèse moins de 100 Mo.
+  - Le fichier models/shap_values_test.npy, enregistré avec numpy.save, pèse moins de 50 Mo.
+  - Les fichiers models/shap_feature_names.json, qui liste les variables dans leur ordre, et models/shap_expected_value.json, qui contient la valeur de base, sont créés.
+  - Les tests pytest de tests/test_compute_shap.py sont au nombre d'au moins 5 et vérifient la création de l'explicateur, la forme des valeurs SHAP, la sauvegarde du pickle, celle du fichier numpy et celle de la liste des noms de variables.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 15 minutes.
+  - Vérifier avec du que le pickle de l'explicateur pèse moins de 100 Mo.
+  - Charger le fichier numpy et vérifier que le tableau a deux dimensions et que sa deuxième dimension égale le nombre de noms de variables.
+  - Ouvrir le fichier de la valeur de base et vérifier qu'il contient un nombre.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/compute_shap.py
+  - du -h models/shap_explainer_v1.pkl
+  - "python -c \"import numpy as np; sv = np.load('models/shap_values_test.npy'); print('Forme des valeurs SHAP', sv.shape); assert sv.ndim == 2\""
+  - pytest tests/test_compute_shap.py -v
+hors_perimetre: |
+  Ce ticket ne produit aucune visualisation et ne couvre pas l'interface de programmation d'explication, qui sont traitées dans des tickets distincts.
+dependances: [PULMO-040]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

@@ -1,0 +1,46 @@
+id: PULMO-004
+titre: Mise en place de l'intégration continue GitHub Actions pour Python et R
+epic: 1-Init
+contexte: |
+  PulmoAI mélange deux langages : Python 3.11 pour l'ingestion, le traitement et l'apprentissage automatique, et R 4.3 pour les modèles à retards distribués non linéaires (DLNM). Sans contrôle automatique, une erreur de style ou une régression passe facilement dans la branche principale. L'intégration continue exécute à chaque modification les contrôles de qualité et les tests, ce qui garde le dépôt fiable tout au long du projet.
+objectif: |
+  Configurer un workflow GitHub Actions qui vérifie automatiquement le code Python et le code R à chaque envoi sur la branche main et à chaque demande de fusion vers main, qui peut être réutilisé par le workflow de déploiement, et afficher son état par un badge dans le README.
+taches:
+  - Créer le fichier .github/workflows/ci.yml avec deux jobs indépendants nommés python-ci et r-ci, déclenchés par un envoi sur la branche main, par une demande de fusion (pull request) vers main et par un appel depuis un autre workflow (workflow_call).
+  - Configurer le job python-ci pour installer Python 3.11, exécuter pip install -r requirements.txt, contrôler le style du dossier src avec ruff, puis lancer pytest avec mesure de la couverture de code.
+  - Configurer le job r-ci pour installer R 4.3, restaurer les packages figés avec renv restore, contrôler le style avec lintr, puis mesurer la couverture des tests avec covr.
+  - Ajouter dans le README un badge d'état du workflow, affiché par shields.io et cliquable vers la page Actions du dépôt.
+  - Ouvrir une demande de fusion vide depuis une branche de développement vers main pour vérifier que le workflow se déclenche et réussit.
+  - Mesurer la durée totale du workflow dans les journaux de GitHub Actions.
+criteres:
+  - 'Le fichier .github/workflows/ci.yml existe et définit deux jobs nommés python-ci et r-ci, déclenchés par push sur main, par pull_request vers main et par workflow_call, ce dernier déclencheur permettant au workflow de déploiement du ticket PULMO-066 de le réutiliser avec uses: ./.github/workflows/ci.yml.'
+  - Le job python-ci installe Python 3.11, exécute pip install -r requirements.txt, puis ruff check src/ se termine avec le code de sortie 0.
+  - Le job python-ci exécute pytest --cov=src --cov-report=term-missing et affiche une couverture d'au moins 50 % au jalon M0, avec une cible d'au moins 80 % pour la fin du projet.
+  - Le job r-ci installe R 4.3, restaure l'environnement avec renv restore, puis lintr::lint_dir('src') exécuté par Rscript signale 0 erreur, le projet n'étant pas structuré en package R.
+  - Le job r-ci exécute les tests testthat du dossier tests et mesure la couverture des scripts R avec covr::file_coverage(), avec un minimum de 50 % au jalon M0 et une cible d'au moins 80 % pour la fin du projet.
+  - Le README contient un badge d'état du workflow servi par shields.io, repérable avec la commande grep 'shields.io.*github.*actions.*workflow' README.md, et ce badge renvoie vers la page Actions du dépôt.
+  - Une demande de fusion vide depuis une branche de développement vers main déclenche le workflow, qui se termine au vert en moins de 15 minutes, durée relevée dans les journaux de GitHub Actions.
+verification:
+  - Envoyer un commit sur la branche main avec git push origin main, puis ouvrir l'onglet Actions du dépôt et constater que le workflow se déclenche avec ses deux jobs.
+  - Vérifier que le fichier ci.yml contient bien le déclencheur workflow_call.
+  - Rechercher le badge dans le README avec grep puis cliquer dessus pour confirmer qu'il ouvre la page Actions.
+  - Ouvrir une demande de fusion vide vers main et vérifier que les deux jobs passent au vert.
+  - Relever dans les journaux la durée totale du workflow et confirmer qu'elle est inférieure à 15 minutes.
+commandes:
+  - git push origin main
+  - grep -A3 '^on:' .github/workflows/ci.yml
+  - grep 'workflow_call' .github/workflows/ci.yml
+  - grep 'shields.io.*github.*actions.*workflow' README.md
+  - ruff check src/
+  - pytest --cov=src --cov-report=term-missing
+  - Rscript -e 'lintr::lint_dir("src")'
+  - Rscript -e 'testthat::test_dir("tests")'
+hors_perimetre: |
+  Ce ticket ne couvre ni le déploiement automatique sur le serveur, ni le relèvement du seuil de couverture à 80 % avant la fin du projet. Ces éléments seront traités dans les tickets de tests et de déploiement.
+dependances: [PULMO-001, PULMO-002, PULMO-003]
+estimation: M
+priorite: MVP
+jalon: M0
+dod: Le workflow passe au vert sur une demande de fusion, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : ajout du déclencheur workflow_call, nécessaire pour que le déploiement (#66) réutilise ce workflow ; lintr::lint_package() et covr::package_coverage() remplacés par lint_dir() et file_coverage(), car le code R n''est pas organisé en package.'

@@ -1,0 +1,40 @@
+id: PULMO-065
+titre: Mise en ligne gratuite de l'application sur Streamlit Community Cloud
+epic: 18-Deploy
+contexte: |
+  Une fois le dépôt préparé (ticket PULMO-064), l'application peut être mise en ligne gratuitement sur Streamlit Community Cloud en la connectant au dépôt GitHub. Le service fournit une adresse en .streamlit.app avec HTTPS, sans nom de domaine à acheter ni certificat à gérer. Le dépôt étant privé, l'application compte comme l'unique application privée autorisée par l'offre gratuite ; si le dépôt devient public, l'application peut être publique. Une application sans visite est mise en veille et redémarre en quelques dizaines de secondes à la visite suivante, ce qui est acceptable pour un outil de recherche.
+objectif: |
+  Mettre en ligne PulmoAI sur Streamlit Community Cloud, vérifier son fonctionnement de bout en bout et documenter la procédure.
+taches:
+  - Créer un compte Streamlit Community Cloud en se connectant avec le compte GitHub et autoriser l'accès au dépôt.
+  - Créer l'application depuis le dépôt, branche main, fichier principal src/frontend/app.py, avec Python 3.11 choisi dans les paramètres avancés et requirements-app.txt comme fichier de dépendances.
+  - Choisir une adresse lisible, par exemple pulmoai.streamlit.app, si elle est disponible.
+  - Renseigner dans les secrets de l'application, s'il y en a, les seules valeurs nécessaires à l'exécution, jamais dans le dépôt.
+  - 'Régler la visibilité : application privée partagée avec une liste d''adresses de courriel tant que le dépôt est privé, ou publique si le dépôt devient public.'
+  - Vérifier les quatre pages et les journaux de l'application.
+  - Rédiger docs/deploy/mise_en_ligne.md.
+criteres:
+  - L'application est accessible en HTTPS à une adresse en .streamlit.app, notée dans le README et dans docs/deploy/mise_en_ligne.md.
+  - Les quatre pages Accueil, Carte risque, Évolution temporelle et Explicabilité SHAP s'affichent sans erreur en ligne, et une prédiction pour Paris sur une semaine du jeu de test est identique à celle obtenue en local.
+  - Le chargement d'une page, application déjà réveillée, prend moins de 5 secondes, et le temps de réveil après mise en veille est mesuré et documenté.
+  - Aucun secret ni jeton n'est présent dans le dépôt, et les éventuels secrets sont saisis dans les paramètres de l'application.
+  - Les journaux de l'application, consultables depuis le menu Manage app, ne montrent ni erreur ni dépassement de mémoire après l'ouverture des quatre pages.
+  - Le fichier docs/deploy/mise_en_ligne.md décrit la création de l'application, les paramètres choisis, la gestion de la visibilité et des invités, le redémarrage manuel, la lecture des journaux et le dépannage des erreurs d'installation et de dépassement de mémoire.
+verification:
+  - Ouvrir l'adresse de l'application dans un navigateur et parcourir les quatre pages.
+  - Comparer une prédiction en ligne et en local pour le même département et la même semaine.
+  - Ouvrir Manage app puis les journaux et vérifier l'absence d'erreur.
+  - Revenir après plusieurs heures sans visite et mesurer le temps de réveil.
+commandes:
+  - curl -sI https://pulmoai.streamlit.app | head -1
+  - python -c "from src.services.prediction import predict; print(predict(75, '2025-W10'))"
+  - git grep -nE "(api[_-]?key|token|password)\s*=" || echo "aucun secret dans le dépôt"
+hors_perimetre: |
+  Ce ticket ne couvre ni un nom de domaine personnalisé, impossible sur l'offre gratuite, ni la mise à jour automatique des données, ni une API publique, reportée après le produit minimal viable.
+dependances: [PULMO-053, PULMO-054, PULMO-055, PULMO-056, PULMO-064]
+estimation: S
+priorite: MVP
+jalon: M7c
+dod: L'application est en ligne gratuitement, la procédure est documentée, relue et fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : le déploiement sur serveur payant (Uvicorn, Nginx, Certbot, nom de domaine) est remplacé par une mise en ligne gratuite sur Streamlit Community Cloud, avec une adresse en .streamlit.app et HTTPS inclus.'

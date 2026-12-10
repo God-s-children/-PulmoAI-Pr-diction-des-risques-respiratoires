@@ -1,0 +1,46 @@
+id: PULMO-031
+titre: Analyses de sensibilité du DLNM, sans la période Covid et avec d'autres paramètres
+epic: 9-DLNM
+contexte: |
+  Les résultats du DLNM (modèle à retards distribués non linéaires) dépendent de choix méthodologiques, comme le nombre de degrés de liberté des splines (courbes lisses qui décrivent la forme de la relation), la souplesse de la spline du temps, la durée maximale des retards ou le traitement de la période Covid, pendant laquelle les comportements de recours aux urgences ont été atypiques. Une conclusion n'est crédible que si elle résiste à ces variations. Ce ticket mesure à quel point les effets des modèles principaux changent quand on modifie ces choix, sans présupposer le résultat.
+objectif: |
+  Réajuster les modèles DLNM avec des variantes méthodologiques et quantifier les écarts relatifs de leurs effets cumulés par rapport aux modèles principaux.
+taches:
+  - Écrire le script R src/models/dlnm_sensitivity.R qui reprend la spécification des modèles principaux des tickets PULMO-027 (splines) et PULMO-029 (exposition linéaire), en réutilisant la fonction build_crossbasis du ticket PULMO-026.
+  - 'Mesurer deux quantités pour chaque variante : l''effet cumulé pour 10 µg/m³ des modèles à exposition linéaire (cumul_log du ticket PULMO-029), et, pour les variantes qui touchent la forme de l''exposition, le multiplicateur cumulé des modèles splines au 75e centile régional du polluant par rapport au niveau de référence du ticket PULMO-028.'
+  - 'Période Covid : réajuster les modèles en excluant les semaines où periode_covid vaut TRUE (2020 et 2021), puis en ajoutant l''indicateur periode_covid au modèle.'
+  - 'Spline du temps : réajuster avec 2 puis 4 degrés de liberté par an, en plus du choix principal lu dans la configuration.'
+  - 'Forme de l''exposition : réajuster les modèles splines avec 2 puis 4 degrés de liberté pour l''exposition, en plus du choix principal.'
+  - 'Retards : réajuster avec des retards maximaux de 2 puis 3 semaines, en plus du choix principal à 4 semaines, avec un degré de polynôme de retard égal au minimum entre le degré principal et le retard maximal, et avec un polynôme de degré 1 au lieu de 2.'
+  - 'Pollen : si le pollen est dans le modèle principal, réajuster sans lui, sinon réajuster avec lui sur les semaines où il est disponible.'
+  - Rassembler dans un tableau les effets de toutes les variantes et calculer les écarts relatifs avec les modèles principaux.
+  - Rédiger le rapport docs/dlnm_sensitivity_report.md avec les graphiques de comparaison entre modèle principal et variantes.
+  - Écrire les tests testthat qui vérifient la convergence, la création du tableau, le calcul des écarts et l'existence du rapport.
+criteres:
+  - La commande Rscript src/models/dlnm_sensitivity.R se termine avec le code de sortie 0 en moins de 30 minutes, malgré le grand nombre de modèles alternatifs.
+  - Pour chacune des 24 combinaisons de département et de polluant, les variantes sans_covid, avec_covid, time2, time4, lag2, lag3, arglag1 et pollen sont ajustées sur le modèle à exposition linéaire, et les variantes df2 et df4 sur le modèle spline, et tous les modèles ont convergé.
+  - Aucune variante n'utilise un degré de polynôme de retard supérieur au retard maximal, ce que vérifie un test.
+  - Le fichier models/dlnm_sensitivity.csv compte 24 lignes de données (8 départements multipliés par 3 polluants) avec les colonnes dept, polluant, coef_principal, coef_sans_covid, coef_avec_covid, coef_time2, coef_time4, coef_lag2, coef_lag3, coef_arglag1, coef_pollen, eff_p75_principal, eff_p75_df2, eff_p75_df4, ainsi que les écarts relatifs calculés.
+  - Le rapport docs/dlnm_sensitivity_report.md présente les écarts relatifs moyens par variante, des graphiques de dispersion comparant le modèle principal à chaque variante, et une lecture de la robustesse selon laquelle un écart relatif inférieur à 20 % est jugé robuste, en notant qu'un écart relatif est instable quand l'effet principal est proche de zéro et qu'il faut alors comparer aussi les intervalles de confiance.
+  - Les tests testthat de tests/test_dlnm_sensitivity.R sont au nombre d'au moins 5 et vérifient que les modèles convergent, que les degrés de retard sont valides, que le CSV est créé, que les écarts sont calculés et que le rapport existe.
+  - La couverture de code des tests R est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 30 minutes.
+  - Compter les lignes du fichier models/dlnm_sensitivity.csv et constater qu'il y en a 25, en-tête compris.
+  - Afficher le résumé statistique du tableau et vérifier qu'aucune colonne d'effet ne contient de valeur manquante, hors coef_pollen si le pollen est indisponible.
+  - Lire le rapport et vérifier que les graphiques de comparaison sont présents.
+  - Lancer les tests testthat et constater qu'au moins 5 tests réussissent.
+commandes:
+  - Rscript src/models/dlnm_sensitivity.R
+  - wc -l models/dlnm_sensitivity.csv
+  - Rscript -e 'sens <- read.csv("models/dlnm_sensitivity.csv"); print(summary(sens)); stopifnot(nrow(sens)==24)'
+  - Rscript -e 'testthat::test_file("tests/test_dlnm_sensitivity.R")'
+hors_perimetre: |
+  Ce ticket ne couvre pas le changement de famille de distribution, traité dans le ticket suivant, ni la modification des modèles principaux eux-mêmes.
+dependances: [PULMO-030]
+estimation: L
+priorite: MVP
+jalon: M4
+dod: Le script, le tableau et le rapport de sensibilité sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : avec le paramétrage d''origine (polynôme de degré 4), les variantes à 2 ou 3 semaines de retard ne pouvaient pas être ajustées ; le degré est désormais borné par le retard maximal. Ajout des variantes sur la spline du temps, sur l''indicateur Covid (retiré du modèle principal) et sur le pollen ; distinction entre l''effet linéaire pour 10 µg/m³ et l''effet spline au 75e centile.'

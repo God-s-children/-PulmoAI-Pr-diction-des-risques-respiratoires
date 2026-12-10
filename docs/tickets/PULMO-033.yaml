@@ -1,0 +1,38 @@
+id: PULMO-033
+titre: Comparaison des résultats avec la littérature scientifique
+epic: 9-DLNM
+contexte: |
+  Des multiplicateurs de taux n'ont de valeur que s'ils sont situés par rapport à ce que la recherche a déjà publié. Les références françaises sont le Programme de surveillance air et santé, appelé PSAS, et l'évaluation quantitative des impacts sanitaires de la pollution atmosphérique de Santé publique France, appelée EQIS-PA et couvrant 2016 à 2019. S'y ajoutent des études internationales, comme les méta-analyses de l'Organisation mondiale de la santé et de l'Agence européenne pour l'environnement. Les méthodes diffèrent, avec un modèle gaussien sur le logarithme des taux ici contre un modèle de Poisson sur des comptages ailleurs, ce qui explique une partie des écarts attendus.
+objectif: |
+  Rédiger un document qui compare les multiplicateurs de taux de PulmoAI avec les risques relatifs publiés et qui discute les écarts méthodologiques.
+taches:
+  - Rechercher et lire au moins 10 sources pertinentes, dont les publications de Santé publique France, les lignes directrices de l'Organisation mondiale de la santé, les rapports de l'Agence européenne pour l'environnement, la méta-analyse d'Atkinson de 2014 et l'étude de Pascal de 2013 sur la France.
+  - Rédiger la revue de littérature dans le document docs/dlnm_comparison_literature.md avec les huit sections demandées.
+  - Construire un tableau comparatif au format Markdown qui place les résultats poolés de PulmoAI en regard d'au moins 5 études de la littérature.
+  - Calculer les écarts relatifs entre PulmoAI et la littérature, puis les interpréter en distinguant les causes méthodologiques.
+  - Rédiger la liste des références au format APA ou Vancouver, avec les liens et les dates de consultation.
+criteres:
+  - Le document docs/dlnm_comparison_literature.md compte au moins 80 lignes et comporte les sections Introduction, Rappel de la méthodologie PulmoAI, Revue de la littérature, Tableau comparatif, Discussion des écarts, Limites, Conclusion et Références.
+  - La revue de littérature cite au moins 10 sources, parmi lesquelles Santé publique France pour le PSAS et l'EQIS-PA, les lignes directrices de qualité de l'air de l'Organisation mondiale de la santé, les rapports de l'Agence européenne pour l'environnement, Atkinson 2014 et Pascal 2013, au format bibliographique APA ou Vancouver.
+  - Le tableau comparatif au format Markdown comporte les colonnes Étude, Polluant, Population, Période, Maille temporelle, Modèle, Risque relatif pour 10 microgrammes par mètre cube et Intervalle de confiance à 95 %.
+  - Le tableau comparatif contient une ligne pour PulmoAI, à partir des coefficients du ticket PULMO-029 poolés par le ticket PULMO-030, et au moins 5 lignes d'études issues de la littérature.
+  - La discussion calcule les écarts relatifs en pourcentage entre PulmoAI et chaque étude, interprète les différences méthodologiques, à savoir le modèle gaussien contre le modèle de Poisson, le dénominateur d'activité des urgences contre la population, l'inclusion de la période Covid et la géographie de l'Île-de-France contre la France ou l'Europe, et commente la cohérence des ordres de grandeur.
+  - La section Références compte au moins 10 sources, chacune avec une adresse accessible, soit un identifiant DOI soit un lien de Santé publique France, et une date de consultation.
+verification:
+  - Compter les lignes du document et constater qu'il y en a au moins 80.
+  - Compter les identifiants DOI présents et constater qu'il y en a au moins 5.
+  - Rechercher les mentions des sources majeures PSAS, EQIS, Pascal, Atkinson et OMS et constater qu'il y en a au moins 5.
+  - Compter les lignes du tableau Markdown et constater qu'il y en a au moins 10, en-tête compris.
+  - Ouvrir trois liens de la section Références au hasard et vérifier qu'ils mènent bien à la source citée.
+commandes:
+  - wc -l docs/dlnm_comparison_literature.md
+  - grep -c '10\..*/' docs/dlnm_comparison_literature.md
+  - grep -E '(PSAS|EQIS|Pascal|Atkinson|WHO|OMS)' docs/dlnm_comparison_literature.md | wc -l
+  - grep '|' docs/dlnm_comparison_literature.md | wc -l
+hors_perimetre: |
+  Ce ticket ne produit aucun nouveau calcul statistique et ne couvre pas le rapport scientifique complet, traité dans le ticket suivant.
+dependances: [PULMO-029, PULMO-030]
+estimation: M
+priorite: MVP
+jalon: M4
+dod: Le document est relu, ses références sont vérifiées et la branche est fusionnée dans main.

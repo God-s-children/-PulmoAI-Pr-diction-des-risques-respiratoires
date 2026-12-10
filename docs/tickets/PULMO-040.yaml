@@ -1,0 +1,42 @@
+id: PULMO-040
+titre: Export du modèle XGBoost avec ses métadonnées
+epic: 10-ML
+contexte: |
+  Le modèle final doit pouvoir être utilisé par l'interface de programmation et par le tableau de bord sans refaire l'entraînement. Il faut donc le sauvegarder dans un fichier pickle, format de sérialisation standard de Python, accompagné d'un fichier de métadonnées qui décrit sa version, ses performances et les variables qu'il attend. Un guide d'utilisation permet ensuite à toute personne de charger le modèle et de convertir ses prédictions en taux.
+objectif: |
+  Exporter le modèle XGBoost final du ticket PULMO-039 avec ses métadonnées, vérifier qu'il se recharge rapidement et documenter son utilisation.
+taches:
+  - Écrire le script Python src/models/export_model.py qui charge le modèle final validé.
+  - Sérialiser le modèle avec pickle dans le fichier models/xgboost_v1.pkl.
+  - Générer le fichier de métadonnées models/xgboost_v1_metadata.json avec la version, la date, le type de modèle, les hyperparamètres, les métriques, la liste des variables, la transformation de la cible et le prétraitement.
+  - Mesurer le temps de chargement du fichier pickle et vérifier que le modèle rechargé produit une prédiction sur une ligne du jeu de test.
+  - Rédiger le guide docs/model_usage.md avec un exemple de code complet.
+  - Écrire les tests pytest correspondants.
+criteres:
+  - La commande python src/models/export_model.py se termine avec le code de sortie 0.
+  - Le fichier models/xgboost_v1.pkl est produit avec pickle.dump et pèse moins de 50 Mo.
+  - Le fichier models/xgboost_v1_metadata.json contient la version v1, la date au format AAAA-MM-JJ, le type de modèle XGBRegressor, les hyperparamètres, les métriques MAE, RMSE et R2 sur l'entraînement et sur le test, la liste d'au moins 50 variables, la cible log(taux + 1) et le prétraitement, par exemple StandardScaler s'il est appliqué.
+  - Le script vérifie que pickle.load(open('models/xgboost_v1.pkl', 'rb')) s'exécute en moins de 2 secondes, mesurées avec time.time(), et que le modèle chargé produit une prédiction sur une ligne du jeu de test.
+  - Le guide docs/model_usage.md compte au moins 40 lignes et contient un exemple de code Python qui charge le modèle, prépare les variables de retards et de saisonnalité, prédit, applique la transformation inverse du logarithme pour retrouver le taux, et explique l'interprétation des résultats.
+  - Les tests pytest de tests/test_export_model.py sont au nombre d'au moins 5 et vérifient la sauvegarde du pickle, la validité du schéma du fichier JSON, un chargement en moins de 2 secondes, le bon fonctionnement de la prédiction et la création du guide.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur.
+  - Vérifier avec du que le fichier pickle pèse moins de 50 Mo.
+  - Charger le pickle avec la commande Python fournie et vérifier que le temps affiché est inférieur à 2 secondes.
+  - Ouvrir le fichier JSON et vérifier qu'il contient tous les champs listés et au moins 50 noms de variables.
+  - Compter les lignes du guide et constater qu'il y en a au moins 40.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/export_model.py
+  - du -h models/xgboost_v1.pkl
+  - "python -c \"import pickle, time; t0 = time.time(); m = pickle.load(open('models/xgboost_v1.pkl', 'rb')); elapsed = time.time() - t0; print('Charge en', round(elapsed, 2), 's'); assert elapsed < 2\""
+  - wc -l docs/model_usage.md
+  - pytest tests/test_export_model.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas la mise à disposition du modèle par l'interface de programmation, ni le suivi de ses versions successives.
+dependances: [PULMO-039]
+estimation: S
+priorite: MVP
+jalon: M5
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

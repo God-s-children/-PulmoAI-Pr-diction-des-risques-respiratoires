@@ -1,0 +1,41 @@
+id: PULMO-064
+titre: Préparation du dépôt pour l'hébergement gratuit sur Streamlit Community Cloud
+epic: 18-Deploy
+contexte: |
+  Le projet n'a pas de budget pour un serveur. L'application sera donc hébergée gratuitement sur Streamlit Community Cloud, qui déploie une application Streamlit directement depuis un dépôt GitHub. Ce service gratuit impose des limites dont le projet doit tenir compte : environ 1 Go de mémoire par application (la valeur affichée a varié, jusqu'à 2,7 Go selon les comptes), mise en veille après une période sans visite, une seule application privée (les applications publiques sont illimitées), pas de nom de domaine personnalisé et des serveurs situés aux États-Unis. L'application lit tout depuis le dépôt : il n'y a ni API séparée, ni base de données externe. Les modèles et la base DuckDB, petits, doivent donc être présents dans le dépôt, alors que le fichier .gitignore du ticket PULMO-001 les exclut.
+objectif: |
+  Rendre le dépôt déployable tel quel sur Streamlit Community Cloud : dépendances, version de Python, artefacts de modèles et de données versionnés, configuration et budget de mémoire.
+taches:
+  - Créer un fichier requirements-app.txt limité aux dépendances de l'application (streamlit, pandas, duckdb, xgboost, shap, plotly, folium, streamlit-folium, pyyaml), sans les outils d'ingestion, de test ni de développement, pour réduire le temps d'installation et la mémoire, et le déclarer comme fichier de dépendances de l'application.
+  - 'Créer le dossier artifacts/ et une exception dans .gitignore pour versionner uniquement les fichiers nécessaires à l''application : modèle principal, trois modèles de quantiles, explicateur SHAP, métadonnées, base DuckDB et contours des départements.'
+  - Écrire scripts/build_artifacts.py qui copie ces fichiers depuis models/ et data/ vers artifacts/, vérifie la taille de chacun et échoue si un fichier dépasse 50 Mo (GitHub refuse les fichiers de plus de 100 Mo).
+  - Faire lire à la couche de services (ticket PULMO-078) les fichiers depuis artifacts/ par défaut, le chemin étant configurable.
+  - Créer le fichier .streamlit/config.toml à la racine du dépôt (Streamlit Community Cloud ne lit que celui-là) avec le thème de l'application et headless = true.
+  - Vérifier que l'application démarre en local avec uniquement requirements-app.txt dans un environnement neuf, et mesurer sa mémoire.
+  - Rédiger docs/deploy/hebergement_gratuit.md qui décrit le choix de Streamlit Community Cloud, ses limites et les alternatives envisagées.
+criteres:
+  - Le fichier requirements-app.txt contient au plus 15 dépendances épinglées et l'installation dans un environnement Python 3.11 neuf se termine sans erreur.
+  - Le dossier artifacts/ est versionné et contient les modèles, l'explicateur, les métadonnées, la base pulmoai.duckdb et le geojson des départements, chaque fichier pesant moins de 50 Mo et l'ensemble moins de 200 Mo, ce que vérifie scripts/build_artifacts.py.
+  - Le fichier .gitignore continue d'exclure les données brutes, les environnements virtuels et les secrets, et seul artifacts/ fait exception.
+  - Le fichier .streamlit/config.toml existe à la racine du dépôt.
+  - La commande streamlit run src/frontend/app.py démarre dans un environnement installé uniquement avec requirements-app.txt, et la mémoire résidente de l'application après l'ouverture des quatre pages est inférieure à 800 Mo, valeur consignée dans docs/deploy/budget_memoire.md.
+  - Le document docs/deploy/hebergement_gratuit.md présente Streamlit Community Cloud, ses limites (mémoire, mise en veille, une seule application privée, absence de domaine personnalisé, hébergement aux États-Unis), les raisons d'écarter un serveur payant et les autres options gratuites étudiées.
+verification:
+  - Créer un environnement neuf, installer requirements-app.txt et lancer l'application.
+  - Exécuter scripts/build_artifacts.py et observer la liste des fichiers avec leur taille.
+  - Vérifier avec git ls-files que artifacts/ est versionné et que data/raw ne l'est pas.
+  - Mesurer la mémoire de l'application après avoir ouvert les quatre pages.
+commandes:
+  - python3.11 -m venv /tmp/venv-app && /tmp/venv-app/bin/pip install -r requirements-app.txt
+  - python scripts/build_artifacts.py
+  - git ls-files artifacts/ && git ls-files data/raw | wc -l
+  - /tmp/venv-app/bin/streamlit run src/frontend/app.py --server.headless true
+hors_perimetre: |
+  Ce ticket ne réalise pas la mise en ligne elle-même, traitée par le ticket PULMO-065, ni la mise à jour automatique des données.
+dependances: [PULMO-052, PULMO-078]
+estimation: S
+priorite: MVP
+jalon: M7c
+dod: Le dépôt est prêt pour l'hébergement gratuit, la procédure est documentée, relue et fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : le projet n''a pas de budget ; le serveur privé virtuel payant est abandonné au profit de Streamlit Community Cloud, gratuit. Le ticket prépare désormais le dépôt (dépendances allégées, artefacts versionnés, budget mémoire) au lieu de configurer un serveur.'

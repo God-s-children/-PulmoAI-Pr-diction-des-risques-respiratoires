@@ -1,0 +1,38 @@
+id: PULMO-053
+titre: Page d'accueil avec description et avertissements
+epic: 15-Front
+contexte: |
+  La page d'accueil est le premier écran vu par un utilisateur. Elle doit expliquer ce que fait PulmoAI et surtout rappeler que l'outil est un instrument de recherche et non un outil de diagnostic. Comme les données sont agrégées par département et par semaine, une lecture individuelle serait une erreur d'interprétation connue sous le nom de biais écologique.
+objectif: |
+  Implémenter la page d'accueil avec la description du projet, des avertissements clairs, quatre indicateurs clés, des boutons de navigation et un pied de page citant les sources.
+taches:
+  - Implémenter la fonction render_page() dans src/frontend/pages/accueil.py avec le titre principal et une description du projet d'au moins 150 mots.
+  - Rédiger le bloc d'avertissements avec st.warning, en rouge ou orange, qui énumère au moins 3 limites d'usage.
+  - Afficher quatre indicateurs clés dans quatre colonnes avec st.metric, dont deux calculés à partir des fichiers de métriques des modèles.
+  - Ajouter trois boutons qui changent la page courante dans l'état de session puis relancent l'application.
+  - Ajouter un pied de page HTML qui cite les sources de données, les mentions légales et les liens vers les sources.
+  - Écrire les tests dans tests/test_accueil_page.py.
+criteres:
+  - "Le fichier src/frontend/pages/accueil.py définit render_page() qui affiche st.title('PulmoAI') puis une description en Markdown d'au moins 150 mots qui présente le contexte de la pollution et de la santé respiratoire en Île-de-France, les sources de données, le modèle d'apprentissage automatique et le modèle causal."
+  - "Le bloc st.warning intitulé Avertissements contient au moins 3 points choisis parmi les suivants : outil de recherche et non de diagnostic, agrégation par département et par semaine et non individuelle, absence de remplacement d'un avis médical, limite liée à l'usage de taux et non d'effectifs, biais écologique, avec une typographie rouge ou orange lisible."
+  - "Quatre colonnes créées avec st.columns(4) affichent les indicateurs Départements valant 8 avec la mention Île-de-France, Période valant 2020-2026 avec la mention environ 365 semaines, l'erreur absolue moyenne de test lue dans models/xgboost_final_metrics.csv du ticket PULMO-039 avec la mention taux pour 100 000, et la couverture de l'intervalle à 90 % lue dans models/xgboost_quantiles_metrics.csv du ticket PULMO-043."
+  - "Trois boutons nommés Explorer carte risque, Voir évolution temporelle et Analyser explicabilité SHAP mettent à jour st.session_state.page vers la page correspondante au clic puis relancent l'application."
+  - "Le pied de page HTML est placé en bas de la page avec une petite police, il cite Santé publique France pour OSCOUR, Atmo France pour la pollution et Copernicus ERA5 pour la météo, il indique que les données sont ouvertes, que le modèle est expérimental et que la licence est MIT, et il contient les liens vers les sources."
+  - "Le fichier tests/test_accueil_page.py contient au moins 4 tests qui vérifient que render_page() est appelable, que les avertissements sont présents dans le texte, que les métriques sont chargées et que les sources sont citées dans le pied de page, avec une couverture d'au moins 70 %."
+verification:
+  - Importer render_page depuis le module accueil et l'appeler depuis Python pour observer qu'aucune erreur n'est levée.
+  - Compter avec grep les lignes du fichier contenant avertissement, warning ou diagnostic et observer au moins 3 lignes.
+  - Ouvrir la page dans le navigateur avec streamlit run et observer le titre, les avertissements, les quatre indicateurs, les trois boutons et le pied de page.
+  - Exécuter pytest sur tests/test_accueil_page.py et observer au moins 4 tests réussis.
+commandes:
+  - python -c "from src.frontend.pages.accueil import render_page; render_page()"
+  - grep -i -E "(avertissement|warning|diagnostic)" src/frontend/pages/accueil.py | wc -l
+  - streamlit run src/frontend/app.py
+  - pytest tests/test_accueil_page.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas les pages de carte, d'évolution et d'explicabilité, ni le calcul des métriques des modèles, qui sont produits par d'autres tickets et seulement lus ici.
+dependances: [PULMO-052]
+estimation: S
+priorite: MVP
+jalon: M6
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

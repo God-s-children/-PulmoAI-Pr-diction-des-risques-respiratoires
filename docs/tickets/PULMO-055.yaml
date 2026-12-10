@@ -1,0 +1,45 @@
+id: PULMO-055
+titre: Graphiques d'évolution temporelle des taux observés et prédits
+epic: 15-Front
+contexte: |
+  Pour juger la qualité d'un modèle et comprendre la dynamique saisonnière de l'asthme, il faut comparer sur la même période le taux observé et le taux prédit. Cette comparaison n'est honnête que sur des semaines que le modèle n'a pas vues à l'entraînement : sur 2020 à 2024, les prédictions sont « dans l'échantillon » et paraissent meilleures qu'elles ne le sont. La page affiche donc par défaut la période de test (2025 et 2026) et signale visuellement les semaines d'entraînement si l'utilisateur les inclut. Elle affiche aussi l'évolution des polluants PM2.5, NO2 et O3 et marque les événements importants comme les confinements de 2020. La bande d'incertitude montre l'intervalle de prédiction à 90 % issu des modèles de quantiles. Les données et les prédictions viennent directement de la couche de services du ticket PULMO-078.
+objectif: |
+  Implémenter la page d'évolution temporelle avec un graphique principal des taux observés et prédits, des graphiques secondaires de pollution, des annotations d'événements et un export des données en CSV.
+taches:
+  - Implémenter render_page() dans src/frontend/pages/evolution.py avec le titre Évolution temporelle taux asthme et pollution.
+  - Ajouter les sélecteurs de département et de période dans la barre latérale et convertir les dates en semaines ISO au format AAAA-Www.
+  - Récupérer les séries historiques avec src.services.data.get_data et les prédictions avec src.services.prediction.predict pour chaque semaine, sans scénario, les deux résultats étant mis en cache avec @st.cache_data.
+  - Construire avec Plotly le graphique principal avec le taux observé, le taux prédit et la bande de l'intervalle de prédiction à 90 %, et griser les semaines appartenant à la période d'entraînement du modèle.
+  - Construire les trois graphiques secondaires de pollution avec axe horizontal partagé et annoter les événements par des lignes verticales lorsqu'ils tombent dans la période affichée.
+  - Ajouter l'export CSV des données affichées.
+  - Écrire les tests dans tests/test_evolution_page.py.
+criteres:
+  - Le fichier src/frontend/pages/evolution.py définit render_page() qui affiche st.title('Évolution temporelle taux asthme et pollution').
+  - La barre latérale propose st.sidebar.selectbox('Département') parmi 75, 77, 78, 91, 92, 93, 94 et 95 avec le nom affiché à côté du numéro, ainsi que deux st.sidebar.date_input pour le début et la fin de période, initialisés au début de la période de test (1er janvier 2025) et à la dernière semaine disponible, et convertis en semaines ISO.
+  - Les séries sont obtenues avec get_data(departement, start_week, end_week, variables=['taux_asthme', 'pm25', 'no2', 'o3', 'temperature']) de la couche de services, sans aucun appel HTTP, puis converties en DataFrame pandas.
+  - Pour chaque semaine de la période, la prédiction est obtenue avec predict(departement, semaine), qui renvoie le taux prédit et l'intervalle_prediction_90, et l'ensemble est mis en cache avec @st.cache_data.
+  - Le graphique principal est une figure plotly.graph_objects.Figure avec une courbe Observé en lignes et marqueurs, une courbe Prédit XGBoost, une borne basse au quantile 5 % en bleu clair sans légende et une borne haute au quantile 95 % remplie avec fill='tonexty' et la couleur rgba(0,100,200,0.2) nommée IP 90 %, avec titre et axes renseignés.
+  - 'Les semaines de la période d''entraînement (jusqu''à 2024-W52), si elles sont affichées, sont couvertes par une zone grisée annotée « Période d''entraînement : prédictions dans l''échantillon », ajoutée avec fig.add_vrect.'
+  - Trois graphiques secondaires en sous-figures sur 3 lignes montrent PM2.5, NO2 et O3 avec un axe horizontal partagé en semaines, et les événements comme la première période de confinement en 2020-W12 et la deuxième en 2020-W44 sont annotés avec fig.add_vline en pointillés et un texte lorsqu'ils sont dans la période affichée, ainsi que les pics de pollution au dessus d'un seuil.
+  - Le bouton st.download_button('Télécharger données CSV') propose le fichier pulmoai_evolution_ suivi du département, du début et de la fin, tandis que le chargement d'une année de données et de prédictions prend moins de 5 secondes avec st.spinner('Chargement données et prédictions...') affiché.
+  - Le fichier tests/test_evolution_page.py contient au moins 7 tests qui vérifient que render_page() est appelable, que la couche de services est simulée, que les graphiques sont générés, que la zone d'entraînement est ajoutée quand la période la recouvre, que les annotations sont présentes et que l'export CSV fonctionne, avec une couverture d'au moins 70 %.
+verification:
+  - Exécuter pytest sur tests/test_evolution_page.py et observer au moins 7 tests réussis.
+  - Importer render_page depuis Python et observer qu'aucune erreur n'est levée.
+  - Lancer streamlit run, ouvrir la page Évolution temporelle, changer de département et de période, et observer les deux courbes, la bande d'incertitude, la zone d'entraînement grisée quand la période commence avant 2025, et les annotations.
+  - Cliquer sur le bouton d'export et observer que le fichier CSV téléchargé contient les semaines et les variables de la période choisie.
+  - Chronométrer le chargement d'une année et observer qu'il dure moins de 5 secondes.
+commandes:
+  - pytest tests/test_evolution_page.py -v
+  - python -c "from src.frontend.pages.evolution import render_page"
+  - streamlit run src/frontend/app.py
+hors_perimetre: |
+  Ce ticket ne couvre pas la logique de lecture des données et de prédiction, qui relève de la couche de services (ticket PULMO-078), ni le choix des événements à annoter au delà de ceux déjà cités.
+dependances: [PULMO-052, PULMO-078]
+estimation: M
+priorite: MVP
+jalon: M6
+dod: La page est livrée, ses tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : la période par défaut (2024) faisait partie de l''entraînement, la page s''ouvre désormais sur la période de test et grise la période d''entraînement ; « intervalle de confiance » corrigé en « intervalle de prédiction » ; premier confinement daté en 2020-W12.'
+  - 'Révision du 10/12/2026 (2) : hébergement gratuit sans API séparée, les données et prédictions viennent de la couche de services (#78) au lieu de /v1/data et /v1/predict.'

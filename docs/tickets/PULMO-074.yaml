@@ -1,0 +1,41 @@
+id: PULMO-074
+titre: Demande d'accès aux données quotidiennes de Santé publique France
+epic: 22-PostMVP
+contexte: |
+  Les données ouvertes utilisées par le produit minimal viable sont hebdomadaires. Des données quotidiennes permettraient de capter des pics de pollution de quelques jours et de mieux estimer les retards d'effet de zéro à trois jours. Santé publique France ne les met pas en accès libre et les diffuse dans le cadre d'une convention de recherche, ce qui suppose un dossier de demande et un délai de réponse de 2 à 6 mois. Ces données conventionnées devront être stockées et traitées dans un environnement sécurisé, distinct de l'hébergement public gratuit de l'application. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Constituer et déposer auprès de Santé publique France une demande d'accès aux données quotidiennes OSCOUR, avec une justification scientifique, puis suivre la réponse et documenter la procédure.
+taches:
+  - Contacter l'équipe SurSaUD de Santé publique France avec une présentation du projet.
+  - Remplir le formulaire de demande de données conventionnées avec toutes les informations demandées.
+  - Rédiger l'annexe de justification scientifique d'au moins 3 pages.
+  - Identifier l'environnement de stockage sécurisé où seront traitées les données (par exemple l'infrastructure de l'université ou du laboratoire), sans coût pour le projet.
+  - Faire signer le dossier par le responsable du laboratoire ou de l'université.
+  - Signer la convention de données en cas d'accord et obtenir les identifiants ou les fichiers d'extraction.
+  - Rédiger et tenir à jour la documentation docs/data_access/spf_demande_quotidiennes.md.
+criteres:
+  - Un courriel est envoyé à l'équipe SurSaUD à l'adresse sursaud@santepubliquefrance.fr ou à l'adresse officielle équivalente après vérification, avec l'objet Demande accès données OSCOUR quotidiennes projet recherche PulmoAI, une présentation du projet comprenant l'adresse de l'application en .streamlit.app (ticket PULMO-065), l'article publié du ticket PULMO-071 s'il est disponible et les objectifs de la version 2 à maille quotidienne, et il demande le formulaire d'accès aux données conventionnées.
+  - Le formulaire de demande est rempli avec le nom du chercheur principal, l'organisme d'affiliation parmi université, INSERM ou CNRS, le titre et le résumé du projet, les objectifs scientifiques, la méthodologie, la valorisation prévue par publication, une durée de convention de 1 à 3 ans et les engagements de confidentialité et de sécurité des données, avec les signatures du responsable du laboratoire ou de l'université.
+  - L'annexe de justification scientifique compte au moins 3 pages et motive le besoin d'une maille quotidienne plutôt qu'hebdomadaire par des pics de pollution de moins de 7 jours, des retards entre exposition et symptômes de 0 à 3 jours, des alertes sanitaires à J+1 et la comparaison avec les études quotidiennes de la littérature comme celles de Samoli et de Katsouyanni, ainsi que par l'apport de prédictions à court terme pour l'application.
+  - L'environnement de stockage sécurisé est identifié et décrit, et la documentation précise que les données conventionnées ne seront jamais versionnées dans le dépôt ni déployées sur Streamlit Community Cloud ; seuls des résultats agrégés autorisés par la convention pourront y être publiés.
+  - En cas d'accord de Santé publique France, la convention est signée avec des clauses de confidentialité, d'usage limité à la recherche, d'accord préalable pour les publications, de stockage sécurisé, de durée d'accès et de renouvellement, et les identifiants ou les fichiers d'extraction sont obtenus.
+  - Le fichier docs/data_access/spf_demande_quotidiennes.md décrit les étapes de la demande avec le contact, le formulaire, la justification et la convention, le calendrier avec la date d'envoi du courriel, la réponse attendue au bout de 2 mois et la date de signature de la convention, le statut en attente, accepté ou refusé, et les prochaines étapes qui sont l'ingestion quotidienne dans l'environnement sécurisé si la demande est acceptée ou le maintien de la maille hebdomadaire si elle est refusée.
+verification:
+  - Vérifier que le fichier de procédure existe dans docs/data_access.
+  - Chercher l'adresse de contact de Santé publique France dans le fichier et observer qu'elle y figure.
+  - Vérifier que le fichier décrit l'environnement de stockage sécurisé.
+  - Compter les mentions de statut et de calendrier et observer au moins 3 lignes.
+commandes:
+  - ls docs/data_access/spf_demande_quotidiennes.md
+  - grep -E "(sursaud@|santepubliquefrance)" docs/data_access/spf_demande_quotidiennes.md
+  - grep -i -E "(sécurisé|securise)" docs/data_access/spf_demande_quotidiennes.md
+  - grep -i -E "(statut|calendrier)" docs/data_access/spf_demande_quotidiennes.md | wc -l
+hors_perimetre: |
+  Ce ticket ne couvre pas l'ingestion des données quotidiennes une fois obtenues, qui fera l'objet d'un ticket de la version 2, ni la demande de données en effectifs absolus du ticket PULMO-075.
+dependances: [PULMO-006]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : lien vers l''application gratuite en .streamlit.app au lieu d''app.pulmoai.fr ; ajout d''un environnement de stockage sécurisé sans coût pour les données conventionnées, qui ne doivent pas aller sur l''hébergement public gratuit.'

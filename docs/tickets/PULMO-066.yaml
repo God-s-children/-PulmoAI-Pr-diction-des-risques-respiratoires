@@ -1,0 +1,41 @@
+id: PULMO-066
+titre: 'Déploiement continu gratuit : branche deploy mise à jour par GitHub Actions après réussite des tests'
+epic: 18-Deploy
+contexte: |
+  Streamlit Community Cloud redéploie automatiquement l'application à chaque envoi sur la branche qu'elle suit. Si elle suivait main, une modification cassée serait mise en ligne avant même la fin des tests. Sur un dépôt privé avec l'offre GitHub gratuite, les règles de protection de branche, qui empêcheraient de fusionner sans tests verts, ne sont pas disponibles. La solution gratuite consiste à faire suivre à l'application une branche deploy, que seul un workflow GitHub Actions met à jour, et seulement quand l'intégration continue a réussi sur main. Les minutes de GitHub Actions sont gratuites et illimitées pour un dépôt public ; pour un dépôt privé, l'offre gratuite en inclut 2000 par mois, ce qui impose de garder les workflows courts.
+objectif: |
+  Créer le workflow .github/workflows/deploy.yml qui, après la réussite de l'intégration continue sur main, teste le démarrage de l'application puis avance la branche deploy, suivie par Streamlit Community Cloud.
+taches:
+  - Créer la branche deploy à partir de main, et régler l'application Streamlit Community Cloud du ticket PULMO-065 pour qu'elle suive deploy au lieu de main.
+  - Créer .github/workflows/deploy.yml déclenché par un envoi sur main, avec un travail test qui appelle ci.yml grâce à son déclencheur workflow_call (ticket PULMO-004).
+  - 'Ajouter un travail smoke, dépendant de test, qui installe requirements-app.txt et exécute un test de fumée de l''application avec streamlit.testing.v1.AppTest : chaque page se charge sans exception à partir des fichiers de artifacts/.'
+  - 'Ajouter un travail promote, dépendant de smoke, avec la permission contents: write, qui pousse le commit testé sur la branche deploy en avance rapide (git push origin HEAD:deploy), sans forcer.'
+  - Mettre en cache les dépendances Python et R (actions/setup-python avec cache pip, cache de renv) pour réduire les minutes consommées, et mesurer la durée moyenne d'une exécution.
+  - Rédiger docs/deploy/deploiement_continu.md avec la procédure de dépannage et de retour arrière.
+criteres:
+  - L'application Streamlit Community Cloud suit la branche deploy, ce que montrent ses paramètres et la documentation.
+  - 'Le fichier .github/workflows/deploy.yml est déclenché par un envoi sur main et enchaîne les travaux test (uses: ./.github/workflows/ci.yml), smoke et promote, chacun dépendant du précédent avec needs.'
+  - Le test de fumée tests/test_app_smoke.py utilise AppTest pour charger les quatre pages et vérifie qu'aucune exception n'est levée, sans accès réseau.
+  - 'Le travail promote n''utilise que le jeton GITHUB_TOKEN fourni par GitHub, avec permissions: contents: write, et pousse sans option --force ; un échec de test ou du test de fumée laisse la branche deploy inchangée, ce que montre une exécution volontairement en échec.'
+  - La durée moyenne d'une exécution complète est mesurée et documentée, avec un objectif de moins de 15 minutes, et le document estime la consommation mensuelle de minutes par rapport aux 2000 minutes gratuites d'un dépôt privé.
+  - Le fichier docs/deploy/deploiement_continu.md décrit le principe des deux branches, les étapes du workflow, le dépannage d'un échec de tests ou du test de fumée, et le retour arrière, qui consiste à pousser un commit antérieur sur deploy avec git push origin <commit>:deploy --force-with-lease, seule exception documentée à la règle de non-forçage.
+  - Un envoi de test sur main déclenche le workflow, les trois travaux réussissent, la branche deploy avance et l'application en ligne affiche la nouvelle version.
+verification:
+  - Ouvrir deploy.yml et vérifier l'enchaînement test, smoke et promote.
+  - Consulter la dernière exécution avec gh run list et observer qu'elle a réussi.
+  - Vérifier que la branche deploy pointe sur le dernier commit de main qui a passé les tests.
+  - Pousser sur une branche de test un commit qui casse un test, ouvrir une demande de fusion et vérifier qu'il n'atteint pas deploy.
+commandes:
+  - 'grep -E "(on:|push|uses: ./.github/workflows/ci.yml|needs:|contents: write|HEAD:deploy)" .github/workflows/deploy.yml'
+  - gh run list --workflow=deploy.yml --limit 5
+  - git fetch origin && git log -1 --oneline origin/deploy && git log -1 --oneline origin/main
+  - pytest tests/test_app_smoke.py -v
+hors_perimetre: |
+  Ce ticket ne couvre ni plusieurs environnements, ni des notifications par Slack ou par courriel, ni la mise à jour automatique des données, qui pourra faire l'objet d'un workflow programmé après le produit minimal viable.
+dependances: [PULMO-004, PULMO-065]
+estimation: S
+priorite: MVP
+jalon: M7c
+dod: Le déploiement continu fonctionne sur un envoi de test, la procédure est documentée, relue et fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : plus de serveur, donc plus de SSH, de sudoers ni de Release de modèles ; Streamlit Community Cloud redéploie lui-même, et une branche deploy mise à jour uniquement après des tests verts remplace la protection de branche, indisponible sur un dépôt privé gratuit.'

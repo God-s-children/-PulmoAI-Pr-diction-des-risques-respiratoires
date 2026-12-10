@@ -1,0 +1,42 @@
+id: PULMO-071
+titre: Rédaction d'un article scientifique pour une revue à comité de lecture
+epic: 21-Publi
+contexte: |
+  La publication dans une revue à comité de lecture est la forme de validation la plus solide d'un travail scientifique, car des experts indépendants en relisent la méthode et les conclusions. PulmoAI combine une analyse statistique des effets retardés de la pollution et un modèle prédictif, et peut intéresser les revues d'épidémiologie environnementale et de médecine respiratoire. Le manuscrit suit le plan IMRaD, c'est à dire Introduction, Méthodes, Résultats et Discussion. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Rédiger un manuscrit complet d'au moins 6000 mots au format LaTeX d'une revue visée, avec figures, tableaux et références, puis préparer et suivre la soumission.
+taches:
+  - Choisir la revue cible parmi Environmental Health Perspectives, European Respiratory Journal ou équivalent et récupérer son modèle LaTeX.
+  - Rédiger l'introduction et les méthodes du manuscrit.
+  - Rédiger les résultats à partir des sorties des modèles DLNM et d'apprentissage automatique.
+  - Rédiger la discussion avec la comparaison à la littérature, les limites et les perspectives.
+  - Produire les figures et les tableaux de qualité publication.
+  - Rassembler les références et préparer la lettre d'accompagnement et les documents complémentaires.
+  - Soumettre le manuscrit sur la plateforme OJS de la revue et documenter le suivi.
+criteres:
+  - "Le manuscrit papers/pulmoai_manuscript.tex utilise le modèle de la revue Environmental Health Perspectives ou de l'European Respiratory Journal, compte au moins 6000 mots mesurés avec pdftotext puis wc -w, suit la structure IMRaD complète et contient les affiliations des auteurs, les remerciements, la déclaration de financement et la déclaration de disponibilité des données qui renvoie au dépôt GitHub et aux données ouvertes de Santé publique France et d'Atmo."
+  - "L'introduction présente le contexte épidémiologique de la pollution et de l'asthme en France et en Europe, les lacunes de la littérature sur la maille géographique fine en Île-de-France, l'approche hybride qui associe un modèle causal DLNM et un modèle prédictif d'apprentissage automatique, et l'usage de données ouvertes en taux et non en effectifs, puis elle énonce les objectifs de quantifier les associations avec le DLNM, de développer un modèle prédictif XGBoost et de valider sa généralisation entre départements."
+  - "La section Méthodes décrit en détail les données OSCOUR, Atmo et ERA5, le DLNM avec les équations LaTeX de la base croisée, le contrôle des variables de confusion et la méta-analyse metafor, l'apprentissage automatique avec XGBoost, les références de comparaison, l'optimisation, la validation temporelle et spatiale LODO et SHAP, les métriques utilisées, et l'aspect éthique des données anonymisées et agrégées."
+  - "La section Résultats rapporte les coefficients DLNM poolés pour PM2.5, NO2 et O3 sous forme de risques relatifs approchés avec leur intervalle de confiance à 95 % en tableaux et en graphiques en forêt, l'hétérogénéité entre départements avec la statistique I au carré et le test de Cochran Q, les performances de XGBoost avec la MAE, le R carré et l'amélioration par rapport aux références, la validation LODO avec la MAE par département, les variables SHAP principales et la couverture de l'intervalle à 90 %."
+  - "La section Discussion compare les résultats à la littérature de Santé publique France sur les programmes PSAS et EQIS-PA en précisant la cohérence des ordres de grandeur et les différences méthodologiques entre modèle gaussien et modèle de Poisson, interprète l'hétérogénéité entre départements urbains et périurbains, discute la complémentarité du modèle prédictif et du modèle causal, expose les limites que sont les taux non effectifs, la maille hebdomadaire, le biais écologique et la généralisation à l'Île-de-France, et traite les implications pour la santé publique et les perspectives d'extension régionale et de données quotidiennes."
+  - "Le manuscrit contient au moins 8 figures de qualité publication, au format vectoriel PDF en haute résolution et avec des légendes d'au moins 5 lignes, qui couvrent les courbes exposition-réponse du DLNM, les graphiques en forêt de la méta-analyse, la comparaison des valeurs observées et prédites, le résumé SHAP, la carte choroplèthe d'Île-de-France, l'évolution temporelle et les analyses de sensibilité, ainsi qu'au moins 6 tableaux sur les statistiques descriptives, les coefficients DLNM par département et poolés, les performances de XGBoost en entraînement et en test, la validation LODO, la comparaison des risques relatifs avec la littérature et les 20 variables SHAP les plus importantes."
+  - "La bibliographie cite au moins 40 sources au format numéroté ou APA selon la revue, dont Gasparrini pour dlnm, Santé publique France pour PSAS et EQIS-PA, les méta-analyses sur la pollution et l'asthme d'Atkinson et d'Orellano, les lignes directrices de l'Organisation mondiale de la santé et de l'Agence européenne pour l'environnement, Chen pour XGBoost, Lundberg pour SHAP, la documentation de MAPIE sur la prédiction conforme, ainsi que les documentations de pandas, scikit-learn et des paquets R."
+  - "Le dossier de soumission contient la lettre d'accompagnement papers/cover_letter.pdf, le manuscrit au format PDF, les documents complémentaires avec les figures et tableaux supplémentaires, la disponibilité du code sur GitHub et la déclaration de disponibilité des données, la soumission est faite sur la plateforme OJS de la revue, et l'identifiant de soumission est consigné dans papers/submission_tracking.md."
+verification:
+  - Convertir le PDF en texte avec pdftotext, compter les mots avec wc -w et observer au moins 6000 mots.
+  - Lire le nombre de pages avec pdfinfo et observer au moins 20 pages.
+  - Lister les images du PDF avec pdfimages et observer au moins 8 figures.
+  - Compter les entrées de la bibliographie et observer au moins 40 références.
+  - Vérifier que papers/cover_letter.pdf et papers/submission_tracking.md existent.
+commandes:
+  - pdftotext papers/pulmoai_manuscript.pdf - | wc -w
+  - pdfinfo papers/pulmoai_manuscript.pdf | grep Pages
+  - pdfimages -list papers/pulmoai_manuscript.pdf | wc -l
+  - ls papers/cover_letter.pdf papers/submission_tracking.md
+hors_perimetre: |
+  Ce ticket ne couvre pas la réponse détaillée aux relecteurs après la soumission, qui sera traitée selon les retours de la revue, ni les communications de vulgarisation, traitées par le ticket PULMO-072.
+dependances: [PULMO-066]
+estimation: L
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

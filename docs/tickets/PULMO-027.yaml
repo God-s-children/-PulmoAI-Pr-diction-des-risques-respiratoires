@@ -1,0 +1,47 @@
+id: PULMO-027
+titre: Ajustement des 24 modèles DLNM gaussiens, 8 départements et 3 polluants
+epic: 9-DLNM
+contexte: |
+  Le modèle à retards distribués non linéaires (DLNM) est la méthode scientifique centrale du projet pour estimer l'effet retardé de chaque polluant sur l'asthme. Un modèle est ajusté pour chacun des 8 départements et chacun des 3 polluants, soit 24 modèles, dont les résultats seront combinés ensuite par méta-analyse. Les modèles contrôlent les variables de confusion que sont la température, l'humidité, la tendance et la saisonnalité, les infections respiratoires, le pollen, les vacances et les jours fériés, et leurs résidus doivent être diagnostiqués avant toute interprétation.
+
+  Sur des données hebdomadaires, la convention de 7 degrés de liberté par an pour la spline du temps, issue des études quotidiennes, est trop forte : elle placerait un nœud toutes les 7 semaines environ et absorberait une grande partie des variations de pollution que l'on veut étudier. Le nombre retenu (3 par an par défaut) est fixé par le ticket PULMO-026. L'indicateur periode_covid n'entre pas dans le modèle principal, car il est presque colinéaire à la spline du temps ; son effet est étudié en analyse de sensibilité (ticket PULMO-031).
+objectif: |
+  Ajuster en R les 24 modèles gaussiens sur log(taux_asthme + 1) avec les cross-basis construites pour chaque département, contrôler les variables de confusion, diagnostiquer les résidus et sauvegarder les modèles et leurs statistiques d'ajustement.
+taches:
+  - Implémenter src/models/dlnm_fit.R qui, pour chacun des 8 départements, lit data/dlnm/dept_XX.csv, construit avec la fonction build_crossbasis du ticket PULMO-026 la cross-basis de chaque polluant et celle de la température à partir des données de ce département, puis ajuste pour chacun des 3 polluants PM2.5, NO2 et O3 le modèle glm(log(taux_asthme+1) ~ cb.polluant + cb.temperature + ns(humidity_mean, df=3) + ns(time, df=time_df_per_year*nb_years) + ira_lag0 + vacances + ferie [+ ns(pollen_total, df=3)], family=gaussian()), où nb_years est le nombre d'années de la période et où le terme de pollen est inclus si la décision du ticket PULMO-077 le prévoit.
+  - Contrôler que chaque modèle a convergé avec glm$converged égal à TRUE et rapporter le nombre de paramètres et le nombre d'observations utilisées.
+  - Diagnostiquer les résidus avec le test de Ljung et Box, qui détecte l'autocorrélation, par Box.test avec lag=10, avec le test de Shapiro et Wilk, qui évalue la normalité, et avec le graphique d'autocorrélation partielle des résidus.
+  - Si l'autocorrélation résiduelle est forte, ajouter en sensibilité un terme autorégressif (résidus retardés d'une semaine) et documenter son effet sur les coefficients.
+  - Sauvegarder chaque modèle dans models/dlnm_dept75_pm25.rds jusqu'à models/dlnm_dept95_o3.rds, soit 24 fichiers, avec la cross-basis utilisée.
+  - Écrire le fichier models/dlnm_fit_stats.csv avec les statistiques d'ajustement de chaque modèle.
+  - Écrire les tests testthat dans tests/test_dlnm_fit.R.
+criteres:
+  - La commande Rscript src/models/dlnm_fit.R se termine avec le code de sortie 0 en moins de 20 minutes pour les 24 modèles.
+  - Les 24 modèles, soit 8 départements multipliés par 3 polluants, sont ajustés avec family=gaussian() sur log(taux_asthme+1), chacun avec des cross-basis construites sur les données de son propre département, et ont tous convergé, ce que vérifie glm$converged égal à TRUE.
+  - 'Chaque modèle contrôle les variables de confusion suivantes : la cross-basis de température, ns(humidity_mean, df=3), ns(time) avec time_df_per_year degrés de liberté par an lu dans la configuration, ira_lag0, vacances, ferie, et le pollen si sa couverture le permet. L''indicateur periode_covid n''est pas dans le modèle principal.'
+  - Chaque modèle compte au plus 60 paramètres et au moins 6 observations par paramètre, valeurs rapportées dans le fichier de statistiques.
+  - Le test de Ljung et Box (Box.test avec lag=10) et le test de Shapiro et Wilk sur les résidus sont calculés pour chaque modèle et leurs valeurs p sont rapportées telles qu'observées. La proportion de modèles dont la valeur p de Ljung et Box dépasse 0,01 est rapportée, avec un objectif d'au moins 80 % et une explication documentée, ainsi que le résultat de la sensibilité autorégressive, si elle est inférieure.
+  - Les 24 fichiers models/dlnm_dept75_pm25.rds jusqu'à models/dlnm_dept95_o3.rds sont sauvegardés et chacun pèse moins de 5 Mo.
+  - Le fichier models/dlnm_fit_stats.csv contient 24 lignes avec les colonnes dept, polluant, n_obs, n_params, AIC, BIC, R2_ajuste, dispersion_param, Ljung_Box_p, Shapiro_p et converged.
+  - Le fichier tests/test_dlnm_fit.R contient au moins 5 tests testthat (convergence des modèles, cross-basis propre à chaque département, diagnostics des résidus, fichiers RDS sauvegardés, fichier de statistiques avec les colonnes attendues) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 20 minutes.
+  - Compter les fichiers models/dlnm_dept*.rds et vérifier qu'il y en a 24.
+  - Compter les lignes de models/dlnm_fit_stats.csv avec wc -l et vérifier qu'il y en a 25, en-tête compris.
+  - Lire le fichier de statistiques dans R, afficher le résumé de Ljung_Box_p, vérifier que tous les modèles ont convergé et que n_obs divisé par n_params est au moins 6.
+  - Lancer les tests testthat et vérifier que les 5 tests au minimum réussissent.
+commandes:
+  - Rscript src/models/dlnm_fit.R
+  - ls models/dlnm_dept*.rds | wc -l
+  - wc -l models/dlnm_fit_stats.csv
+  - Rscript -e 'stats <- read.csv("models/dlnm_fit_stats.csv"); print(summary(stats$Ljung_Box_p)); stopifnot(mean(stats$converged)==1, all(stats$n_obs/stats$n_params>=6))'
+  - Rscript -e 'testthat::test_file("tests/test_dlnm_fit.R")'
+hors_perimetre: |
+  Ce ticket ne couvre ni la méta-analyse des 24 modèles ni les analyses de sensibilité avec les régressions quasi-binomiale ou bêta. Ces éléments sont traités dans les tickets suivants.
+dependances: [PULMO-026, PULMO-077]
+estimation: L
+priorite: MVP
+jalon: M4
+dod: Le script d'ajustement, les 24 modèles et leurs statistiques sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : spline du temps à 3 degrés de liberté par an (au lieu de 7, convention des données quotidiennes) ; retrait de periode_covid du modèle principal (colinéaire à la spline du temps) ; cross-basis reconstruites pour chaque département ; noms canoniques (taux_asthme, ira_lag0, ferie) ; ajout du pollen ; contrôle du nombre de paramètres ; sensibilité autorégressive en cas d''autocorrélation résiduelle.'

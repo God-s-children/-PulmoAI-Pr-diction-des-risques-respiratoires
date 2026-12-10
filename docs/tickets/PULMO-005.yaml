@@ -1,0 +1,42 @@
+id: PULMO-005
+titre: Fichier de configuration central avec validation de schéma
+epic: 1-Init
+contexte: |
+  Les paramètres du projet (départements, dates, adresses des interfaces de programmation, chemins de fichiers, réglages des modèles) sont utilisés par presque tous les scripts. Les écrire en dur dans le code les disperserait et rendrait les erreurs difficiles à repérer. Un fichier de configuration unique, validé automatiquement au chargement, garantit que tout le projet travaille avec les mêmes valeurs et qu'une faute de frappe est détectée immédiatement.
+objectif: |
+  Créer le fichier config/config.yaml centralisant tous les paramètres du projet, ainsi qu'un module Python qui le charge et le valide avec Pydantic, une bibliothèque de validation de données par schéma.
+taches:
+  - Rédiger le fichier config/config.yaml avec les huit départements d'Île-de-France 75, 77, 78, 91, 92, 93, 94 et 95, la période de la semaine ISO 2020-W01 à la dernière semaine publiée de 2026, et les adresses des interfaces de Odissé, Atmo, ERA5 (CDS), CAMS (ADS, pour le pollen), Sentinelles et INSEE.
+  - 'Définir dans ce fichier les chemins des dossiers de données, de modèles et de journaux, ainsi que les paramètres du modèle à retards distribués non linéaires (DLNM) : lags_max égal à 4, argvar_fun égal à ns avec argvar_df égal à 3, arglag_fun égal à poly avec arglag_degree égal à 2, time_df_per_year égal à 3, et les valeurs de référence (cen) de chaque polluant utilisées par crosspred.'
+  - Définir les paramètres du modèle XGBoost avec n_estimators égal à 100, ainsi que le découpage temporel (fin de l'entraînement 2024-W52, début du test 2025-W01).
+  - Implémenter dans src/config/load_config.py la fonction load_config qui lit le fichier YAML, valide le schéma avec Pydantic, renvoie un dictionnaire et lève l'exception ConfigError si la configuration est invalide.
+  - Créer le fichier config.example.yaml, copie documentée du fichier de configuration qui sert de modèle aux autres contributeurs.
+  - Écrire les tests unitaires dans tests/test_config.py pour la configuration valide, le fichier absent, le champ manquant et le type invalide.
+criteres:
+  - Le fichier config/config.yaml est un YAML valide, ce que prouve la commande yamllint config/config.yaml avec le code de sortie 0.
+  - Le fichier contient les sections obligatoires suivantes, à savoir une liste de 8 codes de départements sous forme de chaînes de 2 caractères, une plage de semaines ISO avec début et fin au format AAAA-Www, 6 adresses d'interfaces de programmation, les chemins de données, de modèles et de journaux, les paramètres du modèle DLNM (lags_max, argvar_fun, argvar_df, arglag_fun, arglag_degree, time_df_per_year et une valeur cen pour pm25, no2 et o3), ceux du modèle XGBoost et le découpage temporel.
+  - La validation Pydantic refuse un arglag_degree supérieur à lags_max, car un polynôme de retard ne peut pas avoir plus de coefficients que de retards observés.
+  - La fonction load_config() de src/config/load_config.py charge le YAML, valide le schéma Pydantic avec tous les champs requis, renvoie un dictionnaire et lève ConfigError si la configuration est invalide.
+  - Le fichier tests/test_config.py contient au moins 5 tests qui couvrent une configuration valide, un fichier absent, un champ manquant, un type invalide et un arglag_degree incompatible avec lags_max.
+  - La couverture de tests du module src/config/load_config.py est d'au moins 80 %.
+  - Le test de fumée python -c 'from src.config.load_config import load_config; c=load_config(); assert len(c["departements"])==8' se termine sans erreur.
+  - Le fichier config.example.yaml existe et contient les mêmes sections que config/config.yaml.
+verification:
+  - Lancer yamllint sur le fichier de configuration et vérifier que la commande ne signale aucune erreur.
+  - Exécuter la commande Python qui appelle load_config et vérifier qu'elle affiche la liste ['75', '77', '78', '91', '92', '93', '94', '95'].
+  - Lancer pytest sur tests/test_config.py avec l'option -v et vérifier que les 5 tests au minimum réussissent.
+  - Supprimer volontairement un champ obligatoire du fichier et vérifier que load_config lève ConfigError avec un message clair, puis rétablir le champ.
+commandes:
+  - yamllint config/config.yaml
+  - python -c 'from src.config.load_config import load_config; c=load_config(); print(c["departements"])'
+  - python -c 'from src.config.load_config import load_config; c=load_config(); assert len(c["departements"])==8'
+  - pytest tests/test_config.py -v --cov=src/config
+hors_perimetre: |
+  Ce ticket ne couvre pas la récupération effective des données depuis les interfaces de programmation, ni la gestion de secrets comme les clés d'accès. Ces points relèvent des tickets d'ingestion.
+dependances: [PULMO-001, PULMO-002]
+estimation: S
+priorite: MVP
+jalon: M0
+dod: Le fichier de configuration et son chargeur validé sont en place, les tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : paramètres DLNM alignés sur la spécification corrigée des tickets #26 et #27 (ns df=3, poly degré 2, 3 degrés de liberté par an pour le temps, valeurs de référence cen) ; période exprimée en semaines ISO ; ajout de l''adresse CAMS pour le pollen (#77) et du découpage temporel ; codes de départements en chaînes pour correspondre au type VARCHAR(2) de la base.'

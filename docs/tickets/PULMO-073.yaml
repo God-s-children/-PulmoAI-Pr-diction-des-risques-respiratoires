@@ -1,0 +1,43 @@
+id: PULMO-073
+titre: Création du site web de présentation sur GitHub Pages
+epic: 21-Publi
+contexte: |
+  Un site vitrine donne au projet une adresse stable et lisible que l'on peut citer dans un article ou un message, et il oriente les visiteurs vers l'application, la documentation et le code. GitHub Pages publie gratuitement un site statique, mais avec l'offre GitHub gratuite il ne le fait que depuis un dépôt public. Le dépôt principal de PulmoAI étant privé, le site sera publié depuis un petit dépôt public dédié, qui ne contient que les pages du site. Aucun nom de domaine n'est acheté : le site garde son adresse gratuite en github.io. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Créer et publier gratuitement un site web statique adaptatif de présentation de PulmoAI sur GitHub Pages, depuis un dépôt public dédié, avec un référencement de base, une mesure d'audience gratuite respectueuse de la vie privée et une documentation de maintenance.
+taches:
+  - Créer dans l'organisation un dépôt public dédié, par exemple God-s-children/pulmoai-site, contenant index.html, style.css et un dossier assets avec les images et le logo, sans aucune donnée ni code du projet principal.
+  - Publier le site avec GitHub Pages depuis la branche main de ce dépôt, ou par un workflow GitHub Actions de publication.
+  - Écrire la page d'accueil index.html en HTML5 adaptatif avec Bootstrap 5 ou Tailwind CSS chargé depuis un CDN gratuit et les sept sections prévues.
+  - Appliquer le design avec la palette, la typographie, les animations et l'adaptation aux écrans mobile, tablette et ordinateur.
+  - Ajouter les balises meta de référencement et les balises de partage Open Graph.
+  - Intégrer, si souhaité, une mesure d'audience gratuite et sans cookie, par exemple GoatCounter (gratuit pour un usage non commercial) ou Cloudflare Web Analytics, ce qui évite un bandeau de consentement, ou ne mesurer aucune audience.
+  - Rédiger la documentation README.md du dépôt du site.
+criteres:
+  - Le dépôt public du site existe, ne contient que les fichiers du site, GitHub Pages est activé et l'adresse https://god-s-children.github.io/<nom-du-depot>/ répond.
+  - La page index.html est en HTML5 adaptatif et contient la section Hero avec le titre PulmoAI, la phrase Prédiction risque respiratoire pollution Île-de-France et un bouton Accéder à l'application qui pointe vers l'adresse en .streamlit.app du ticket PULMO-065, la section Projet avec le contexte et les objectifs, la section Résultats avec les chiffres clés de MAE, de R carré et de départements, la section Application avec une capture de démonstration, la section Documentation avec les liens vers la documentation publiée, la section Équipe avec les auteurs et leurs affiliations et la section Contact avec un courriel et, si le dépôt principal devient public, ses issues.
+  - 'Le design utilise la palette bleu #0066CC, orange #FF6B35 et gris #F5F5F5, la police Roboto ou Open Sans, des animations CSS de défilement fluide et de survol, et il s''adapte aux écrans de mobile, de tablette et d''ordinateur.'
+  - Les balises de référencement comprennent une meta description, og:title, og:description, og:image avec le logo ou une capture, et og:url.
+  - La mesure d'audience, si elle est mise en place, est gratuite, sans cookie et sans bandeau de consentement nécessaire, et son choix est documenté ; aucun outil payant n'est utilisé.
+  - Aucun nom de domaine n'est acheté, et le site est servi à son adresse gratuite en github.io.
+  - Le fichier README.md du dépôt du site décrit la structure du site, les technologies, la publication sur GitHub Pages, la mesure d'audience retenue et la maintenance, c'est à dire la mise à jour des résultats et l'ajout d'articles de blog.
+verification:
+  - Interroger l'adresse du site avec curl et observer une réponse 200 avec du HTML.
+  - Chercher Bootstrap ou Tailwind et la balise og:title dans index.html et observer qu'ils y figurent.
+  - Vérifier que le bouton de l'application pointe vers l'adresse en .streamlit.app.
+  - Lancer Lighthouse sur le site avec les catégories de référencement et de performance et observer des scores d'au moins 80.
+commandes:
+  - curl -sI https://god-s-children.github.io/pulmoai-site/ | head -1
+  - grep -E "(bootstrap|tailwind)" -i index.html
+  - grep "og:title" index.html
+  - grep -o "https://[a-z0-9-]*\.streamlit\.app" index.html
+  - npx lighthouse https://god-s-children.github.io/pulmoai-site/ --only-categories=seo,performance
+hors_perimetre: |
+  Ce ticket ne couvre pas la rédaction des articles de blog, l'achat d'un nom de domaine, ni le développement de l'application, hébergée séparément sur Streamlit Community Cloud.
+dependances: [PULMO-065]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Le site est en ligne gratuitement, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : GitHub Pages n''est gratuit que pour un dépôt public, le site est donc publié depuis un dépôt public dédié, le dépôt principal restant privé ; plus d''achat du domaine pulmoai.org ; lien vers l''application en .streamlit.app ; mesure d''audience gratuite et sans cookie (Plausible étant payant en version hébergée).'

@@ -1,0 +1,44 @@
+id: PULMO-039
+titre: Validation finale du modèle XGBoost et analyse des résidus
+epic: 10-ML
+contexte: |
+  Un bon score global ne suffit pas pour faire confiance à un modèle. Il faut vérifier qu'il ne sur-apprend pas, c'est-à-dire qu'il ne mémorise pas le jeu d'entraînement au détriment de la généralisation, et que ses erreurs, appelées résidus, n'ont pas de structure cachée. Ce ticket évalue le modèle XGBoost optimisé du ticket PULMO-038 sur le jeu de test et produit les graphiques de diagnostic qui servent à décider si le modèle est publiable. Les résultats de performance sont rapportés et interprétés ; ils ne servent pas de conditions de réussite aux tests unitaires, qui vérifient seulement que les calculs sont justes.
+objectif: |
+  Évaluer définitivement le modèle XGBoost optimisé sur le jeu de test, contrôler le sur-apprentissage et diagnostiquer les résidus par des graphiques et des tests statistiques.
+taches:
+  - Écrire le script Python src/models/evaluate_xgboost.py qui charge le modèle optimisé et les jeux d'entraînement et de test.
+  - Calculer sur le jeu de test, sur l'échelle du taux après transformation inverse, la racine de l'erreur quadratique moyenne, l'erreur absolue moyenne, le coefficient de détermination et l'erreur absolue moyenne en pourcentage, puis les enregistrer.
+  - Calculer la racine de l'erreur quadratique moyenne sur le jeu d'entraînement et sur les plis de validation du ticket PULMO-038, et le rapport entre celle du test et celle de la validation croisée. Le rapport test sur entraînement est aussi rapporté, en sachant qu'il est naturellement élevé pour des arbres de décision profonds.
+  - Tracer le graphique des valeurs observées contre les valeurs prédites, avec la ligne d'identité.
+  - Tracer l'histogramme des résidus, le graphique quantile contre quantile de normalité, le nuage des résidus contre les prédictions, qui sert à détecter une hétéroscédasticité, c'est-à-dire une variance des erreurs qui change avec le niveau de la prédiction, et l'autocorrélation des résidus par département.
+  - Rédiger le rapport docs/xgboost_evaluation.md et écrire les tests pytest.
+criteres:
+  - La commande python src/models/evaluate_xgboost.py se termine avec le code de sortie 0 en moins de 5 minutes.
+  - Les métriques RMSE, MAE, R2 et MAPE sont calculées sur le jeu de test, sur l'échelle du taux, et enregistrées dans models/xgboost_final_metrics.csv, qui compte 2 lignes, l'en-tête et le modèle.
+  - La racine de l'erreur quadratique moyenne est calculée sur l'entraînement, en validation croisée et sur le test, et les rapports test sur validation croisée et test sur entraînement sont enregistrés. Le journal indique SUCCESS si le rapport test sur validation croisée est inférieur à 1,2, et WARNING, documenté dans le rapport, dans le cas contraire.
+  - Le graphique des valeurs observées contre prédites sur le jeu de test comporte la ligne d'identité y égale x et le coefficient de détermination affiché, et il est enregistré dans docs/figures/xgboost_obs_vs_pred.png.
+  - Quatre graphiques de résidus sont enregistrés dans docs/figures/xgboost_residuals_*.png, à savoir l'histogramme, le graphique quantile contre quantile obtenu avec scipy.stats.probplot, le nuage des résidus contre les prédictions et l'autocorrélation des résidus.
+  - Le rapport docs/xgboost_evaluation.md présente les métriques finales dans un tableau, interprète la MAE et la RMSE dans l'unité du taux pour 100 000 passages, rapporte la validation du sur-apprentissage, la valeur p du test de normalité de Shapiro et la valeur p du test d'hétéroscédasticité de Breusch-Pagan.
+  - Les tests pytest de tests/test_evaluate_xgboost.py sont au nombre d'au moins 5 et vérifient, sur de petites données fixées, le calcul correct des métriques et des rapports de RMSE, la création des graphiques, la création du rapport et l'enregistrement du fichier CSV. Aucun test n'impose de seuil sur la performance du modèle réel.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les lignes du fichier des métriques finales et constater qu'il y en a 2.
+  - Compter les fichiers de graphiques et constater qu'il y en a au moins 5.
+  - Ouvrir le rapport et vérifier que les métriques, les rapports de RMSE et les deux valeurs p apparaissent.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/evaluate_xgboost.py
+  - wc -l models/xgboost_final_metrics.csv
+  - ls docs/figures/xgboost_obs_vs_pred.png docs/figures/xgboost_residuals_*.png | wc -l
+  - grep -E 'Shapiro|Breusch' docs/xgboost_evaluation.md
+  - pytest tests/test_evaluate_xgboost.py -v
+hors_perimetre: |
+  Ce ticket ne réentraîne pas le modèle et ne couvre pas l'explication des prédictions par SHAP, traitée dans l'ensemble de tickets suivant.
+dependances: [PULMO-038]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: L'évaluation et son rapport sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : le test unitaire qui exigeait un rapport des RMSE inférieur à 2 dépendait du modèle réel et aurait échoué (un XGBoost profond a une erreur d''entraînement très faible) ; le contrôle du sur-apprentissage compare désormais le test à la validation croisée ; ajout de l''autocorrélation des résidus.'

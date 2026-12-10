@@ -1,0 +1,50 @@
+id: PULMO-037
+titre: Entraînement d'un modèle XGBoost et comparaison aux modèles de référence
+epic: 10-ML
+contexte: |
+  XGBoost est un algorithme d'arbres de décision en cascade, réputé efficace sur les données tabulaires. Il n'est toutefois adopté que s'il apporte un gain net par rapport aux modèles de référence du ticket précédent. La règle du projet est stricte : l'erreur absolue moyenne, appelée MAE, de XGBoost doit être inférieure d'au moins 10 % à la meilleure des deux références. Dans le cas contraire, la meilleure référence est conservée et l'échec est documenté.
+
+  Pour que la comparaison ait un sens, la tâche de prévision doit être définie précisément. Le modèle prédit le taux d'asthme de la semaine t d'un département à partir des taux observés jusqu'à la semaine t moins 1 (retards autorégressifs du ticket PULMO-017), des expositions jusqu'à la semaine t, de l'incidence des infections respiratoires et des variables de calendrier. En production, les expositions de la semaine t viennent des mesures de la semaine écoulée ou, pour une vraie prévision, de prévisions de qualité de l'air et de météo ; cette hypothèse est documentée. La cible d'entraînement est log(taux_asthme + 1), et toutes les métriques sont calculées sur l'échelle du taux après transformation inverse, comme pour les modèles de référence.
+objectif: |
+  Entraîner un XGBoost avec ses hyperparamètres de départ, l'évaluer sur le jeu de test et appliquer la règle d'amélioration d'au moins 10 % par rapport aux références.
+taches:
+  - Écrire le script Python src/models/train_xgboost.py qui entraîne un xgboost.XGBRegressor sur le jeu d'entraînement, avec la cible log(taux_asthme + 1).
+  - Utiliser comme variables les retards autorégressifs taux_asthme_lag1 à taux_asthme_lag4, les retards d'exposition, les retards de l'incidence des infections respiratoires et du pollen, les moyennes mobiles, les variables cycliques, vacances, ferie, periode_covid et le département codé en variables indicatrices, la liste étant enregistrée dans les métadonnées.
+  - Documenter dans docs/ml_tache_prevision.md la définition de la tâche (cible, horizon d'une semaine, informations disponibles à chaque instant).
+  - Calculer sur le jeu de test, après la transformation inverse exp(y) moins 1, la MAE, la racine de l'erreur quadratique moyenne, le coefficient de détermination et l'erreur absolue moyenne en pourcentage, puis les enregistrer.
+  - Comparer la MAE de XGBoost à celles de la prévision naïve et du modèle linéaire généralisé du ticket PULMO-036, calculées sur la même échelle et les mêmes lignes de test, et calculer le pourcentage d'amélioration.
+  - Appliquer la règle de décision et écrire le résultat SUCCESS ou FAILURE dans le journal logs/xgboost_vs_baselines.md, en documentant les causes possibles en cas d'échec.
+  - Sauvegarder le modèle et ses métadonnées.
+  - Écrire les tests pytest correspondants.
+criteres:
+  - La commande python src/models/train_xgboost.py se termine avec le code de sortie 0 en moins de 10 minutes.
+  - Le modèle est entraîné avec xgboost.XGBRegressor(n_estimators=100, max_depth=6, learning_rate=0.1, random_state=42, objective='reg:squarederror') puis fit(X_train, y_train) avec y_train égal à log(taux_asthme + 1).
+  - Les variables d'entrée comprennent les retards autorégressifs taux_asthme_lag1 à taux_asthme_lag4 et ne comprennent ni taux_asthme de la semaine t ni aucune variable calculée à partir de semaines postérieures à t, ce qu'un test vérifie.
+  - Le document docs/ml_tache_prevision.md définit la cible, l'horizon d'une semaine et les informations supposées disponibles au moment de la prévision.
+  - Les métriques MAE, RMSE, R2 et MAPE sont calculées sur le jeu de test sur l'échelle du taux pour 100 000 passages, après transformation inverse, et enregistrées dans models/xgboost_baseline_metrics.csv.
+  - La MAE de XGBoost est comparée à celles de la prévision naïve et du modèle linéaire généralisé du ticket PULMO-036, sur les mêmes lignes de test et la même échelle, et le gain est calculé par la formule improvement_pct égale à la différence entre la plus petite MAE des références et la MAE de XGBoost, divisée par la plus petite MAE des références, multipliée par 100.
+  - Si improvement_pct est supérieur ou égal à 10, XGBoost est validé et le journal indique SUCCESS, sinon la meilleure référence est conservée, le journal indique FAILURE et le fichier logs/xgboost_vs_baselines.md documente les causes possibles, comme le surapprentissage, des données insuffisantes ou des variables peu pertinentes.
+  - Le fichier models/xgboost_baseline_v1.pkl pèse moins de 50 Mo et le fichier models/xgboost_baseline_metadata.json contient les hyperparamètres, la liste ordonnée des variables, la transformation de la cible, les métriques et la valeur de improvement_pct.
+  - Les tests pytest de tests/test_xgboost_baseline.py sont au nombre d'au moins 6 et vérifient l'entraînement, l'absence de la cible et de variables futures dans les entrées, la transformation inverse, le calcul des métriques, la comparaison aux références et la sauvegarde du pkl et des métadonnées.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 10 minutes.
+  - Vérifier que le fichier pkl et le fichier de métadonnées JSON existent et que le pkl pèse moins de 50 Mo.
+  - Lire la valeur de improvement_pct dans les métadonnées et vérifier qu'elle est cohérente avec le calcul à partir des MAE enregistrées.
+  - Rechercher le mot SUCCESS ou FAILURE dans le journal de comparaison et vérifier qu'il correspond à la règle des 10 %.
+  - Lancer pytest et constater qu'au moins 6 tests réussissent.
+commandes:
+  - python src/models/train_xgboost.py
+  - ls -lh models/xgboost_baseline_v1.pkl models/xgboost_baseline_metadata.json
+  - python -c "import json; m = json.load(open('models/xgboost_baseline_metadata.json')); print('Improvement', round(m['improvement_pct'], 1)); assert 'MAE' in m; assert 'taux_asthme' not in m['features']; assert 'taux_asthme_lag1' in m['features']"
+  - grep -E '(SUCCESS|FAILURE)' logs/xgboost_vs_baselines.md
+  - pytest tests/test_xgboost_baseline.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas le réglage des hyperparamètres, traité dans le ticket suivant, ni l'explication des prédictions.
+dependances: [PULMO-036]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Le modèle, ses métadonnées et la comparaison aux références sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : définition explicite de la tâche (cible, horizon d''une semaine, informations disponibles) ; ajout des retards autorégressifs du taux, sans lesquels le modèle a peu de chances de battre la référence naïve ; cible en log(taux + 1) et métriques calculées sur l''échelle du taux pour rester comparables aux références.'

@@ -1,0 +1,43 @@
+id: PULMO-078
+titre: Couche de services Python partagée pour la prédiction, les données et l'explication
+epic: 14-API
+contexte: |
+  Le projet doit être mis en ligne gratuitement. L'hébergeur gratuit retenu pour l'application, Streamlit Community Cloud, exécute une seule application Streamlit et ne permet pas de faire tourner à côté une API FastAPI séparée, et les offres gratuites d'hébergement d'API ne sont plus fiables (Hugging Face exige désormais un abonnement payant pour faire tourner un Space sur CPU). Pour le produit minimal viable, l'application Streamlit appelle donc directement des fonctions Python, regroupées dans une couche de services. L'API FastAPI (tickets PULMO-048 à PULMO-051) passe après le produit minimal viable et se contentera d'envelopper ces mêmes fonctions, sans dupliquer la logique.
+objectif: |
+  Créer le module src/services qui expose trois fonctions, prédire, lire les données et expliquer, utilisables à la fois par l'application Streamlit et, plus tard, par l'API.
+taches:
+  - Créer src/services/models.py avec une fonction load_artifacts() qui charge une seule fois le modèle principal, les trois modèles de quantiles, l'explicateur SHAP et les métadonnées (liste ordonnée des variables), et une connexion DuckDB en lecture seule.
+  - Créer src/services/features.py avec prepare_features(departement, semaine, overrides, con), qui lit dans DuckDB l'historique du département jusqu'à la semaine demandée, remplace éventuellement les expositions de la semaine par celles du scénario, et calcule exactement les mêmes variables que le ticket PULMO-017, dans l'ordre attendu par le modèle.
+  - Créer src/services/prediction.py avec predict(departement, semaine, overrides=None) qui renvoie un dictionnaire avec departement, semaine, taux_predit, intervalle_prediction_90 (lower, upper), scenario et timestamp_prediction, selon les règles du ticket PULMO-049 (transformation inverse, valeurs négatives ramenées à 0, bornes ordonnées).
+  - Créer src/services/data.py avec get_data(departement, start_week, end_week, variables, limit, offset) qui applique la table de correspondance des noms et les requêtes paramétrées du ticket PULMO-050.
+  - Créer src/services/explain.py avec explain(departement, semaine, overrides=None) qui renvoie les valeurs SHAP, la valeur de base, la prédiction et les 10 principales contributions, comme le ticket PULMO-051.
+  - Lever des exceptions explicites (DonneesIndisponibles, ParametreInvalide) que l'application et, plus tard, l'API traduisent en messages ou en codes HTTP.
+  - Mesurer la mémoire utilisée par load_artifacts() et la garder sous 700 Mo, l'hébergement gratuit offrant environ 1 Go par application.
+  - Écrire les tests dans tests/test_services.py.
+criteres:
+  - Les modules src/services/models.py, features.py, prediction.py, data.py et explain.py existent et n'importent ni streamlit ni fastapi.
+  - Pour une semaine du jeu de test et sans scénario, prepare_features produit les mêmes valeurs que la ligne correspondante de data/features/features.csv, ce qu'un test vérifie.
+  - predict renvoie une prédiction comprise entre 0 et 5000 pour 100 000 passages avec lower inférieur ou égal à taux_predit, lui-même inférieur ou égal à upper, et lève DonneesIndisponibles quand l'historique manque.
+  - get_data n'utilise que des requêtes paramétrées et des noms de colonnes tirés de la table de correspondance, et un test vérifie qu'une valeur malveillante ne modifie pas la requête.
+  - explain renvoie des valeurs SHAP dont la somme égale la prédiction brute moins la valeur de base, avec une tolérance de 0.01.
+  - La mémoire résidente après load_artifacts() est mesurée et inférieure à 700 Mo, et la valeur est consignée dans docs/deploy/budget_memoire.md.
+  - Le fichier tests/test_services.py contient au moins 8 tests pour une couverture d'au moins 85 % de src/services.
+verification:
+  - Lancer pytest sur tests/test_services.py et observer au moins 8 tests réussis.
+  - Appeler predict pour Paris sur une semaine du jeu de test et observer un résultat cohérent.
+  - Vérifier qu'aucun module de src/services n'importe streamlit ou fastapi.
+  - Mesurer la mémoire après chargement des modèles.
+commandes:
+  - pytest tests/test_services.py -v --cov=src/services
+  - python -c "from src.services.prediction import predict; print(predict(75, '2025-W10'))"
+  - grep -rE "import (streamlit|fastapi)" src/services && echo "ERREUR" || echo "OK"
+  - python -c "import resource; from src.services.models import load_artifacts; load_artifacts(); print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024, 'Mo')"
+hors_perimetre: |
+  Ce ticket ne crée pas l'API HTTP, reportée après le produit minimal viable (tickets PULMO-048 à PULMO-051), ni les pages de l'application.
+dependances: [PULMO-019, PULMO-040, PULMO-041, PULMO-043]
+estimation: M
+priorite: MVP
+jalon: M6
+dod: La couche de services est livrée, ses tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Ticket ajouté le 10/12/2026 : passage à un hébergement gratuit sans serveur d''API séparé ; la logique de prédiction, de données et d''explication est regroupée ici et réutilisée par Streamlit puis, plus tard, par l''API.'

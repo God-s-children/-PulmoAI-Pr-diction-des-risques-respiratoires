@@ -1,0 +1,44 @@
+id: PULMO-045
+titre: Évaluation de la qualité des intervalles de prédiction, couverture et largeur
+epic: 12-Incert
+contexte: |
+  Deux méthodes d'intervalles de prédiction existent désormais, la régression par quantiles et la prédiction conforme. Un bon intervalle doit à la fois contenir la part annoncée des observations, ce qu'on appelle la couverture, et rester le plus étroit possible. Un intervalle plus large est moins précis mais peut être mieux calibré, c'est-à-dire plus fidèle à sa promesse de couverture. Ce ticket mesure ces deux qualités, y compris département par département, puis tranche en faveur d'une méthode pour le produit minimal viable.
+objectif: |
+  Évaluer la couverture globale et par département ainsi que la largeur des intervalles des deux méthodes, tracer un graphique de calibration et justifier le choix de la méthode finale.
+taches:
+  - Écrire le script Python src/models/evaluate_uncertainty.py qui charge les prédictions des deux méthodes sur le jeu de test.
+  - Calculer la couverture globale de chaque méthode sur l'ensemble du jeu de test.
+  - Calculer la couverture de chaque méthode pour chacun des 8 départements et repérer les départements mal couverts.
+  - Calculer la largeur moyenne des intervalles et leur largeur relative.
+  - Découper les prédictions du jeu de test en 10 déciles, calculer la couverture dans chacun et tracer le graphique de calibration.
+  - Appliquer la règle de choix de la méthode, journaliser la décision, rédiger le rapport docs/uncertainty_evaluation.md et écrire les tests pytest.
+criteres:
+  - La commande python src/models/evaluate_uncertainty.py se termine avec le code de sortie 0 en moins de 5 minutes.
+  - La couverture globale de la régression par quantiles et de la prédiction conforme est calculée sur le jeu de test entier et enregistrée dans models/uncertainty_coverage.csv.
+  - La couverture est calculée séparément pour chacun des 8 départements et pour chaque méthode, les départements en sous-couverture, c'est-à-dire en dessous de 85 %, ou en sur-couverture, c'est-à-dire au dessus de 95 %, sont identifiés, et le tableau est enregistré dans models/uncertainty_coverage_by_dept.csv, qui compte 9 lignes, l'en-tête et les 8 départements.
+  - La largeur moyenne des intervalles, égale à la moyenne de la différence entre borne supérieure et borne inférieure, et la largeur relative, égale à la moyenne de cette différence divisée par la valeur observée, sont calculées pour chaque méthode et comparées.
+  - Les prédictions du jeu de test sont découpées en 10 déciles, la couverture est calculée par décile, avec une valeur attendue proche de 90 % si l'intervalle est bien calibré, et le graphique est enregistré dans docs/figures/uncertainty_calibration.png avec la ligne de référence à 0,90.
+  - La méthode du produit minimal viable est choisie par la règle suivante, si l'écart de couverture est inférieur à 2 points et l'écart de largeur inférieur à 10 % alors la régression par quantiles, plus simple, est retenue, sinon la méthode qui a la meilleure couverture est retenue, et la décision est documentée dans logs/uncertainty_method_choice.log.
+  - Le rapport docs/uncertainty_evaluation.md compte au moins 60 lignes, présente les métriques dans des tableaux, interprète la calibration, énonce la recommandation finale entre quantiles et conforme, et décrit les limites, notamment la couverture conditionnelle pour les prédictions futures.
+  - Les tests pytest de tests/test_evaluate_uncertainty.py sont au nombre d'au moins 5 et vérifient le calcul de la couverture, le calcul par département, celui de la largeur, la création du graphique de calibration et celle du rapport, avec une couverture de code supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les lignes du fichier de couverture par département et constater qu'il y en a 9.
+  - Ouvrir le graphique de calibration et vérifier que les 10 déciles et la ligne de référence à 0,90 sont visibles.
+  - Rechercher dans le journal de décision la mention de la méthode retenue.
+  - Compter les lignes du rapport et constater qu'il y en a au moins 60.
+  - Lancer pytest et constater qu'au moins 5 tests réussissent.
+commandes:
+  - python src/models/evaluate_uncertainty.py
+  - wc -l models/uncertainty_coverage_by_dept.csv
+  - ls docs/figures/uncertainty_calibration.png
+  - wc -l docs/uncertainty_evaluation.md
+  - grep -E '(quantile|conformal).*retenu' logs/uncertainty_method_choice.log
+  - pytest tests/test_evaluate_uncertainty.py -v
+hors_perimetre: |
+  Ce ticket ne réentraîne aucun modèle et ne couvre pas la validation spatiale par département exclu, traitée dans le ticket suivant.
+dependances: [PULMO-044]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

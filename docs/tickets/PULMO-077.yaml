@@ -1,0 +1,39 @@
+id: PULMO-077
+titre: Téléchargement et agrégation hebdomadaire départementale des concentrations de pollen
+epic: 3-Pollu
+contexte: |
+  Le README du projet annonce le pollen parmi les facteurs étudiés, mais aucun ticket ne le traitait. Or les pollens de graminées et de bouleau sont parmi les principaux déclencheurs de crises d'asthme au printemps et au début de l'été, période où l'ozone est aussi élevé. Sans le pollen, une partie de son effet risque d'être attribuée à tort à l'ozone. Copernicus CAMS publie des concentrations de pollen modélisées sur une grille européenne, ce qui permet de les agréger comme la pollution et la météo.
+objectif: |
+  Vérifier la disponibilité des données de pollen pour l'Île-de-France de 2020 à 2026, les télécharger, puis les agréger par département et par semaine dans data/clean/pollen_semaine.csv, avec une décision documentée sur leur usage dans les modèles.
+taches:
+  - Vérifier dans le catalogue Copernicus ADS (Atmosphere Data Store) quelles espèces de pollen et quelles années sont disponibles dans les réanalyses ou analyses régionales européennes CAMS (au minimum graminées et bouleau, et si possible aulne, armoise, ambroisie et olivier), puis consigner le résultat dans docs/decisions/source_pollen.md.
+  - Si CAMS ne couvre pas toute la période, documenter l'alternative retenue (par exemple les comptes polliniques du RNSA, sous réserve des conditions d'accès) ou l'absence de données pour les années manquantes.
+  - Implémenter src/ingestion/fetch_pollen.py pour télécharger via l'interface ADS les concentrations de pollen quotidiennes ou horaires sur la grille couvrant 48 à 49,5 degrés nord et 1,5 à 3,5 degrés est, avec la clé d'accès ADS lue dans ~/.cdsapirc ou dans une variable d'environnement.
+  - Implémenter src/processing/aggregate_pollen.py qui agrège par département avec la même méthode spatiale que la météo (moyenne pondérée par la surface d'intersection des mailles avec le polygone, ticket PULMO-010), puis par semaine ISO du lundi au dimanche.
+  - Produire la variable pollen_total (somme des espèces disponibles) et une colonne par espèce.
+  - Écrire les tests dans tests/test_pollen.py avec une interface simulée.
+criteres:
+  - Le document docs/decisions/source_pollen.md liste les espèces et les années disponibles, la résolution de la grille, la source retenue et les limites, et il conclut sur l'usage du pollen dans le modèle principal ou seulement en analyse de sensibilité.
+  - La commande python src/ingestion/fetch_pollen.py && python src/processing/aggregate_pollen.py se termine avec le code de sortie 0 en moins de 30 minutes.
+  - Le fichier data/clean/pollen_semaine.csv contient 8 départements sur les semaines disponibles, avec les colonnes semaine au format ISO AAAA-Www, departement, pollen_total et une colonne par espèce nommée pollen_<espece>, en grains par mètre cube.
+  - Les concentrations sont toutes supérieures ou égales à 0, et les valeurs au-delà du 99,9e centile sont signalées dans les journaux.
+  - La proportion de valeurs manquantes de pollen_total sur la période 2020 à 2026 est calculée et rapportée. Si elle est inférieure à 10 %, le pollen entre dans le modèle principal du DLNM (ticket PULMO-027), sinon il est utilisé en analyse de sensibilité (ticket PULMO-031), et cette décision figure dans le document de décision.
+  - Le fichier tests/test_pollen.py contient au moins 5 tests (interface simulée, agrégation spatiale, agrégation temporelle, valeurs négatives rejetées, idempotence) pour une couverture d'au moins 80 %.
+verification:
+  - Lire le document de décision et vérifier qu'il indique les espèces, les années et l'usage retenu.
+  - Lancer les deux scripts et vérifier qu'ils se terminent sans erreur.
+  - Charger le fichier avec pandas, vérifier les colonnes, l'absence de valeurs négatives et afficher la proportion de valeurs manquantes.
+  - Lancer pytest et vérifier que les 5 tests au minimum réussissent.
+commandes:
+  - python src/ingestion/fetch_pollen.py && python src/processing/aggregate_pollen.py
+  - python -c 'import pandas as pd; df=pd.read_csv("data/clean/pollen_semaine.csv"); assert df.departement.nunique()==8; assert (df.filter(like="pollen_")>=0).all().all(); print(df.pollen_total.isna().mean())'
+  - pytest tests/test_pollen.py -v --cov=src
+hors_perimetre: |
+  Ce ticket ne couvre pas les prévisions de pollen, ni les indices de risque allergique publiés par d'autres organismes. Il se limite aux concentrations observées ou réanalysées.
+dependances: [PULMO-005, PULMO-010]
+estimation: M
+priorite: MVP
+jalon: M1-M2
+dod: Le pipeline de pollen est livré, la décision d'usage est documentée, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Ticket ajouté le 10/12/2026 lors de la revue du backlog : le pollen figurait dans le README mais dans aucun ticket.'

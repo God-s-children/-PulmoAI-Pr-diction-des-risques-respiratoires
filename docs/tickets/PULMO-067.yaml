@@ -1,0 +1,37 @@
+id: PULMO-067
+titre: Surveillance gratuite de la disponibilité et suivi des journaux de l'application
+epic: 19-Monitor
+contexte: |
+  Sur Streamlit Community Cloud, il n'y a pas de serveur à administrer : les journaux de l'application se consultent dans le menu Manage app, et leur rétention est gérée par le service. Il reste à savoir si l'application est en ligne. Un service de surveillance gratuit, comme UptimeRobot, peut interroger l'adresse de l'application et envoyer un courriel en cas d'indisponibilité. Deux limites sont à connaître : une application privée renvoie vers une page de connexion, ce qui ne permet de vérifier que la disponibilité du service et non celle de l'application elle-même ; et une application mise en veille faute de visites n'est pas en panne. Le test de fumée du ticket PULMO-066 vérifie déjà que chaque version déployée démarre.
+objectif: |
+  Mettre en place une surveillance gratuite de la disponibilité avec alerte par courriel, définir comment lire les journaux de l'application et documenter l'ensemble.
+taches:
+  - Créer un compte gratuit UptimeRobot (ou un équivalent gratuit) et un moniteur HTTPS sur l'adresse de l'application, interrogé toutes les 5 minutes.
+  - Si l'application est publique, ajouter une vérification de contenu sur un texte présent dans la page ; si elle est privée, se limiter au code de réponse et le documenter.
+  - Configurer les alertes par courriel vers l'adresse de l'administrateur après 2 échecs consécutifs.
+  - Tester l'alerte en redémarrant ou en mettant en pause l'application depuis Manage app.
+  - Faire écrire à l'application des messages de journal structurés (niveau, page, durée de calcul, erreurs) avec le module logging, visibles dans les journaux de Streamlit Community Cloud, sans aucune donnée personnelle.
+  - Rédiger docs/deploy/surveillance.md.
+criteres:
+  - Un moniteur HTTPS gratuit interroge l'adresse de l'application toutes les 5 minutes, et son type de vérification (code de réponse ou contenu) est adapté à la visibilité de l'application et documenté.
+  - Les alertes sont envoyées par courriel à l'adresse de l'administrateur après 2 échecs consécutifs, et un test d'alerte a été réalisé et noté dans la documentation avec sa date.
+  - L'application écrit des messages de journal structurés avec la page, la durée des calculs et les erreurs, visibles dans Manage app, et ces messages ne contiennent aucune donnée personnelle.
+  - Seules des offres gratuites sont utilisées pour la surveillance et les alertes, ce que confirme la documentation, sans carte bancaire enregistrée.
+  - Le fichier docs/deploy/surveillance.md décrit le moniteur, les alertes, la différence entre mise en veille et panne, la lecture des journaux dans Manage app, le redémarrage de l'application et le dépannage d'alertes non reçues.
+verification:
+  - Ouvrir le tableau de bord d'UptimeRobot et observer le moniteur actif.
+  - Mettre l'application en pause, attendre l'alerte par courriel, puis la relancer.
+  - Ouvrir une page de l'application et observer le message de journal correspondant dans Manage app.
+commandes:
+  - curl -sI https://pulmoai.streamlit.app | head -1
+  - grep -rn "logging.getLogger" src/frontend | head
+hors_perimetre: |
+  Ce ticket ne couvre pas les métriques détaillées ni les tableaux de bord avec Grafana (ticket PULMO-068, après le produit minimal viable).
+dependances: [PULMO-065]
+estimation: S
+priorite: MVP
+jalon: M7c
+dod: La surveillance est en place, l'alerte a été testée, la procédure est documentée, relue et fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : plus de serveur, donc plus de journald ni de logrotate ; la surveillance repose sur un moniteur gratuit et sur les journaux fournis par Streamlit Community Cloud.'
+  - 'Révision du 10/12/2026 (3) : ajout d''un critère sur la gratuité des outils de surveillance.'

@@ -1,0 +1,41 @@
+id: PULMO-025
+titre: Préparation des données pour le modèle DLNM et export par département
+epic: 9-DLNM
+contexte: |
+  Les modèles à retards distribués non linéaires (DLNM) sont ajustés en R, un département à la fois, alors que les variables ont été construites en Python. Il faut donc exporter une table par département contenant uniquement les colonnes nécessaires, dans un format simple à lire en R. Le package dlnm construit lui-même les retards à partir de la série d'exposition (fonction crossbasis), il a donc besoin des séries brutes ordonnées dans le temps plutôt que de colonnes de retards déjà calculées. Ce transfert doit aussi vérifier la proportion de valeurs manquantes pour éviter d'ajuster un modèle sur des données incomplètes sans le savoir.
+objectif: |
+  Exporter les données en 8 fichiers CSV, un par département, avec les colonnes utiles au DLNM, un contrôle des valeurs manquantes et une documentation.
+taches:
+  - Implémenter src/models/prepare_dlnm_data.py qui lit data/merged/data_merged.csv et écrit 8 fichiers data/dlnm/dept_75.csv, dept_77.csv, dept_78.csv, dept_91.csv, dept_92.csv, dept_93.csv, dept_94.csv et dept_95.csv, triés par semaine et sans semaine manquante dans la séquence (une semaine absente est insérée avec des valeurs NaN pour que les retards construits par crossbasis restent alignés).
+  - 'Sélectionner les colonnes nécessaires au DLNM, avec les noms canoniques du ticket PULMO-016 : semaine, time (indice de la semaine de 1 à n), taux_asthme, pm25_mean, no2_mean, o3_mean, pollen_total, temperature_mean, humidity_mean, ira_lag0, vacances, ferie, periode_covid, week_of_year et population.'
+  - Vérifier pour chaque département que la proportion de valeurs manquantes est inférieure à 5 % (hors pollen, rapporté à part) et émettre un avertissement dans les journaux dans le cas contraire.
+  - Rédiger la documentation data/dlnm/README_dlnm_data.md avec la description des colonnes, leurs unités, leur source et la recommandation d'utiliser la transformation log(taux_asthme + 1).
+  - Écrire les tests dans tests/test_prepare_dlnm.py.
+criteres:
+  - La commande python src/models/prepare_dlnm_data.py se termine avec le code de sortie 0 et produit 8 fichiers CSV data/dlnm/dept_*.csv.
+  - Les 8 fichiers dept_75.csv, dept_77.csv, dept_78.csv, dept_91.csv, dept_92.csv, dept_93.csv, dept_94.csv et dept_95.csv existent et comptent chacun environ 350 à 367 lignes selon wc -l, soit une ligne par semaine de la période, sans trou dans la séquence des semaines.
+  - Les 15 colonnes sélectionnées sont semaine, time, taux_asthme comme variable dépendante, pm25_mean, no2_mean, o3_mean, pollen_total, temperature_mean, humidity_mean, ira_lag0, vacances, ferie, periode_covid, week_of_year et population. Les retards d'exposition sont construits en R par crossbasis et ne sont pas exportés.
+  - Pour chaque département, la proportion de valeurs manquantes hors pollen, calculée comme la somme des NaN divisée par le produit du nombre de lignes et du nombre de colonnes, est inférieure à 0.05, et un avertissement est écrit dans les journaux dans le cas contraire.
+  - Le fichier data/dlnm/README_dlnm_data.md décrit chaque colonne avec son unité et sa source, et recommande la transformation log(taux_asthme + 1).
+  - Le fichier tests/test_prepare_dlnm.py contient au moins 5 tests (8 fichiers créés, colonnes attendues, séquence de semaines sans trou, valeurs manquantes inférieures à 5 %, idempotence) pour une couverture d'au moins 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur.
+  - Compter les fichiers data/dlnm/dept_*.csv et vérifier qu'il y en a 8.
+  - Compter les lignes de dept_75.csv avec wc -l et vérifier qu'elles sont entre 350 et 368, en-tête compris.
+  - Charger dept_75.csv avec pandas et vérifier qu'il contient les 15 colonnes et que la colonne time va de 1 à n sans trou.
+  - Lancer pytest et vérifier que les 5 tests au minimum réussissent.
+commandes:
+  - python src/models/prepare_dlnm_data.py
+  - ls data/dlnm/dept_*.csv | wc -l
+  - wc -l data/dlnm/dept_75.csv
+  - python -c 'import pandas as pd; df=pd.read_csv("data/dlnm/dept_75.csv"); assert df.shape[1]==15; assert (df.time.diff().dropna()==1).all()'
+  - pytest tests/test_prepare_dlnm.py -v --cov=src/models/prepare_dlnm_data
+hors_perimetre: |
+  Ce ticket ne couvre pas l'ajustement des modèles, qui est fait en R dans les tickets suivants. Il n'applique pas la transformation logarithmique et se contente de la recommander dans la documentation.
+dependances: [PULMO-016, PULMO-017]
+estimation: S
+priorite: MVP
+jalon: M4
+dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : le DLNM construit lui-même les retards avec crossbasis, l''export fournit donc les séries brutes complètes (sans perdre les premières semaines) plutôt que 25 colonnes de retards ; ajout de time et du pollen ; noms canoniques (taux_asthme, ferie) ; séquence de semaines sans trou.'

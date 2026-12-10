@@ -1,0 +1,38 @@
+id: PULMO-002
+titre: Configuration de l'environnement virtuel Python 3.11
+epic: 1-Init
+contexte: |
+  Le projet PulmoAI utilise Python 3.11 pour l'ingestion des données, le traitement, les modèles de machine learning et l'API. Un environnement virtuel isolé est nécessaire pour gérer les dépendances sans conflits avec d'autres projets. La reproductibilité de l'environnement est essentielle pour que d'autres développeurs puissent reproduire les résultats et pour le déploiement en production.
+objectif: |
+  Configurer un environnement virtuel Python 3.11 avec les dépendances principales du projet et un fichier requirements.txt versionné pour garantir la reproductibilité.
+taches:
+  - Vérifier que Python 3.11 ou supérieur est installé sur le système avec python3 --version.
+  - Créer un environnement virtuel nommé venv dans le répertoire racine du projet avec python3 -m venv venv.
+  - Activer l'environnement virtuel et installer pip, setuptools et wheel dans leurs dernières versions.
+  - "Installer les dépendances principales du projet : pandas pour la manipulation de données, requests pour les appels API, pyyaml pour la lecture des fichiers de configuration, pytest et pytest-cov pour les tests unitaires."
+  - Générer un fichier requirements.txt contenant toutes les dépendances avec leurs versions exactes via pip freeze.
+  - Documenter dans le README la procédure d'activation de l'environnement et d'installation des dépendances pour les nouveaux contributeurs.
+criteres:
+  - Le dossier venv existe dans le répertoire racine et contient les sous-dossiers bin ou Scripts, lib et include typiques d'un environnement virtuel Python.
+  - La commande python --version exécutée dans l'environnement activé renvoie une version 3.11.0 ou supérieure.
+  - Le fichier requirements.txt existe et contient au moins 10 lignes de dépendances avec des versions épinglées au format nom==version.
+  - L'exécution de pip install -r requirements.txt dans un nouvel environnement virtuel se termine sans erreur et toutes les dépendances sont installées.
+  - Le fichier README.md contient une section dédiée à l'installation de l'environnement Python avec les commandes à exécuter.
+  - L'importation des modules principaux comme pandas, requests et yaml réussit sans erreur dans l'environnement activé.
+verification:
+  - Activer l'environnement virtuel et vérifier la version de Python.
+  - Lister les packages installés avec pip list et compter qu'il y en a au moins 10.
+  - Créer un nouvel environnement de test, installer les dépendances depuis requirements.txt et vérifier qu'aucune erreur ne survient.
+  - Tester l'importation des modules principaux en Python.
+commandes:
+  - source venv/bin/activate
+  - python --version
+  - pip list | wc -l
+  - python -c "import pandas, requests, yaml; print('OK')"
+hors_perimetre: |
+  Ce ticket ne couvre pas l'installation des packages de machine learning lourds comme XGBoost ou des outils de visualisation. Ces dépendances seront ajoutées progressivement dans les tickets ultérieurs au fur et à mesure des besoins.
+dependances: [PULMO-001]
+estimation: S
+priorite: MVP
+jalon: M0
+dod: L'environnement virtuel Python 3.11 est configuré, les dépendances principales sont installées et le fichier requirements.txt est versionné.

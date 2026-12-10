@@ -1,0 +1,45 @@
+id: PULMO-049
+titre: Endpoint POST /v1/predict avec intervalle de prédiction
+epic: 14-API
+contexte: |
+  Le cœur du produit est la prévision du taux de passages aux urgences pour asthme dans un département et pour une semaine donnés. Le modèle attend plus de 50 variables : retards d'exposition de 0 à 4 semaines, retards autorégressifs du taux, incidence des infections respiratoires, pollen, moyennes mobiles, variables de calendrier. Elles ne peuvent pas être reconstruites à partir des seules valeurs de la semaine envoyées dans la requête. L'endpoint lit donc dans la base DuckDB l'historique du département jusqu'à la semaine demandée, et la requête peut seulement remplacer les expositions de la semaine demandée pour tester un scénario. Il renvoie une valeur centrale accompagnée d'un intervalle de prédiction à 90 %, et charge les modèles une seule fois au démarrage pour répondre vite.
+objectif: |
+  Implémenter l'endpoint POST /v1/predict qui renvoie le taux prédit et son intervalle de prédiction à 90 % pour un département et une semaine, à partir de l'historique de la base et d'un éventuel scénario d'exposition validé.
+taches:
+  - Créer dans src/api/schemas.py les schémas Pydantic de la requête et de la réponse, avec leurs règles de validation.
+  - Charger au démarrage de l'application, avec le gestionnaire lifespan de FastAPI (on_event étant déprécié), le modèle principal, les trois modèles de quantiles et la liste ordonnée des variables lue dans les métadonnées du ticket PULMO-040, puis les conserver dans app.state.
+  - Écrire dans src/api/utils.py la fonction prepare_features(departement, semaine, overrides, con) qui lit dans DuckDB les 4 semaines précédentes et la semaine demandée du département, remplace éventuellement les expositions de la semaine demandée par celles de la requête, puis calcule exactement les mêmes variables que le ticket PULMO-017, dans l'ordre attendu par le modèle.
+  - Calculer les prédictions, appliquer la transformation inverse du logarithme et construire la réponse.
+  - Mesurer et journaliser la durée de chaque requête.
+  - Écrire les tests pytest correspondants.
+criteres:
+  - L'endpoint est défini dans src/api/routers/predict.py par @router.post('/predict', response_model=PredictionResponse) avec une fonction asynchrone predict qui reçoit un objet PredictionRequest.
+  - Le fichier src/api/schemas.py définit PredictionRequest avec departement entier limité à 75, 77, 78, 91, 92, 93, 94 et 95, semaine au format AAAA-Www, et des champs optionnels de scénario pm25, no2 et o3 positifs ou nuls, temperature, et humidity entre 0 et 100. Il définit aussi PredictionResponse avec departement, semaine, taux_predit, intervalle_prediction_90 contenant lower et upper, scenario (booléen indiquant si des valeurs de la requête ont remplacé les observations) et timestamp_prediction.
+  - Les modèles models/xgboost_v1.pkl et les trois modèles de quantiles du ticket PULMO-043 sont chargés au démarrage avec le gestionnaire lifespan dans app.state, en moins de 2 secondes, et ne sont pas rechargés à chaque requête.
+  - La fonction prepare_features lit l'historique du département dans DuckDB et renvoie un tableau d'une ligne dont les colonnes sont exactement celles des métadonnées du modèle, dans le même ordre. Un test vérifie que, pour une semaine du jeu de test et sans scénario, elle produit les mêmes valeurs que la ligne correspondante de data/features/features.csv.
+  - Si l'historique nécessaire est absent de la base (semaine trop ancienne, trop récente ou inconnue), l'endpoint renvoie le code 404 avec un message clair.
+  - La valeur centrale taux_predit vient du modèle principal models/xgboost_v1.pkl, les bornes viennent des modèles de quantiles 5 et 95 % du ticket PULMO-043 (ou de la méthode retenue au ticket PULMO-045), toutes avec la transformation inverse exp(y_pred) moins 1, les valeurs négatives étant ramenées à 0, et lower est inférieur ou égal à taux_predit, lui-même inférieur ou égal à upper, au besoin en ordonnant les trois valeurs.
+  - Un middleware de journalisation mesure le temps de réponse, avec un objectif de 95e centile inférieur à 500 millisecondes, vérifié par pytest-benchmark ou par les journaux.
+  - Les tests pytest de tests/test_predict_endpoint.py sont au nombre d'au moins 8 et vérifient une réponse 200 pour un corps valide, la conformité de la réponse au schéma, l'égalité des variables préparées avec celles de features.csv, une prédiction comprise entre 0 et 5000 pour 100 000 passages, l'ordre lower, taux_predit, upper, un code 422 pour un corps invalide, un code 404 pour une semaine sans historique et l'idempotence pour un même corps.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer pytest et constater qu'au moins 8 tests réussissent.
+  - Envoyer un corps JSON valide avec le client de test, sans scénario, et vérifier le code 200, la présence de taux_predit et scenario égal à false.
+  - Envoyer le même corps avec un scénario de pollution et vérifier que scenario vaut true.
+  - Vérifier dans la réponse que la borne basse est inférieure à la borne haute.
+  - Envoyer un département inconnu, comme 99, et vérifier le code 422, puis une semaine hors base et vérifier le code 404.
+  - Consulter les journaux et vérifier que la durée de chaque requête est enregistrée.
+commandes:
+  - pytest tests/test_predict_endpoint.py -v
+  - 'python -c "from fastapi.testclient import TestClient; from src.api.main import app; client = TestClient(app); resp = client.post(''/v1/predict'', json={''departement'': 75, ''semaine'': ''2025-W10''}); print(resp.json()); assert resp.status_code == 200"'
+  - 'python -c "from fastapi.testclient import TestClient; from src.api.main import app; client = TestClient(app); resp = client.post(''/v1/predict'', json={''departement'': 75, ''semaine'': ''2025-W10'', ''pm25'': 25.0, ''no2'': 40.0, ''o3'': 50.0}); assert resp.json()[''scenario''] is True"'
+hors_perimetre: |
+  Ce ticket ne couvre pas la récupération automatique des données de pollution et de météo les plus récentes, ni l'usage de prévisions de qualité de l'air, ni la mise en cache des variables ou l'authentification.
+dependances: [PULMO-019, PULMO-040, PULMO-043, PULMO-048]
+estimation: M
+priorite: POST
+jalon: POST
+dod: L'endpoint est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : la requête ne contenait que les valeurs de la semaine, alors que le modèle a besoin de l''historique (retards, taux passés) ; l''endpoint lit désormais l''historique dans DuckDB et la requête ne sert plus qu''à un scénario optionnel. Valeur centrale et bornes précisées et ordonnées ; le champ intervalle_confiance_90 devient intervalle_prediction_90 (il s''agit d''un intervalle de prédiction) ; lifespan au lieu de on_event.'
+  - 'Révision du 10/12/2026 (2) : ticket reporté après le produit minimal viable ; l''hébergement gratuit ne permet pas de faire tourner une API séparée, l''application appelle directement la couche de services (#78).'

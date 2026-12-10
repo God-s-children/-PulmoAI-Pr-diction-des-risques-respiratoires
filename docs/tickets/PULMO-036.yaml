@@ -1,0 +1,41 @@
+id: PULMO-036
+titre: Modèles de référence, moyenne mobile saisonnière et modèle linéaire généralisé
+epic: 10-ML
+contexte: |
+  Un modèle d'apprentissage automatique ne vaut que s'il fait mieux que des méthodes simples. Ce ticket construit deux modèles de référence, appelés baselines, qui serviront d'étalon pour toute la suite. Le premier est une prévision naïve, qui prédit le taux de la semaine à partir de la moyenne des quatre semaines précédentes. Le second est un modèle linéaire généralisé de type quasi-Poisson, qui relie le taux aux polluants, à la météo et à la saisonnalité par une fonction logarithmique.
+objectif: |
+  Entraîner les deux modèles de référence sur le jeu d'entraînement, les évaluer sur le jeu de test avec quatre métriques et les sauvegarder.
+taches:
+  - Écrire le script Python src/models/baselines.py qui lit les jeux data/models/train.csv et data/models/test.csv.
+  - Implémenter la prévision naïve, qui prédit pour chaque département le taux de la semaine t comme la moyenne des taux des semaines t moins 4 à t moins 1.
+  - Gérer le début des séries, où il manque des semaines précédentes, en complétant avec la moyenne globale du département.
+  - Ajuster avec statsmodels le modèle linéaire généralisé du taux en fonction des polluants PM2.5, NO2 et O3, de la température et de l'humidité au retard 0, et de deux termes saisonniers, le sinus et le cosinus de 2 pi fois le numéro de semaine divisé par 52.
+  - Calculer sur le jeu de test l'erreur absolue moyenne, la racine de l'erreur quadratique moyenne, le coefficient de détermination et l'erreur absolue moyenne en pourcentage.
+  - Sauvegarder les modèles et le tableau des métriques, puis écrire les tests pytest.
+criteres:
+  - La commande python src/models/baselines.py se termine avec le code de sortie 0 en moins de 5 minutes.
+  - La prévision naïve prédit pour chaque département le taux de la semaine t comme la moyenne des taux des semaines t moins 4 à t moins 1, sur une fenêtre glissante de 4 semaines, et le début des séries est complété par la moyenne globale.
+  - Le modèle linéaire généralisé est ajusté avec statsmodels.api.GLM sur la famille sm.families.Poisson avec le lien logarithmique sm.families.links.log(), avec une dispersion estimée pour le traitement quasi-Poisson, puis ses prédictions sur le jeu de test sont obtenues avec model.predict(X_test).
+  - Les métriques MAE, RMSE, R2 et MAPE sont calculées sur le jeu de test pour chaque référence et enregistrées dans models/baseline_metrics.csv, avec les colonnes baseline, MAE, RMSE, R2 et MAPE.
+  - Les fichiers models/baseline_naive.pkl, qui contient le dictionnaire des moyennes mobiles par département, et models/baseline_glm.pkl, qui contient l'objet de résultats statsmodels, sont sauvegardés et pèsent chacun moins de 5 Mo.
+  - Les tests pytest de tests/test_baselines.py sont au nombre d'au moins 6 et vérifient le calcul correct de la prévision naïve, la convergence du modèle linéaire généralisé, la forme des prédictions, le calcul des métriques, la sauvegarde des fichiers pkl et l'idempotence, c'est-à-dire qu'une seconde exécution donne les mêmes résultats.
+  - La couverture de code des tests est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Lister les deux fichiers pkl et vérifier qu'ils existent et pèsent moins de 5 Mo.
+  - Compter les lignes du fichier des métriques et constater qu'il y en a 3, l'en-tête et les 2 références.
+  - Afficher le tableau des métriques et vérifier qu'aucune valeur n'est manquante.
+  - Lancer pytest et constater qu'au moins 6 tests réussissent.
+commandes:
+  - python src/models/baselines.py
+  - ls -lh models/baseline_naive.pkl models/baseline_glm.pkl
+  - wc -l models/baseline_metrics.csv
+  - python -c 'import pandas as pd; m = pd.read_csv("models/baseline_metrics.csv"); print(m); assert m.shape[0] == 2'
+  - pytest tests/test_baselines.py -v
+hors_perimetre: |
+  Ce ticket ne couvre pas l'entraînement de modèles d'apprentissage automatique comme XGBoost, ni le réglage des hyperparamètres.
+dependances: [PULMO-035]
+estimation: M
+priorite: MVP
+jalon: M5
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.

@@ -1,0 +1,41 @@
+id: PULMO-058
+titre: Tests unitaires des scripts de traitement et de construction des variables
+epic: 16-Tests
+contexte: |
+  Les scripts de nettoyage, de fusion des tables et de construction des variables transforment les données brutes en tableau prêt pour la modélisation. Une erreur silencieuse à cette étape, comme un décalage de semaine ou une jointure qui perd des lignes, fausserait tous les résultats suivants. Les tests unitaires protègent ces transformations, notamment sur les cas limites comme le début de série où les retards n'existent pas encore. Ce ticket complète les fichiers de tests déjà créés par les tickets de traitement, avec les mêmes noms, et vérifie le comportement décrit dans ces tickets (9 tables fusionnées, premières semaines supprimées et non imputées).
+objectif: |
+  Compléter les tests unitaires des scripts de traitement avec des données de test réalistes, couvrant les cas limites, avec une couverture d'au moins 85 % du dossier src/processing.
+taches:
+  - Compléter tests/test_clean_oscour.py pour valider le nettoyage du ticket PULMO-008.
+  - Compléter tests/test_merge_data.py pour valider les jointures du ticket PULMO-016.
+  - Compléter tests/test_feature_engineering.py pour valider les retards, les retards autorégressifs et les variables cycliques du ticket PULMO-017.
+  - Créer les données de test dans tests/fixtures, dont un échantillon brut de 100 lignes et un dossier de 9 tables à fusionner.
+  - Écrire les tests des cas limites comme les valeurs manquantes, le début de série et les départements incomplets.
+  - Mesurer la couverture de src/processing et compléter les tests jusqu'au seuil.
+  - Vérifier que ces tests sont exécutés par le travail python-ci du fichier .github/workflows/ci.yml.
+criteres:
+  - Le fichier tests/test_clean_oscour.py contient au moins 7 tests qui vérifient la cohérence temporelle du nettoyage, que les valeurs aberrantes détectées par le score Z sont signalées mais conservées, le traitement des valeurs masquées, l'exclusion des départements dont la couverture est inférieure à 80 %, la génération du rapport de qualité, le schéma du CSV nettoyé et l'idempotence.
+  - Le fichier tests/test_merge_data.py contient au moins 8 tests qui vérifient la jointure des 9 tables du ticket PULMO-016, l'unicité de la clé département et semaine, la préservation de toutes les lignes de oscour_clean, la conservation des valeurs manquantes sans imputation, la présence des 12 colonnes canoniques et d'au moins 20 colonnes au total, l'usage de tables de test simulées, l'idempotence et une durée inférieure à 10 secondes.
+  - Le fichier tests/test_feature_engineering.py contient au moins 10 tests qui vérifient la création des retards de 0 à 4 semaines, la création des retards autorégressifs taux_asthme_lag1 à taux_asthme_lag4 sans inclure la semaine courante, le calcul des variables cycliques week_of_year_sin et week_of_year_cos, les moyennes mobiles sur 2 et 4 semaines, la suppression des 4 premières semaines de chaque département, le fait que les retards ne traversent pas d'un département à l'autre, l'absence de fuite du futur, un schéma d'au moins 50 colonnes, l'idempotence et une durée inférieure à 5 secondes.
+  - 'Les cas limites sont testés : des valeurs NaN en entrée donnent des retards NaN qui sont conservés et signalés, les 4 premières semaines de chaque département sont supprimées et non imputées, une semaine manquante dans la séquence d''un département est détectée et signalée, et les plages de valeurs sont validées avec sin et cos dans l''intervalle de moins 1 à 1 et des retards de pollution non négatifs.'
+  - Les données de test comprennent tests/fixtures/oscour_brut_sample.csv de 100 lignes et le dossier tests/fixtures/fusion_tables_sample/ de 9 fichiers CSV, réalistes pour les départements 75 et 77 de la semaine 2024-W01 à la semaine 2024-W20.
+  - La commande pytest avec --cov=src/processing --cov-report=term indique une couverture d'au moins 85 % et les branches des valeurs manquantes et des exceptions sont couvertes.
+  - Le travail python-ci exécute pytest sur tests/test_clean*.py, tests/test_merge*.py et tests/test_feature*.py en moins de 10 minutes.
+verification:
+  - Exécuter pytest sur les trois fichiers de tests avec la couverture de src/processing et observer que le total atteint au moins 85 %.
+  - Lister le fichier d'échantillon brut et le dossier des 9 tables de test, et observer qu'ils existent.
+  - Compter les lignes du fichier d'échantillon et observer 100 lignes de données.
+  - Consulter l'exécution de l'intégration continue et observer que ces tests durent moins de 10 minutes.
+commandes:
+  - pytest tests/test_clean_oscour.py tests/test_merge_data.py tests/test_feature_engineering.py -v --cov=src/processing --cov-report=term
+  - ls tests/fixtures/oscour_brut_sample.csv tests/fixtures/fusion_tables_sample/
+  - ls tests/fixtures/fusion_tables_sample/*.csv | wc -l
+hors_perimetre: |
+  Ce ticket ne modifie pas les scripts de traitement et ne teste pas l'ingestion, couverte par le ticket PULMO-057, ni les modèles, couverts par le ticket PULMO-059.
+dependances: [PULMO-008, PULMO-016, PULMO-017]
+estimation: M
+priorite: MVP
+jalon: M7a
+dod: Les tests sont livrés, ils passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : alignement sur les tickets #16 et #17 — fichier test_merge_data.py, 9 tables (pollen ajouté), au moins 20 colonnes après fusion et 50 après construction des variables, premières semaines supprimées et non imputées ; retrait du test « corrélation décroissante avec le retard », qui dépendait des données et non du code ; ajout des tests sur les retards autorégressifs.'

@@ -1,0 +1,40 @@
+id: PULMO-060
+titre: Tests d'intégration des points d'accès de l'interface FastAPI
+epic: 16-Tests
+contexte: |
+  L'interface de programmation FastAPI expose les prédictions, les données et les explications à l'application web. Elle doit renvoyer les bons codes HTTP et refuser proprement les requêtes invalides. FastAPI fournit un client de test (TestClient) qui appelle l'application sans serveur réseau, et les modèles lourds sont remplacés par des objets simulés pour que les tests restent rapides.
+objectif: |
+  Écrire les tests des trois points d'accès /v1/predict, /v1/data et /v1/explain avec le client de test FastAPI, des modèles simulés, la validation des schémas Pydantic et les cas d'erreur, avec une couverture d'au moins 85 % de src/api.
+taches:
+  - Écrire tests/test_api_predict.py pour le point d'accès /v1/predict du ticket PULMO-049.
+  - Écrire tests/test_api_data.py pour le point d'accès /v1/data du ticket PULMO-050.
+  - Écrire tests/test_api_explain.py pour le point d'accès /v1/explain du ticket PULMO-051.
+  - Créer une fixture pytest mock_models qui remplace les modèles chargés par des objets simulés.
+  - Écrire les tests des cas d'erreur 503, 422 et 500.
+  - Mesurer la couverture de src/api et la durée des tests, puis compléter jusqu'aux seuils.
+  - Ajouter l'exécution de ces tests au travail python-ci du fichier .github/workflows/ci.yml.
+criteres:
+  - Le fichier tests/test_api_predict.py contient au moins 9 tests qui vérifient qu'un POST sur /v1/predict avec une charge valide renvoie 200, que la réponse respecte le schéma PredictionResponse, que la prédiction est cohérente, que la borne basse de l'intervalle est inférieure à la borne haute, que le code 422 est renvoyé pour le département invalide 76, pour un format de semaine invalide et pour une pollution négative, qu'une erreur simulée du modèle donne un code 500, et que la latence est inférieure à 1 seconde.
+  - Le fichier tests/test_api_data.py contient au moins 8 tests qui vérifient qu'un GET sur /v1/data avec des paramètres valides renvoie 200, que la réponse respecte le schéma List[DataPoint], que les filtres de département et de semaines sont appliqués, que la pagination par limit et offset fonctionne, que le code 422 est renvoyé quand start_week est postérieur à end_week ou quand les variables sont invalides, et qu'une erreur DuckDB simulée donne un code 500.
+  - Le fichier tests/test_api_explain.py contient au moins 7 tests qui vérifient qu'un GET sur /v1/explain avec des paramètres valides renvoie 200, que la réponse respecte le schéma ExplainResponse, que shap_values est un dictionnaire non vide, que top_contributors contient 10 éléments, que le code 422 est renvoyé pour un département invalide, qu'une erreur simulée de l'explicateur donne un code 500 et que la latence est inférieure à 2 secondes.
+  - Les tests utilisent from fastapi.testclient import TestClient avec client = TestClient(app), des requêtes synchrones sans async, et une application dont les modèles sont simulés sans charger les 50 Mo réels.
+  - 'La fixture mock_models remplace app.state.xgboost_model par MagicMock(predict=lambda X: np.array([500.0])) avec mocker.patch, fait de même pour les modèles de quantiles et l''explicateur, et la suite complète dure moins de 10 secondes.'
+  - 'Les cas limites sont testés : le code 503 Service Unavailable quand les modèles ne sont pas chargés suite à un échec au démarrage, le code 422 Unprocessable Entity avec un message d''erreur clair pour les charges invalides, et le code 500 Internal Server Error avec journalisation sans arrêt du serveur pour les exceptions des modèles.'
+  - La commande pytest avec --cov=src/api --cov-report=term indique une couverture d'au moins 85 % et les branches du modèle absent et des exceptions sont couvertes, et le travail python-ci exécute pytest sur tests/test_api_*.py en moins de 10 minutes.
+verification:
+  - Exécuter pytest sur les trois fichiers de tests avec la couverture de src/api et observer que le total atteint au moins 85 %.
+  - Exécuter pytest avec l'option durations pour observer que la durée totale de la suite est inférieure à 10 secondes.
+  - Lire les noms des tests réussis et observer la présence des cas 422, 500 et 503.
+  - Consulter l'exécution de l'intégration continue et observer que ces tests durent moins de 10 minutes.
+commandes:
+  - pytest tests/test_api_predict.py tests/test_api_data.py tests/test_api_explain.py -v --cov=src/api --cov-report=term
+  - pytest tests/test_api_*.py --durations=10
+hors_perimetre: |
+  Ce ticket ne modifie pas le code de l'interface et ne la teste pas avec les vrais modèles ni la vraie base de données. Les tests des modèles sont traités par le ticket PULMO-059.
+dependances: [PULMO-049, PULMO-050, PULMO-051]
+estimation: M
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 (2) : ticket reporté après le produit minimal viable ; l''hébergement gratuit ne permet pas de faire tourner une API séparée, l''application appelle directement la couche de services (#78).'

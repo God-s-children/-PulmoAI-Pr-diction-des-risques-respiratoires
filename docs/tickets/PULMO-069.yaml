@@ -1,0 +1,41 @@
+id: PULMO-069
+titre: Ingestion des données de la région Auvergne-Rhône-Alpes
+epic: 20-Multi
+contexte: |
+  Le produit minimal viable couvre uniquement l'Île-de-France. Étendre le projet à une deuxième région permet de vérifier que la méthode se généralise, ce qui est l'une des limites identifiées du projet. La région Auvergne-Rhône-Alpes compte 13 entités départementales (12 départements et la Métropole de Lyon), avec de grandes agglomérations comme Lyon et Grenoble et des territoires ruraux, ce qui offre un contraste intéressant avec l'Île-de-France. Ce ticket est reporté après le produit minimal viable.
+objectif: |
+  Adapter les scripts d'ingestion, de fusion et de construction des variables pour la région Auvergne-Rhône-Alpes, produire les tables de données correspondantes, contrôler leur qualité et documenter la démarche.
+taches:
+  - Ajouter un paramètre --region aux scripts d'ingestion pour filtrer les départements, la zone couverte par la source de pollution retenue au ticket PULMO-009, la grille météorologique ERA5 et la grille de pollen du ticket PULMO-077.
+  - Ingérer les données de santé, de pollution, de pollen, de météo, d'infections respiratoires aiguës, de vacances et de population de la région.
+  - Écrire src/processing/fusion_ara.py pour joindre les 9 tables sur la clé département et semaine, avec les noms de colonnes canoniques du ticket PULMO-016, puis importer le résultat dans DuckDB.
+  - Construire les variables avec les retards, les retards autorégressifs, les variables cycliques et les moyennes mobiles, comme au ticket PULMO-017.
+  - Réaliser le contrôle de qualité dans le notebook notebooks/ara_01_qualite.ipynb et le rapport docs/rapports/qualite_ara.md.
+  - Rédiger la documentation data/README_ara.md.
+criteres:
+  - Les scripts src/ingestion/fetch_oscour.py, fetch_atmo.py, fetch_era5.py et fetch_pollen.py acceptent --region ARA, avec les départements 01, 03, 07, 15, 26, 38, 42, 43, 63, 69, 73 et 74 et la Métropole de Lyon sous le code utilisé par Odissé (à vérifier, par exemple 69M), et une grille météorologique étendue de 44 à 47 degrés de latitude nord et de 2 à 7,5 degrés de longitude est.
+  - Les fichiers data/raw/oscour_ara.csv d'environ 4750 lignes, soit 13 entités par environ 366 semaines, pollution_ara.csv, pollen_ara.csv et meteo_ara.csv sont produits, ainsi que l'incidence régionale des infections respiratoires aiguës d'Auvergne-Rhône-Alpes du réseau Sentinelles (et non un substitut d'une autre région), le calendrier des vacances (toute la région est en zone A, la variable ne varie donc que dans le temps) et la population des départements de l'INSEE.
+  - Le script src/processing/fusion_ara.py joint les 9 tables sur la clé département et semaine, produit features_ara.csv d'environ 4700 lignes et d'au moins 50 colonnes avec les noms canoniques, et importe les données dans data/duckdb/pulmoai_ara.duckdb ou dans une table features_ara de la base principale pulmoai.duckdb.
+  - Les variables sont construites avec les retards de 0 à 4 semaines pour la pollution et la météo, les retards autorégressifs du taux, les variables cycliques et les moyennes mobiles, comme pour l'Île-de-France.
+  - Le notebook notebooks/ara_01_qualite.ipynb réalise l'analyse exploratoire et rapporte la part de valeurs manquantes, la part de valeurs aberrantes et la couverture des départements, avec pour objectifs moins de 5 %, moins de 1 % et au moins 90 %, et le rapport docs/rapports/qualite_ara.md est rédigé.
+  - Le fichier data/README_ara.md décrit les départements, les sources de données, les particularités comme les densités urbaines de Lyon et Grenoble face aux départements ruraux comme le Cantal, la volumétrie et les instructions d'ingestion avec python src/ingestion/fetch_oscour.py --region ARA.
+verification:
+  - Compter les lignes de data/raw/oscour_ara.csv et de data/features/features_ara.csv et observer entre 4500 et 5000 lignes.
+  - Interroger DuckDB pour compter les départements distincts de la table features_ara et observer 13.
+  - Vérifier que features_ara.csv contient les colonnes canoniques du ticket PULMO-016.
+  - Exécuter le notebook de qualité avec nbconvert et observer qu'il se termine sans erreur.
+commandes:
+  - wc -l data/raw/oscour_ara.csv
+  - wc -l data/features/features_ara.csv
+  - duckdb data/duckdb/pulmoai.duckdb "SELECT COUNT(DISTINCT departement) FROM features_ara"
+  - python -c 'import pandas as pd; df=pd.read_csv("data/features/features_ara.csv"); assert {"taux_asthme","pm25_mean","ferie","taux_asthme_lag1"}<=set(df.columns)'
+  - jupyter nbconvert --execute --to notebook notebooks/ara_01_qualite.ipynb
+hors_perimetre: |
+  Ce ticket ne couvre pas la modélisation DLNM ni l'entraînement de modèles sur la nouvelle région, qui sont traités par d'autres tickets après le produit minimal viable.
+dependances: [PULMO-019]
+estimation: L
+priorite: POST
+jalon: POST
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : noms de scripts alignés sur ceux du produit minimal viable (fetch_atmo.py, fetch_era5.py au lieu de fetch_pollution.py, fetch_meteo.py) ; ajout du pollen et des retards autorégressifs ; incidence Sentinelles propre à la région au lieu d''un substitut francilien ; toute la région est en zone A ; 9 tables et noms canoniques.'

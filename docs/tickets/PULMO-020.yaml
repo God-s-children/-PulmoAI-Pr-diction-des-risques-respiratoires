@@ -1,0 +1,39 @@
+id: PULMO-020
+titre: Analyse exploratoire de la qualité des données
+epic: 8-EDA
+contexte: |
+  Avant de modéliser, il faut connaître l'état réel des données, sans présumer de leur qualité. Une analyse exploratoire en notebook Jupyter documente les valeurs manquantes, les valeurs aberrantes, les valeurs masquées par le secret statistique, la couverture temporelle et la forme des distributions. Ses conclusions décident des variables à exclure ou à imputer avant les modèles.
+objectif: |
+  Produire un notebook d'analyse de qualité des données et un rapport PDF qui recommande, pour chaque problème rencontré, une décision de traitement.
+taches:
+  - Créer le notebook notebooks/01_qualite.ipynb exécutable de bout en bout en moins de 5 minutes.
+  - Analyser les valeurs manquantes, avec un tableau du pourcentage de valeurs manquantes par variable et une carte de chaleur par département et par variable.
+  - Détecter les valeurs aberrantes avec la méthode du score Z supérieur à 3 et avec la méthode de l'écart interquartile, c'est-à-dire les valeurs au-delà de Q1 moins 1,5 fois cet écart ou de Q3 plus 1,5 fois cet écart.
+  - Décrire le traitement des valeurs masquées ou nulles d'Odissé réalisé dans le ticket PULMO-008 et en interpréter l'impact sur les analyses.
+  - Calculer la couverture temporelle par département de 2020 à 2026 et produire les distributions univariées sous forme d'histogrammes et de boîtes à moustaches.
+  - Générer le rapport PDF docs/rapports/rapport_qualite_eda.pdf avec une section de conclusions et de décisions.
+criteres:
+  - Le notebook notebooks/01_qualite.ipynb s'exécute en moins de 5 minutes, ce que prouve la commande jupyter nbconvert --execute --to notebook --inplace 01_qualite.ipynb avec le code de sortie 0.
+  - Le notebook contient un tableau du pourcentage de valeurs manquantes pour au moins 20 variables et une carte de chaleur des valeurs manquantes par département et par variable.
+  - Les valeurs aberrantes sont identifiées par variable avec la méthode du score Z supérieur à 3 et avec la méthode de l'écart interquartile (Q1 moins 1,5 fois l'écart, Q3 plus 1,5 fois l'écart), et leur proportion est rapportée, une proportion inférieure à 1 % étant l'objectif.
+  - Les lignes de valeurs masquées ou nulles traitées dans PULMO-008 sont comptées selon qu'elles ont été imputées, exclues ou signalées, le pourcentage par département est rapporté et l'impact sur les analyses est interprété.
+  - La couverture temporelle par département est calculée sur les 365 semaines théoriques de 2020 à 2026, avec une couverture d'au moins 95 % visée en Île-de-France.
+  - Au moins 10 graphiques sont enregistrés dans docs/figures/, dont des histogrammes de distributions, des boîtes à moustaches par département, la carte de chaleur des valeurs manquantes et des nuages de points des valeurs aberrantes.
+  - Le rapport docs/rapports/rapport_qualite_eda.pdf est généré avec nbconvert vers le format pdf, compte au moins 15 pages et contient une section « Conclusions et décisions » qui recommande les variables à exclure ou à imputer.
+verification:
+  - Exécuter le notebook avec jupyter nbconvert et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les fichiers png de docs/figures et vérifier qu'il y en a au moins 10.
+  - Vérifier la présence du rapport PDF et son nombre de pages avec pdfinfo.
+  - Ouvrir le rapport et lire la section de conclusions pour vérifier que chaque recommandation est justifiée par un chiffre.
+commandes:
+  - jupyter nbconvert --execute --to notebook --inplace notebooks/01_qualite.ipynb
+  - ls docs/rapports/rapport_qualite_eda.pdf
+  - ls docs/figures/*.png | wc -l
+  - pdfinfo docs/rapports/rapport_qualite_eda.pdf | grep Pages
+hors_perimetre: |
+  Ce ticket ne couvre pas l'analyse des relations entre la pollution et la santé, qui fait l'objet des tickets d'analyse suivants. Il se limite à la qualité des données.
+dependances: [PULMO-017]
+estimation: M
+priorite: MVP
+jalon: M3
+dod: Le notebook et le rapport sont livrés, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.

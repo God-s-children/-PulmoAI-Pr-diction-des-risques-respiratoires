@@ -1,0 +1,48 @@
+id: PULMO-030
+titre: Méta-analyse des résultats DLNM sur les 8 départements
+epic: 9-DLNM
+contexte: |
+  Chaque département a son propre modèle, ce qui donne huit estimations par polluant. Pour dégager un effet régional, il faut les combiner par une méta-analyse, c'est-à-dire une moyenne pondérée par l'inverse de la variance de chaque estimation. Il faut aussi mesurer l'hétérogénéité entre départements. Avec seulement 8 départements, la variance entre départements est estimée de façon imprécise : la correction de Knapp et Hartung est donc recommandée pour des intervalles de confiance honnêtes. Les 8 départements partagent par ailleurs des variables régionales (incidence Sentinelles, vacances, météo voisine), leurs estimations ne sont donc pas totalement indépendantes, ce qui doit figurer dans les limites. L'hypothèse de travail est que les départements urbains et périurbains pourraient différer sensiblement, mais cette hypothèse doit être testée et non supposée, et les critères ci-dessous sont valables quel que soit le résultat observé.
+objectif: |
+  Combiner pour chacun des trois polluants les effets cumulés linéaires des 8 départements, quantifier l'hétérogénéité avec la statistique Q de Cochran et l'indice I au carré, produire les graphiques et tableaux associés et, en complément, combiner les courbes non linéaires par une méta-analyse multivariée.
+taches:
+  - Écrire le script R src/models/dlnm_metaanalysis.R qui lit, dans les fichiers du ticket PULMO-029, l'effet cumulé sur l'échelle logarithmique (cumul_log) et son erreur standard (cumul_se) pour chaque polluant et chaque département.
+  - Ajuster pour chaque polluant une méta-analyse à effets aléatoires avec metafor::rma(yi=cumul_log, sei=cumul_se, method='REML', test='knha'), et comparer avec un modèle à effet fixe pondéré par l'inverse de la variance.
+  - Calculer le test d'hétérogénéité Q de Cochran, avec sa valeur p, et l'indice I au carré, qui exprime la part de variation entre départements non due au hasard.
+  - Tracer pour chaque polluant un diagramme en forêt avec metafor::forest, où chaque ligne est un département et le losange représente l'effet combiné, sur l'échelle des multiplicateurs.
+  - En complément, réduire chaque modèle spline du ticket PULMO-027 à sa courbe cumulée avec dlnm::crossreduce, combiner les coefficients des 8 départements avec mixmeta::mixmeta, et tracer la courbe exposition-réponse régionale.
+  - Enregistrer les résultats dans trois fichiers CSV, un par polluant.
+  - Écrire les tests testthat qui vérifient la convergence, la validité de Q et de I au carré et la création des fichiers.
+criteres:
+  - La commande Rscript src/models/dlnm_metaanalysis.R se termine avec le code de sortie 0 en moins de 5 minutes.
+  - Trois méta-analyses sont réalisées, une pour PM2.5, une pour NO2 et une pour O3, chacune combinant les 8 départements avec metafor::rma sur cumul_log et cumul_se, avec la méthode REML à effets aléatoires et la correction de Knapp et Hartung (test='knha'), et la convergence de l'algorithme est vérifiée.
+  - Le test de Cochran est rapporté avec la statistique Q, 7 degrés de liberté et la valeur p, et l'interprétation indique qu'une valeur p inférieure à 0,05 signifie une hétérogénéité significative, en rappelant que ce test a peu de puissance avec 8 départements, quel que soit le résultat observé.
+  - L'indice I au carré, égal à Q moins les degrés de liberté, divisé par Q, multiplié par 100, et borné à 0, est calculé et rapporté, avec la lecture documentée suivante, faible en dessous de 25 %, modérée de 25 à 50 %, substantielle au dessus de 50 %, quelle que soit la valeur observée.
+  - Trois diagrammes en forêt sont enregistrés dans docs/figures/dlnm_forest_*.png, avec une ligne par département, un losange pour l'effet combiné et l'intervalle de confiance à 95 %, sur l'échelle des multiplicateurs pour 10 µg/m³.
+  - Trois courbes exposition-réponse régionales issues de crossreduce et mixmeta sont enregistrées dans docs/figures/dlnm_meta_curve_*.png, avec le niveau de référence du ticket PULMO-028.
+  - Les fichiers models/dlnm_meta_pm25.csv, models/dlnm_meta_no2.csv et models/dlnm_meta_o3.csv contiennent les colonnes polluant, pooled_rr, pooled_ci_lower, pooled_ci_upper, Q, Q_p, I2 et tau2.
+  - La section des limites du rapport mentionne la non-indépendance partielle des 8 estimations, due aux variables régionales partagées.
+  - Les tests testthat de tests/test_dlnm_meta.R sont au nombre d'au moins 5 et vérifient que l'ajustement converge, que Q est calculé, que I au carré est compris entre 0 et 100 %, que les diagrammes en forêt sont créés et que les fichiers CSV sont enregistrés.
+  - La couverture de code des tests R est supérieure ou égale à 80 %.
+verification:
+  - Lancer le script avec Rscript et vérifier qu'il se termine sans erreur en moins de 5 minutes.
+  - Compter les fichiers models/dlnm_meta_*.csv et les diagrammes docs/figures/dlnm_forest_*.png et constater qu'il y en a 3 de chaque.
+  - Lire le fichier du polluant PM2.5 et vérifier que la valeur de I au carré est comprise entre 0 et 100.
+  - Ouvrir un diagramme en forêt et vérifier que les 8 départements et le losange de l'effet combiné sont visibles.
+  - Lancer les tests testthat et constater qu'au moins 5 tests réussissent.
+commandes:
+  - Rscript src/models/dlnm_metaanalysis.R
+  - ls models/dlnm_meta_*.csv | wc -l
+  - ls docs/figures/dlnm_forest_*.png | wc -l
+  - ls docs/figures/dlnm_meta_curve_*.png | wc -l
+  - Rscript -e 'meta <- read.csv("models/dlnm_meta_pm25.csv"); print(meta); stopifnot(all(meta$I2 >= 0 & meta$I2 <= 100))'
+  - Rscript -e 'testthat::test_file("tests/test_dlnm_meta.R")'
+hors_perimetre: |
+  Ce ticket ne couvre pas l'explication des différences entre départements par des caractéristiques locales, ni le recalcul des modèles individuels.
+dependances: [PULMO-029]
+estimation: M
+priorite: MVP
+jalon: M4
+dod: Le script, les tableaux et les figures de méta-analyse sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : méta-analyse sur l''effet cumulé en logarithme issu des modèles linéaires (#29) ; correction de Knapp et Hartung pour 8 départements ; ajout de la méta-analyse multivariée des courbes (crossreduce et mixmeta), approche de référence de Gasparrini ; mention de la non-indépendance des estimations ; colonnes renommées pooled_rr.'

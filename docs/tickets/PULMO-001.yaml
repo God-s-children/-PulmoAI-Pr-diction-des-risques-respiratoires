@@ -1,0 +1,40 @@
+id: PULMO-001
+titre: Initialisation du dépôt Git et structure du projet
+epic: 1-Init
+contexte: |
+  PulmoAI est une plateforme d'analyse prédictive des risques respiratoires croisant données environnementales et sanitaires. Le projet nécessite un dépôt Git structuré dès le départ pour faciliter le développement, la collaboration et le déploiement. La structure initiale doit suivre les bonnes pratiques Python et R, avec une séparation claire entre code source, données, documentation et configuration.
+objectif: |
+  Créer le dépôt GitHub du projet PulmoAI avec une structure de dossiers cohérente, un fichier README initial et les fichiers de configuration de base pour Python et R.
+taches:
+  - Créer le dépôt GitHub public ou privé selon les préférences de l'utilisateur.
+  - Initialiser la structure de dossiers avec src pour le code source, data pour les données brutes et traitées, docs pour la documentation, tests pour les tests unitaires, notebooks pour les analyses exploratoires, models pour les modèles entraînés, scripts pour les scripts d'orchestration et logs pour les journaux d'exécution.
+  - Rédiger un fichier README.md contenant le nom du projet, une description courte, les objectifs principaux, la liste des technologies utilisées et les prochaines étapes de développement.
+  - Créer un fichier .gitignore adapté aux projets Python et R qui exclut les environnements virtuels, les fichiers de cache, les données sensibles, les modèles volumineux et les journaux temporaires.
+  - Ajouter un fichier LICENSE.md avec la licence MIT ou équivalente selon le choix de l'utilisateur.
+  - Effectuer le commit initial avec un message explicite et pousser sur la branche main du dépôt distant.
+criteres:
+  - Le dépôt GitHub existe et est accessible via une URL valide du type https://github.com/utilisateur/pulmoai.
+  - La structure de dossiers contient au minimum les répertoires src, data, docs, tests, notebooks, models, scripts et logs, tous vides ou avec un fichier .gitkeep pour être versionnés.
+  - Le fichier README.md comporte au moins 30 lignes et décrit le projet PulmoAI, ses objectifs, les technologies envisagées et le contexte scientifique de l'analyse pollution-santé respiratoire.
+  - Le fichier .gitignore contient au moins 20 patterns couvrant les fichiers Python comme __pycache__, *.pyc, venv, .env, les fichiers R comme .Rhistory, .RData, renv/library et les fichiers système comme .DS_Store.
+  - Le fichier LICENSE.md existe et contient le texte d'une licence open source reconnue.
+  - L'historique Git montre au moins un commit initial avec un message descriptif et la branche main est à jour sur le dépôt distant.
+verification:
+  - Cloner le dépôt dans un répertoire temporaire avec git clone et vérifier que toutes les commandes s'exécutent sans erreur.
+  - Lister les dossiers créés avec ls -la et compter qu'il y en a au moins 8 correspondant à la structure attendue.
+  - Ouvrir le fichier README.md et vérifier qu'il contient une description claire du projet PulmoAI en au moins 30 lignes.
+  - Vérifier que le fichier .gitignore contient des patterns pour Python et R en comptant les lignes non vides.
+  - Consulter l'historique Git avec git log et confirmer la présence du commit initial.
+commandes:
+  - git clone <url_depot>
+  - cd pulmoai && ls -la
+  - wc -l README.md
+  - wc -l .gitignore
+  - git log --oneline
+hors_perimetre: |
+  Ce ticket ne couvre pas la configuration des environnements Python et R, ni l'installation des dépendances, ni la mise en place de la CI/CD. Ces éléments seront traités dans les tickets suivants.
+dependances: []
+estimation: S
+priorite: MVP
+jalon: M0
+dod: Le dépôt Git est créé, la structure est en place, le README est rédigé et le commit initial est poussé sur GitHub.

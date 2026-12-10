@@ -1,0 +1,45 @@
+id: PULMO-054
+titre: Carte interactive du risque par département d'Île-de-France
+epic: 15-Front
+contexte: |
+  La carte est la vue la plus parlante pour un public non spécialiste, car elle montre d'un coup d'œil quels départements d'Île-de-France présentent le taux prédit le plus élevé pour la semaine choisie. Une carte choroplèthe colore chaque zone géographique selon une valeur, ici le taux prédit de passages aux urgences pour asthme. Par défaut, chaque département est prédit avec ses propres conditions observées, lues dans la base ; un mode scénario optionnel permet d'appliquer les mêmes valeurs de pollution et de météo à tous les départements pour comparer leur sensibilité. Les prédictions sont obtenues en appelant directement la couche de services du ticket PULMO-078.
+objectif: |
+  Implémenter la page de carte interactive qui calcule les prédictions des huit départements pour la semaine choisie et colore la carte selon le taux prédit, avec infobulles, légende, mode scénario et export en image.
+taches:
+  - Implémenter render_page() dans src/frontend/pages/carte.py avec le titre Carte risque respiratoire Île-de-France.
+  - Ajouter dans la barre latérale le choix de la semaine, limité aux semaines présentes dans la base, et le choix du polluant d'intérêt.
+  - Ajouter une case Mode scénario qui, une fois cochée, affiche les curseurs de PM2.5, NO2, O3, température et humidité, initialisés aux médianes historiques, et applique ces valeurs à tous les départements.
+  - Écrire la fonction predictions_semaine(semaine, overrides) qui appelle src.services.prediction.predict pour les huit départements et met le résultat en cache avec @st.cache_data.
+  - Joindre les prédictions au fichier artifacts/idf_departements.geojson, obtenu depuis IGN ADMIN EXPRESS ou OpenStreetMap.
+  - Construire la carte choroplèthe avec Folium ou Plotly, ses infobulles, sa légende et son bouton d'export PNG.
+  - Écrire les tests dans tests/test_carte_page.py.
+criteres:
+  - Le fichier src/frontend/pages/carte.py définit render_page() qui affiche st.title('Carte risque respiratoire Île-de-France').
+  - La barre latérale propose le choix de la semaine parmi celles de la base, avec par défaut la dernière semaine disponible, et st.sidebar.radio('Polluant focus') avec PM2.5, NO2 et O3.
+  - Sans mode scénario, chaque département est prédit avec ses propres conditions observées ; avec le mode scénario, les valeurs des curseurs sont transmises à predict pour tous les départements, et un bandeau indique clairement que la carte montre un scénario et non les conditions observées.
+  - La fonction predictions_semaine appelle src.services.prediction.predict pour les départements 75, 77, 78, 91, 92, 93, 94 et 95, sans aucun appel HTTP, et ses résultats sont mis en cache avec @st.cache_data.
+  - La carte est créée avec folium.Map centrée sur 48.85 et 2.35 avec un zoom de 9 ou avec plotly.express.choropleth_mapbox, elle s'appuie sur artifacts/idf_departements.geojson, et la palette RdYlGn_r va de 0 jusqu'au 95e percentile des taux.
+  - Chaque département affiche une infobulle qui indique son nom, le taux prédit en taux pour 100 000 passages avec une décimale et l'intervalle de prédiction à 90 % sous la forme borne basse et borne haute.
+  - La légende est intitulée Taux asthme urgences pour 100 000 passages et sa barre de couleur va du vert pour les valeurs faibles au rouge pour les valeurs élevées, et un bouton st.download_button('Télécharger carte PNG') propose le fichier pulmoai_carte_ suivi de la semaine.
+  - Le calcul des 8 prédictions prend moins de 3 secondes au premier affichage, pendant qu'un indicateur st.spinner('Calcul des prédictions...') est affiché, et est instantané ensuite grâce au cache.
+  - Le fichier tests/test_carte_page.py contient au moins 6 tests qui vérifient que render_page() est appelable, que la couche de services est simulée, que la carte est générée, que les infobulles couvrent les 8 départements, que le mode scénario transmet les valeurs et affiche le bandeau, et que l'export PNG fonctionne, avec une couverture d'au moins 70 %.
+verification:
+  - Exécuter pytest sur tests/test_carte_page.py et observer au moins 6 tests réussis.
+  - Vérifier que le fichier artifacts/idf_departements.geojson existe.
+  - Lancer l'application avec streamlit run, ouvrir la page Carte risque, et observer les 8 départements colorés, les infobulles, la légende et le téléchargement du PNG.
+  - Cocher le mode scénario, déplacer un curseur et observer le bandeau et la mise à jour de la carte.
+  - Chronométrer le premier calcul des prédictions et observer qu'il dure moins de 3 secondes.
+commandes:
+  - pytest tests/test_carte_page.py -v
+  - ls artifacts/idf_departements.geojson
+  - python -c "from src.frontend.pages.carte import render_page"
+  - streamlit run src/frontend/app.py
+hors_perimetre: |
+  Ce ticket ne couvre pas la logique de prédiction, qui relève de la couche de services (ticket PULMO-078), ni l'entraînement des modèles. La page se limite à afficher les prédictions.
+dependances: [PULMO-052, PULMO-078]
+estimation: L
+priorite: MVP
+jalon: M6
+dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 10/12/2026 : appels à la couche de services (#78) au lieu de requêtes HTTP vers l''API, pour l''hébergement gratuit ; la carte montre par défaut les conditions observées de chaque département, les curseurs identiques pour tous devenant un mode scénario signalé ; « intervalle de confiance » corrigé en « intervalle de prédiction ».'

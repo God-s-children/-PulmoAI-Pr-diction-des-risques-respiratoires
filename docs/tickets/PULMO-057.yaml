@@ -1,0 +1,41 @@
+id: PULMO-057
+titre: Tests unitaires des scripts d'ingestion avec simulation des interfaces externes
+epic: 16-Tests
+contexte: |
+  Les scripts d'ingestion téléchargent les données de santé, de pollution, de pollen et de météo auprès de services externes qui peuvent être lents, limités en nombre de requêtes ou en panne. Les tests unitaires ne doivent pas dépendre de ces services, car ils doivent être rapides et reproductibles. On remplace donc les appels réseau par des réponses simulées (mocks) et l'on vérifie que les scripts réagissent correctement aux erreurs. Ce ticket complète les fichiers de tests déjà créés par les tickets d'ingestion, avec les mêmes noms, et vérifie le comportement décrit dans ces tickets (pas d'imputation à l'ingestion, quatre tentatives de reprise, humidité calculée à partir du point de rosée).
+objectif: |
+  Compléter les tests unitaires des scripts d'ingestion avec des interfaces simulées, couvrant les cas normaux et les cas d'erreur, avec une couverture d'au moins 85 % du dossier src/ingestion.
+taches:
+  - Compléter tests/test_fetch_oscour.py pour le script src/ingestion/fetch_oscour.py du ticket PULMO-007, avec une réponse JSON de l'interface Odissé simulée.
+  - Compléter tests/test_pollution.py pour src/ingestion/fetch_atmo.py et src/processing/aggregate_pollution.py du ticket PULMO-009, avec une interface de pollution simulée.
+  - Compléter tests/test_meteo.py pour src/ingestion/fetch_era5.py et src/processing/aggregate_meteo.py du ticket PULMO-010, avec le client cdsapi simulé ou des fichiers NetCDF de test.
+  - Compléter tests/test_pollen.py pour le ticket PULMO-077.
+  - Créer les données de test dans tests/fixtures avec des fichiers JSON et NetCDF de petite taille.
+  - Écrire les tests des cas limites que sont l'expiration de délai, la limite de débit, l'erreur serveur et la réponse vide, en simulant time.sleep pour que les attentes de reprise ne ralentissent pas les tests.
+  - Mesurer la couverture de src/ingestion et ajouter les tests manquants pour atteindre le seuil.
+  - Vérifier que ces tests sont exécutés par le travail python-ci du fichier .github/workflows/ci.yml.
+criteres:
+  - Le fichier tests/test_fetch_oscour.py contient au moins 8 tests qui simulent requests.get et vérifient qu'une réponse JSON valide produit un fichier CSV, que les colonnes du CSV sont celles attendues avec des semaines au format AAAA-Www, qu'une erreur 429 déclenche une nouvelle tentative, qu'une erreur 500 répétée conduit à 4 tentatives espacées de 4, 8, 16 et 32 secondes puis à une exception enregistrée dans le journal, qu'une expiration de délai déclenche une nouvelle tentative, qu'une réponse vide produit un avertissement, et que le script est idempotent.
+  - Le fichier tests/test_pollution.py contient au moins 7 tests qui simulent l'interface de pollution et vérifient l'agrégation correcte des jours en semaines, la valeur NaN quand une semaine compte moins de 4 jours (aucune imputation), la présence des polluants PM2.5, NO2 et O3, la gestion d'une erreur de l'interface, le repli sur la moyenne simple quand la pondération échoue, le schéma du CSV et l'idempotence.
+  - Le fichier tests/test_meteo.py contient au moins 7 tests qui simulent cdsapi.Client ou lisent des fichiers NetCDF de test et vérifient l'agrégation correcte des heures en semaines, le calcul de l'humidité relative à partir de t2m et d2m sur des valeurs connues, la pondération par surface qui attribue au moins une maille à Paris, la gestion d'un téléchargement échoué, le schéma du CSV et l'idempotence.
+  - Les simulations utilisent pytest-mock ou unittest.mock avec mocker.patch('requests.get') et mocker.patch('cdsapi.Client'), et les réponses de référence sont stockées en JSON et en NetCDF dans tests/fixtures.
+  - 'Les cas limites sont testés : requests.exceptions.Timeout, erreur HTTP 429 suivie d''une attente avec recul exponentiel, erreur HTTP 500 avec 4 tentatives au total comme défini au ticket PULMO-007, et réponses vides sous forme de liste vide ou d''objet vide qui produisent un avertissement dans le journal sans faire échouer le script.'
+  - La commande pytest avec --cov=src/ingestion --cov-report=term indique une couverture d'au moins 85 % et les branches des nouvelles tentatives et des exceptions sont couvertes.
+  - Le travail python-ci du fichier .github/workflows/ci.yml exécute ces tests en moins de 5 minutes, sans accès réseau aux services réels.
+verification:
+  - Exécuter pytest sur les fichiers de tests avec la couverture de src/ingestion et observer que le total atteint au moins 85 %.
+  - Lister les fichiers JSON et NetCDF de tests/fixtures et observer qu'ils existent.
+  - Couper le réseau de l'ordinateur et relancer les tests pour observer qu'ils réussissent quand même, ce qui prouve que les appels sont simulés.
+  - Consulter la dernière exécution de l'intégration continue et observer que la durée de ces tests est inférieure à 5 minutes.
+commandes:
+  - pytest tests/test_fetch_oscour.py tests/test_pollution.py tests/test_meteo.py tests/test_pollen.py -v --cov=src/ingestion --cov-report=term
+  - ls tests/fixtures/*.json tests/fixtures/*.nc
+hors_perimetre: |
+  Ce ticket ne modifie pas les scripts d'ingestion eux-mêmes et ne teste pas les services réels. Les tests des scripts de traitement sont couverts par le ticket PULMO-058.
+dependances: [PULMO-007, PULMO-009, PULMO-010, PULMO-077]
+estimation: M
+priorite: MVP
+jalon: M7a
+dod: Les tests sont livrés, ils passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 10/12/2026 : alignement sur les tickets d''ingestion — mêmes noms de fichiers de tests (test_pollution.py, test_meteo.py au lieu de nouveaux fichiers), 4 tentatives au lieu de 3, pas d''imputation par la médiane (NaN conservés), humidité calculée depuis le point de rosée et plus de variable de pression ; ajout du pollen (#77).'
