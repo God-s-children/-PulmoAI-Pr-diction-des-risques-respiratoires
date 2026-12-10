@@ -125,6 +125,16 @@ pytest tests/test_config.py -v --cov=src/config
 
 Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans les variables d'environnement, `~/.cdsapirc` ou les secrets Streamlit.
 
+## Téléchargement des données
+
+Chaque source a son script dans `src/ingestion/`. Les paramètres (départements, période, adresses) sont lus dans `config/config.yaml`, et chaque script écrit un journal au format JSON Lines dans `logs/`.
+
+| Source | Commande | Sortie |
+|---|---|---|
+| Odissé, taux de passages aux urgences pour asthme, « Tous âges » | `python src/ingestion/fetch_oscour.py --config config/config.yaml` | `data/raw/oscour/oscour_brut.csv` |
+
+Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
+
 ## Prochaines étapes
 
 **Développement du MVP** (jalons M0 à M7c) : 1000 heures, soit **50 semaines à 20 h par semaine**, ou **65 semaines avec 30 % de marge** (environ 15 mois à temps partiel).
