@@ -19,9 +19,9 @@ def test_modules_principaux_importables(module):
 
 def test_requirements_epingles():
     lignes = [
-        l.strip()
-        for l in (RACINE / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        if l.strip() and not l.startswith("#")
+        ligne.strip()
+        for ligne in (RACINE / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if ligne.strip() and not ligne.startswith("#")
     ]
     assert len(lignes) >= 10
     for ligne in lignes:
