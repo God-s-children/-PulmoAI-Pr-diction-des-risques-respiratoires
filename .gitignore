@@ -53,6 +53,7 @@ data/*
 data/api_tests/*
 !data/api_tests/oscour_sample.json
 !data/api_tests/cams_structure.json
+!data/api_tests/pollen_structure.json
 *.nc
 *.grib
 
