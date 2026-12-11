@@ -141,6 +141,7 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 | Calendrier scolaire officiel (ministère de l'Éducation nationale), vacances de la zone C par semaine | `python src/ingestion/fetch_vacances.py --config config/config.yaml` | `data/clean/vacances_semaine.csv` |
 | Jours fériés nationaux (package `holidays`, sans téléchargement) et variable hebdomadaire | `python src/ingestion/generate_feries.py --config config/config.yaml` | `data/raw/jours_feries.csv`, `data/clean/feries_semaine.csv` |
 | Population des départements au 1er janvier (INSEE, API Melodi, estimations de population), répliquée par semaine | `python src/ingestion/fetch_population.py --config config/config.yaml` | `data/raw/population_dept_annee.csv`, `data/clean/population_semaine.csv` |
+| Indicateur de la période Covid (années ISO 2020 et 2021), sans téléchargement | `python src/processing/create_covid_indicator.py --config config/config.yaml` | `data/clean/covid_semaine.csv` |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
 
