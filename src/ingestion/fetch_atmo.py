@@ -23,8 +23,6 @@ personnel (voir le README). Usage : python src/ingestion/fetch_atmo.py --config 
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import re
 import shutil
 import sys
@@ -46,6 +44,20 @@ if str(RACINE) not in sys.path:  # exécution directe : python src/ingestion/fet
     sys.path.insert(0, str(RACINE))
 
 from src.config.load_config import ConfigError, load_config
+from src.ingestion.copernicus import (  # noqa: F401 (réexportés pour compatibilité)
+    CONTOURS_RELATIFS,
+    DELAIS_REPRISE,
+    URL_CONTOURS,
+    ErreurCopernicus,
+    RequeteTropGrande,
+    assurer_contours,
+    decouper,
+    ecrire,
+    nom_morceau,
+    taille,
+    telecharger,
+    telecharger_decoupe,
+)
 from src.utils.journal import Journal
 
 JEU_REANALYSE = "cams-europe-air-quality-reanalyses"
@@ -53,24 +65,13 @@ JEU_ANALYSE = "cams-europe-air-quality-forecasts"
 VARIABLES = {"particulate_matter_2.5um": "pm25", "nitrogen_dioxide": "no2", "ozone": "o3"}
 ZONE_IDF = [49.3, 1.4, 48.1, 3.6]  # nord, ouest, sud, est
 HEURES_MIN = 18  # moyenne journalière calculée si au moins 18 heures sur 24
-DELAIS_REPRISE = (4, 8, 16, 32)
-URL_CONTOURS = (
-    "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/latest/geojson/"
-    "departements-1000m.geojson"
-)
 COLONNES = ["date", "polluant", "lat", "lon", "valeur", "source"]
 DOSSIER_CACHE = Path("pollution") / "cams"
 SORTIE_RELATIVE = Path("pollution") / "cams_idf_journalier.csv"
-CONTOURS_RELATIFS = Path("geo") / "departements-1000m.geojson"
 JOURNAL_NOM = "fetch_atmo.log"
 
 
-class ErreurCams(Exception):
-    """Échec définitif d'une requête ou fichier CAMS inexploitable."""
-
-
-class RequeteTropGrande(ErreurCams):
-    """L'ADS refuse la requête car elle dépasse sa limite de coût : il faut la découper."""
+ErreurCams = ErreurCopernicus  # nom historique conservé pour les autres modules
 
 
 @dataclass(frozen=True)
@@ -144,143 +145,6 @@ def requetes(periode: Periode, analyse: bool) -> list[tuple[str, str, dict]]:
         for source in ("validated_reanalysis", "interim_reanalysis")
     ]
     return [*reanalyses, requete_analyse]
-
-
-def est_trop_grande(exc: Exception) -> bool:
-    """Refus « cost limits exceeded » (403) : la requête doit être découpée."""
-    return "cost limits" in str(exc) or "too large" in str(exc)
-
-
-def est_refus_definitif(exc: Exception) -> bool:
-    """Requête invalide (400) ou produit indisponible : inutile de réessayer."""
-    reponse = getattr(exc, "response", None)
-    statut = getattr(reponse, "status_code", None)
-    return statut in (400, 404) or "valid combination" in str(exc)
-
-
-def telecharger(
-    client: Any,
-    jeu: str,
-    requete: dict,
-    cible: Path,
-    journal: Journal,
-    attendre: Callable[[float], None] = time.sleep,
-) -> None:
-    """client.retrieve avec reprises après 4, 8, 16 et 32 s, sauf refus définitif."""
-    for tentative in range(len(DELAIS_REPRISE) + 1):
-        if tentative:
-            journal(
-                "WARNING",
-                "nouvelle tentative après attente",
-                tentative=tentative,
-                attente_secondes=DELAIS_REPRISE[tentative - 1],
-            )
-            attendre(DELAIS_REPRISE[tentative - 1])
-        try:
-            client.retrieve(jeu, requete, str(cible))
-            return
-        except Exception as exc:
-            if est_trop_grande(exc):
-                raise RequeteTropGrande(str(exc)[:300]) from exc
-            if est_refus_definitif(exc):
-                raise ErreurCams(f"requête refusée par l'ADS : {str(exc)[:300]}") from exc
-            journal(
-                "WARNING", "échec de la requête CAMS", tentative=tentative, erreur=str(exc)[:300]
-            )
-    raise ErreurCams(f"échec après {len(DELAIS_REPRISE)} reprises")
-
-
-def decouper(requete: dict) -> list[dict]:
-    """Coupe une requête en deux : par polluant d'abord, puis par moitié de période."""
-    if len(requete["variable"]) > 1:
-        return [{**requete, "variable": [v]} for v in requete["variable"]]
-    if len(requete.get("month", [])) > 1:
-        mois = requete["month"]
-        moitie = len(mois) // 2
-        return [{**requete, "month": mois[:moitie]}, {**requete, "month": mois[moitie:]}]
-    if "date" in requete:
-        debut, fin = (date.fromisoformat(d) for d in requete["date"][0].split("/"))
-        if fin > debut:
-            milieu = debut + timedelta(days=(fin - debut).days // 2)
-            return [
-                {**requete, "date": [f"{debut}/{milieu}"]},
-                {**requete, "date": [f"{milieu + timedelta(days=1)}/{fin}"]},
-            ]
-    return []
-
-
-def taille(requete: dict) -> tuple[int, int]:
-    """Taille d'une requête : (nombre de polluants, nombre de mois ou de jours)."""
-    if "month" in requete:
-        return len(requete["variable"]), len(requete["month"])
-    debut, fin = (date.fromisoformat(d) for d in requete["date"][0].split("/"))
-    return len(requete["variable"]), (fin - debut).days + 1
-
-
-def nom_morceau(jeu: str, requete: dict) -> str:
-    """Nom de fichier stable d'un morceau, pour le reprendre après une interruption."""
-    texte = json.dumps({"jeu": jeu, **requete}, sort_keys=True)
-    return hashlib.sha256(texte.encode("utf-8")).hexdigest()[:20] + ".zip"
-
-
-def telecharger_decoupe(
-    client: Any,
-    jeu: str,
-    requete: dict,
-    dossier: Path,
-    journal: Journal,
-    attendre: Callable[[float], None],
-    refusees: set[tuple[str, tuple[int, int]]] | None = None,
-) -> list[Path]:
-    """Télécharge la requête, découpée tant que l'ADS la juge trop grande.
-
-    Chaque morceau reçu est conservé dans `dossier` sous un nom stable : une nouvelle
-    exécution le réutilise sans le redemander. `refusees` retient les tailles déjà
-    refusées pour découper directement les requêtes suivantes de même taille.
-    """
-    refusees = set() if refusees is None else refusees
-    dossier.mkdir(parents=True, exist_ok=True)
-    a_faire, fichiers = [requete], []
-    while a_faire:
-        morceau = a_faire.pop(0)
-        cible = dossier / nom_morceau(jeu, morceau)
-        if cible.is_file():
-            fichiers.append(cible)
-            continue
-        n_var, n_temps = taille(morceau)
-        trop_grand = any(j == jeu and n_var >= v and n_temps >= t for j, (v, t) in refusees)
-        if not trop_grand:
-            partiel = cible.with_suffix(".part")
-            try:
-                telecharger(client, jeu, morceau, partiel, journal, attendre)
-            except RequeteTropGrande:
-                refusees.add((jeu, (n_var, n_temps)))
-                trop_grand = True
-            else:
-                partiel.replace(cible)
-                journal(
-                    "INFO",
-                    "morceau reçu",
-                    variables=morceau["variable"],
-                    mois=morceau.get("month"),
-                    dates=morceau.get("date"),
-                    octets=cible.stat().st_size,
-                )
-                fichiers.append(cible)
-                continue
-        parts = decouper(morceau)
-        if not parts:
-            raise RequeteTropGrande("requête indivisible refusée pour sa taille")
-        journal(
-            "INFO",
-            "requête trop grande pour l'ADS : découpage",
-            variables=morceau["variable"],
-            mois=morceau.get("month"),
-            dates=morceau.get("date"),
-            morceaux=len(parts),
-        )
-        a_faire = parts + a_faire
-    return fichiers
 
 
 def polluant_de(nom: str) -> str | None:
@@ -413,27 +277,6 @@ def obtenir_periode(
 def en_csv(tableau: pd.DataFrame) -> bytes:
     trie = tableau.sort_values(["polluant", "date", "lat", "lon"])[COLONNES]
     return trie.to_csv(index=False, lineterminator="\n", float_format="%.4f").encode("utf-8")
-
-
-def ecrire(chemin: Path, contenu: bytes) -> None:
-    chemin.parent.mkdir(parents=True, exist_ok=True)
-    temporaire = chemin.with_suffix(chemin.suffix + ".tmp")
-    temporaire.write_bytes(contenu)
-    temporaire.replace(chemin)
-
-
-def assurer_contours(chemin: Path, journal: Journal, session: Any = requests) -> None:
-    if chemin.is_file():
-        return
-    reponse = session.get(URL_CONTOURS, timeout=120)
-    reponse.raise_for_status()
-    ecrire(chemin, reponse.content)
-    journal(
-        "INFO",
-        "contours des départements téléchargés",
-        url=URL_CONTOURS,
-        octets=len(reponse.content),
-    )
 
 
 def creer_client() -> Any:

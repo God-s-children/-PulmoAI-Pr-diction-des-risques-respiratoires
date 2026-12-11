@@ -135,10 +135,12 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 | Nettoyage des taux Odissé et rapport de qualité | `python src/processing/clean_oscour.py --config config/config.yaml` | `data/clean/oscour_clean.csv`, [`docs/rapports/qualite_oscour.md`](docs/rapports/qualite_oscour.md) |
 | CAMS, concentrations journalières de PM2.5, NO2 et O3 par maille (compte requis, voir plus bas) | `python src/ingestion/fetch_atmo.py --config config/config.yaml` | `data/raw/pollution/cams_idf_journalier.csv` |
 | Agrégation de la pollution par département et semaine ISO | `python src/processing/aggregate_pollution.py --config config/config.yaml` | `data/clean/pollution_semaine.csv` |
+| ERA5, température et point de rosée horaires à 2 m, par séries temporelles point par point (même compte ECMWF, licences ERA5 à accepter) | `python src/ingestion/fetch_era5.py --config config/config.yaml` | `data/raw/era5/t2m_<année>.nc`, `d2m_<année>.nc` |
+| Humidité relative (Magnus) et agrégation météo par département et semaine ISO | `python src/processing/aggregate_meteo.py --config config/config.yaml` | `data/clean/meteo_semaine.csv` |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
 
-### Accès aux données CAMS (pollution, pollen)
+### Accès aux données Copernicus : CAMS (pollution, pollen) et ERA5 (météo)
 
 Les concentrations de PM2.5, NO2 et O3 viennent de CAMS (Copernicus), gratuit mais avec un compte. Choix et limites : [docs/decisions/source_pollution.md](docs/decisions/source_pollution.md).
 
@@ -152,6 +154,8 @@ key: <votre clé>
 ```
 
 Ce fichier contient un secret : il reste hors du dépôt et ne doit jamais être copié dans le projet.
+
+Pour ERA5 (météo), la même clé sert sur le Climate Data Store : acceptez la licence en bas des pages https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-timeseries?tab=download (mode par défaut, environ 35 minutes pour 4 ans) et https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=download (mode `--mode grille`, une requête par année, file d'attente qui a dépassé 5 heures par année le 11/12/2026). `fetch_era5.py` lit la clé dans `.cdsapirc` (ou dans la variable d'environnement `CDSAPI_KEY`) et prend l'adresse du CDS dans `config/config.yaml`.
 
 ## Prochaines étapes
 
