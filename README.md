@@ -145,6 +145,7 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 | CAMS, concentrations journalières de pollen de 6 espèces par maille (prévisions à J0, archive glissante de 3 ans, même compte que la pollution) | `python src/ingestion/fetch_pollen.py --config config/config.yaml` | `data/raw/pollen/cams_idf_journalier.csv` |
 | Agrégation du pollen par département et semaine ISO, part manquante et usage dans les modèles | `python src/processing/aggregate_pollen.py --config config/config.yaml` | `data/clean/pollen_semaine.csv` |
 | Fusion des 9 tables par département et semaine (jointure à gauche depuis `oscour_clean`, noms de colonnes canoniques, sans imputation) et rapport de couverture | `python src/processing/merge_data.py --config config/config.yaml` | `data/merged/data_merged.csv`, `logs/merge_report.log` |
+| Variables dérivées : retards de 0 à 4 semaines par département, retards autorégressifs du taux d'asthme, variables cycliques et moyennes mobiles arrière ([description des colonnes](docs/features.md)) | `python src/processing/feature_engineering.py --config config/config.yaml` | `data/features/features.csv` |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
 
