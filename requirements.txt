@@ -9,6 +9,7 @@ coverage==7.18.0
 cycler==0.12.1
 ecmwf-datastores-client==0.6.0
 fonttools==4.69.1
+holidays==0.110
 idna==3.21
 iniconfig==2.3.1
 kiwisolver==1.5.1
