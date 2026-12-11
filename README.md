@@ -139,6 +139,7 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 | Humidité relative (Magnus) et agrégation météo par département et semaine ISO | `python src/processing/aggregate_meteo.py --config config/config.yaml` | `data/clean/meteo_semaine.csv` |
 | Réseau Sentinelles, incidence hebdomadaire des infections respiratoires aiguës (Île-de-France, répliquée sur les 8 départements) | `python src/ingestion/fetch_sentinelles.py --config config/config.yaml` | `data/clean/sentinelles_semaine.csv` |
 | Calendrier scolaire officiel (ministère de l'Éducation nationale), vacances de la zone C par semaine | `python src/ingestion/fetch_vacances.py --config config/config.yaml` | `data/clean/vacances_semaine.csv` |
+| Jours fériés nationaux (package `holidays`, sans téléchargement) et variable hebdomadaire | `python src/ingestion/generate_feries.py --config config/config.yaml` | `data/raw/jours_feries.csv`, `data/clean/feries_semaine.csv` |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
 
