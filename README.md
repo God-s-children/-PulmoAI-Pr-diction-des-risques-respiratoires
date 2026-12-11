@@ -133,8 +133,25 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 |---|---|---|
 | Odissé, taux de passages aux urgences pour asthme, « Tous âges » | `python src/ingestion/fetch_oscour.py --config config/config.yaml` | `data/raw/oscour/oscour_brut.csv` |
 | Nettoyage des taux Odissé et rapport de qualité | `python src/processing/clean_oscour.py --config config/config.yaml` | `data/clean/oscour_clean.csv`, [`docs/rapports/qualite_oscour.md`](docs/rapports/qualite_oscour.md) |
+| CAMS, concentrations journalières de PM2.5, NO2 et O3 par maille (compte requis, voir plus bas) | `python src/ingestion/fetch_atmo.py --config config/config.yaml` | `data/raw/pollution/cams_idf_journalier.csv` |
+| Agrégation de la pollution par département et semaine ISO | `python src/processing/aggregate_pollution.py --config config/config.yaml` | `data/clean/pollution_semaine.csv` |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
+
+### Accès aux données CAMS (pollution, pollen)
+
+Les concentrations de PM2.5, NO2 et O3 viennent de CAMS (Copernicus), gratuit mais avec un compte. Choix et limites : [docs/decisions/source_pollution.md](docs/decisions/source_pollution.md).
+
+1. Créer un compte ECMWF depuis https://ads.atmosphere.copernicus.eu (bouton de connexion).
+2. Sur la page de chacun des jeux `CAMS European air quality reanalyses` et `CAMS European air quality forecasts`, onglet de téléchargement, accepter la licence en bas de page.
+3. Copier la clé d'API affichée sur la page de profil, puis créer le fichier `.cdsapirc` dans le dossier personnel (`C:\Users\<nom>\.cdsapirc` sous Windows, `~/.cdsapirc` sous Linux) avec ces deux lignes :
+
+```text
+url: https://ads.atmosphere.copernicus.eu/api
+key: <votre clé>
+```
+
+Ce fichier contient un secret : il reste hors du dépôt et ne doit jamais être copié dans le projet.
 
 ## Prochaines étapes
 
