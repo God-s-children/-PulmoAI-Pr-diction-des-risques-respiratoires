@@ -147,6 +147,7 @@ Chaque source a son script dans `src/ingestion/`. Les paramètres (départements
 | Fusion des 9 tables par département et semaine (jointure à gauche depuis `oscour_clean`, noms de colonnes canoniques, sans imputation) et rapport de couverture | `python src/processing/merge_data.py --config config/config.yaml` | `data/merged/data_merged.csv`, `logs/merge_report.log` |
 | Variables dérivées : retards de 0 à 4 semaines par département, retards autorégressifs du taux d'asthme, variables cycliques et moyennes mobiles arrière ([description des colonnes](docs/features.md)) | `python src/processing/feature_engineering.py --config config/config.yaml` | `data/features/features.csv` |
 | Création de la base DuckDB vide : 8 tables, clés et contraintes ([schéma](docs/schema_bdd.md)) | `python src/db/create_schema.py --config config/config.yaml` (ou `duckdb data/pulmoai.duckdb < src/db/schema.sql`) | `data/pulmoai.duckdb` |
+| Import des 7 tables nettoyées et de `features` dans DuckDB, avec contrôle du nombre de lignes (base reconstruite entièrement à chaque import) | `python src/db/import_data.py --config config/config.yaml` | `data/pulmoai.duckdb`, `logs/import_data.log` |
 
 Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
 

@@ -3,7 +3,7 @@
 - **Ticket** : PULMO-018 (#18)
 - **Script** : [`src/db/schema.sql`](../src/db/schema.sql), rejouable (`IF NOT EXISTS`, aucune donnée effacée)
 - **Fichier de base** : `data/pulmoai.duckdb` (`chemins.database` dans `config/config.yaml`), hors du dépôt
-- **Chargement des données** : PULMO-019 (ce ticket ne crée que la structure vide)
+- **Chargement des données** : `python src/db/import_data.py --config config/config.yaml` (PULMO-019), qui reconstruit la base entière dans un fichier temporaire puis remplace l'ancienne, ce qui contourne la limite de DuckDB sur les clés étrangères décrite plus bas
 
 ## Création
 
