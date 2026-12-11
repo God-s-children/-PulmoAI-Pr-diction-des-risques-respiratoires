@@ -25,7 +25,7 @@ def ecrire(tmp_path: Path, contenu: dict) -> Path:
 def test_configuration_valide():
     config = load_config()
     assert config["departements"] == ["75", "77", "78", "91", "92", "93", "94", "95"]
-    assert config["periode"]["debut"] == "2020-W01"
+    assert config["periode"]["debut"] == "2021-W01"
     assert len(config["apis"]) == 6
     assert config["dlnm"]["lags_max"] == 4
     assert config["dlnm"]["argvar_fun"] == "ns" and config["dlnm"]["argvar_df"] == 3

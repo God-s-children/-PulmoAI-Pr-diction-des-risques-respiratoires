@@ -13,10 +13,10 @@ projet:
 # (type VARCHAR(2) dans la base DuckDB).
 departements: ["75", "77", "78", "91", "92", "93", "94", "95"]
 
-# Période d'étude en semaines ISO (format AAAA-Www).
+# Période d'étude en semaines ISO (format AAAA-Www) ; Odissé publie depuis 2021-W01 (PULMO-006).
 # fin = dernière semaine publiée ; à avancer à chaque mise à jour des données.
 periode:
-  debut: 2020-W01
+  debut: 2021-W01
   fin: 2026-W49
 
 # Adresses des interfaces de programmation (sans clé d'accès).
@@ -32,11 +32,13 @@ apis:
 chemins:
   data_raw: data/raw
   data_interim: data/interim
+  data_clean: data/clean
   data_processed: data/processed
   database: data/pulmoai.duckdb
   models: models
   logs: logs
   figures: docs/figures
+  rapports: docs/rapports
 
 # Modèle à retards distribués non linéaires (tickets PULMO-026 à PULMO-028).
 dlnm:

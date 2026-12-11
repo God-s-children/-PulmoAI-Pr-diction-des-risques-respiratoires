@@ -125,6 +125,34 @@ pytest tests/test_config.py -v --cov=src/config
 
 Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans les variables d'environnement, `~/.cdsapirc` ou les secrets Streamlit.
 
+## Téléchargement des données
+
+Chaque source a son script dans `src/ingestion/`. Les paramètres (départements, période, adresses) sont lus dans `config/config.yaml`, et chaque script écrit un journal au format JSON Lines dans `logs/`.
+
+| Source | Commande | Sortie |
+|---|---|---|
+| Odissé, taux de passages aux urgences pour asthme, « Tous âges » | `python src/ingestion/fetch_oscour.py --config config/config.yaml` | `data/raw/oscour/oscour_brut.csv` |
+| Nettoyage des taux Odissé et rapport de qualité | `python src/processing/clean_oscour.py --config config/config.yaml` | `data/clean/oscour_clean.csv`, [`docs/rapports/qualite_oscour.md`](docs/rapports/qualite_oscour.md) |
+| CAMS, concentrations journalières de PM2.5, NO2 et O3 par maille (compte requis, voir plus bas) | `python src/ingestion/fetch_atmo.py --config config/config.yaml` | `data/raw/pollution/cams_idf_journalier.csv` |
+| Agrégation de la pollution par département et semaine ISO | `python src/processing/aggregate_pollution.py --config config/config.yaml` | `data/clean/pollution_semaine.csv` |
+
+Les scripts reprennent automatiquement après une erreur réseau, une erreur 429 ou 5xx (attentes de 4, 8, 16 puis 32 secondes) et sont idempotents : relancés sur les mêmes données sources, ils produisent un fichier identique octet pour octet. Une révision des données par la source est signalée dans le journal. Les fichiers de `data/` ne sont pas versionnés.
+
+### Accès aux données CAMS (pollution, pollen)
+
+Les concentrations de PM2.5, NO2 et O3 viennent de CAMS (Copernicus), gratuit mais avec un compte. Choix et limites : [docs/decisions/source_pollution.md](docs/decisions/source_pollution.md).
+
+1. Créer un compte ECMWF depuis https://ads.atmosphere.copernicus.eu (bouton de connexion).
+2. Sur la page de chacun des jeux `CAMS European air quality reanalyses` et `CAMS European air quality forecasts`, onglet de téléchargement, accepter la licence en bas de page.
+3. Copier la clé d'API affichée sur la page de profil, puis créer le fichier `.cdsapirc` dans le dossier personnel (`C:\Users\<nom>\.cdsapirc` sous Windows, `~/.cdsapirc` sous Linux) avec ces deux lignes :
+
+```text
+url: https://ads.atmosphere.copernicus.eu/api
+key: <votre clé>
+```
+
+Ce fichier contient un secret : il reste hors du dépôt et ne doit jamais être copié dans le projet.
+
 ## Prochaines étapes
 
 **Développement du MVP** (jalons M0 à M7c) : 1000 heures, soit **50 semaines à 20 h par semaine**, ou **65 semaines avec 30 % de marge** (environ 15 mois à temps partiel).
@@ -147,7 +175,7 @@ Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans l
 ## MVP
 
 **Région pilote :** Île-de-France (8 départements : 75, 77, 78, 91, 92, 93, 94, 95)
-**Période :** semaines ISO 2020-W01 à la dernière semaine publiée de 2026 (au plus 366 semaines)
+**Période :** semaines ISO 2021-W01 (début de la série Odissé) à la dernière semaine publiée de 2026, soit 309 semaines au 10/12/2026
 **Maille :** département × semaine ISO (lundi au dimanche, format AAAA-Www)
 
 **Granularité des données sanitaires :** les passages aux urgences pour asthme (OSCOUR) sont publiés en open data par Odissé uniquement en **taux hebdomadaires pour 100 000 passages**. Les données quotidiennes et les effectifs existent dans SurSaUD® mais ne sont accessibles que par convention avec Santé publique France (tickets PULMO-074 et PULMO-075, après le MVP).
@@ -189,7 +217,7 @@ Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans l
 
 ### Modèles statistiques (R)
 - **DLNM** (package `dlnm`), un modèle par département et par polluant, soit 24 modèles :
-  - modèle gaussien sur log(taux + 1), les données ouvertes étant des taux et non des effectifs
+  - modèle gaussien sur log(taux + 1), les données ouvertes étant des taux pour 100 000 passages et non des effectifs (décision et analyse préliminaire : [docs/decisions/oscour_taux_vs_effectifs.md](docs/decisions/oscour_taux_vs_effectifs.md))
   - cross-basis par défaut : spline naturelle à 3 degrés de liberté pour l'exposition, polynôme de degré 2 pour le retard, retards de 0 à 4 semaines, choix final par AIC
   - contrôle : cross-basis de température, humidité, spline du temps (3 degrés de liberté par an par défaut), infections respiratoires, pollen, vacances, jours fériés
   - multiplicateurs pour 10 µg/m³ issus de modèles à exposition linéaire, méta-analyse REML avec correction de Knapp et Hartung, méta-analyse multivariée des courbes
@@ -202,7 +230,7 @@ Les clés d'accès aux API ne vont jamais dans ce fichier : elles restent dans l
 - **SHAP** (TreeExplainer) : explicabilité locale et globale, qui décrit le modèle et non un effet causal
 
 ### Validation
-- **Temporelle :** entraînement 2020 à 2024, test 2025 à 2026 (environ 71 % et 29 %), validation croisée sur les semaines
+- **Temporelle :** entraînement 2021 à 2024, test 2025 à 2026 (environ 67 % et 33 %), validation croisée sur les semaines
 - **Spatiale :** exclusion d'un département à la fois, sur la période de test
 - **Hétérogénéité :** comparaison des résultats SHAP et DLNM entre départements
 

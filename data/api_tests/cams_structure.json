@@ -1,0 +1,312 @@
+{
+  "contours": {
+    "url": "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/latest/geojson/departements-1000m.geojson",
+    "octets": 337867,
+    "proprietes": [
+      "code",
+      "nom",
+      "region"
+    ],
+    "departements_idf_presents": [
+      "75",
+      "77",
+      "78",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95"
+    ]
+  },
+  "reanalyse_zone": {
+    "jeu": "cams-europe-air-quality-reanalyses",
+    "requete": {
+      "variable": [
+        "nitrogen_dioxide"
+      ],
+      "model": [
+        "ensemble"
+      ],
+      "level": [
+        "0"
+      ],
+      "type": [
+        "validated_reanalysis"
+      ],
+      "year": [
+        "2024"
+      ],
+      "month": [
+        "01"
+      ],
+      "area": [
+        49.3,
+        1.4,
+        48.1,
+        3.6
+      ]
+    },
+    "ok": true,
+    "duree_secondes": 80.3,
+    "description": {
+      "archive_octets": 858597,
+      "fichiers": [
+        {
+          "fichier": "cams.eaq.vra.ENSa.no2.l0.2024-01.area-subset.49.3.3.6.48.1.1.4.nc",
+          "octets": 858234,
+          "dimensions": {
+            "time": 744,
+            "lat": 12,
+            "lon": 22
+          },
+          "coordonnees": {
+            "time": {
+              "taille": 744,
+              "type": "datetime64[ns]",
+              "premiere": "2024-01-01T00:00:00.000000000",
+              "derniere": "2024-01-31T23:00:00.000000000"
+            },
+            "lon": {
+              "taille": 22,
+              "type": "float64",
+              "premiere": "1.4500000000000028",
+              "derniere": "3.5500000000000007"
+            },
+            "lat": {
+              "taille": 12,
+              "type": "float64",
+              "premiere": "48.150000000000006",
+              "derniere": "49.25"
+            }
+          },
+          "variables": {
+            "no2": {
+              "dimensions": [
+                "time",
+                "lat",
+                "lon"
+              ],
+              "forme": [
+                744,
+                12,
+                22
+              ],
+              "unites": "µg/m3",
+              "nom_long": "mass concentration of nitrogen dioxide",
+              "min": 0.465087890625,
+              "max": 92.21874237060547
+            }
+          },
+          "attributs": {
+            "Conventions": "CF-1.7",
+            "Title": "CAMS European air quality validated reanalysis",
+            "Provider": "COPERNICUS European air quality service",
+            "Production": "COPERNICUS Atmosphere Monitoring Service"
+          }
+        }
+      ]
+    }
+  },
+  "analyse_recente": {
+    "jeu": "cams-europe-air-quality-forecasts",
+    "requete": {
+      "variable": [
+        "nitrogen_dioxide"
+      ],
+      "model": [
+        "ensemble"
+      ],
+      "level": [
+        "0"
+      ],
+      "type": [
+        "analysis"
+      ],
+      "leadtime_hour": [
+        "0"
+      ],
+      "time": [
+        "00:00",
+        "01:00",
+        "02:00",
+        "03:00",
+        "04:00",
+        "05:00",
+        "06:00",
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00",
+        "22:00",
+        "23:00"
+      ],
+      "date": [
+        "2026-12-07/2026-12-08"
+      ],
+      "data_format": "netcdf_zip",
+      "area": [
+        49.3,
+        1.4,
+        48.1,
+        3.6
+      ]
+    },
+    "ok": true,
+    "duree_secondes": 36.7,
+    "description": {
+      "archive_octets": 52896,
+      "fichiers": [
+        {
+          "fichier": "ENS_ANALYSIS.nc",
+          "octets": 52768,
+          "dimensions": {
+            "time": 48,
+            "nv": 2,
+            "level": 1,
+            "latitude": 12,
+            "longitude": 22
+          },
+          "coordonnees": {
+            "longitude": {
+              "taille": 22,
+              "type": "float32",
+              "premiere": "1.45",
+              "derniere": "3.55"
+            },
+            "latitude": {
+              "taille": 12,
+              "type": "float32",
+              "premiere": "49.25",
+              "derniere": "48.15"
+            },
+            "level": {
+              "taille": 1,
+              "type": "float32",
+              "premiere": "0.0",
+              "derniere": "0.0"
+            },
+            "time": {
+              "taille": 48,
+              "type": "float32",
+              "premiere": "0.0",
+              "derniere": "47.0"
+            }
+          },
+          "variables": {
+            "time_bounds": {
+              "dimensions": [
+                "time",
+                "nv"
+              ],
+              "forme": [
+                48,
+                2
+              ],
+              "unites": null,
+              "nom_long": null,
+              "min": -1.0,
+              "max": 47.0
+            },
+            "no2_conc": {
+              "dimensions": [
+                "time",
+                "level",
+                "latitude",
+                "longitude"
+              ],
+              "forme": [
+                48,
+                1,
+                12,
+                22
+              ],
+              "unites": "µg/m3",
+              "nom_long": null,
+              "min": 3.4746649265289307,
+              "max": 52.02824783325195
+            }
+          },
+          "attributs": {
+            "title": "NO2 Air Pollutant ANALYSIS at the Surface",
+            "institution": "Data produced by Meteo France",
+            "source": "Data from ENSEMBLE model",
+            "history": "Model ENSEMBLE ANALYSIS",
+            "ANALYSIS": "Europe, 20261207-20261208+[0H_23H]",
+            "summary": "ENSEMBLE model hourly ANALYSIS of NO2 concentration at the Surface from 20261207-20261208+[0H_23H] on Europe",
+            "project": "CAMS (https://atmosphere.copernicus.eu)"
+          }
+        }
+      ]
+    }
+  },
+  "analyse_2021": {
+    "jeu": "cams-europe-air-quality-forecasts",
+    "requete": {
+      "variable": [
+        "nitrogen_dioxide"
+      ],
+      "model": [
+        "ensemble"
+      ],
+      "level": [
+        "0"
+      ],
+      "type": [
+        "analysis"
+      ],
+      "leadtime_hour": [
+        "0"
+      ],
+      "time": [
+        "00:00",
+        "01:00",
+        "02:00",
+        "03:00",
+        "04:00",
+        "05:00",
+        "06:00",
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00",
+        "22:00",
+        "23:00"
+      ],
+      "date": [
+        "2021-01-04/2021-01-05"
+      ],
+      "data_format": "netcdf_zip",
+      "area": [
+        49.3,
+        1.4,
+        48.1,
+        3.6
+      ]
+    },
+    "ok": false,
+    "erreur": "400 Client Error: Bad Request for url: https://ads.atmosphere.copernicus.eu/api/retrieve/v1/processes/cams-europe-air-quality-forecasts/execution\ninvalid request\nRequest has not produced a valid combination of values, please check your selection.\n{'area': [49.3, 1.4, 48.1, 3.6], 'data_format': 'netcdf_zip', 'date': ['2021-01-04/2021-01-05'], 'leadtime_hour': ['0'], 'level': ['0'], 'model': ['ensemble'], 'time': ['00:00', '01:00', '02:00', '03:00', '04:00', '05:00', '06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'], 'type': ['analysis'], 'variable': ['nitrogen_dioxide']}",
+    "trace": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\KOURO\\Desktop\\PulmoAI\\venv\\Lib\\site-packages\\ecmwf\\datastores\\processing.py\", line 755, in submit\n    return self.get_process(collection_id).submit(request)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\KOURO\\Desktop\\PulmoAI\\venv\\Lib\\site-packages\\ecmwf\\datastores\\processing.py\", line 317, in submit\n    job = Job.from_request(\n          ^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\KOURO\\Desktop\\PulmoAI\\venv\\Lib\\site-packages\\ecmwf\\datastores\\processing.py\", line 177, in from_request\n    cads_raise_for_status(response)\n  File \"C:\\Users\\KOURO\\Desktop\\PulmoAI\\venv\\Lib\\site-packages\\ecmwf\\datastores\\processing.py\", line 100, in cads_raise_for_status\n    raise requests.HTTPError(message, response=response)\nrequests.exceptions.HTTPError: 400 Client Error: Bad Request for url: https://ads.atmosphere.copernicus.eu/api/retrieve/v1/processes/cams-europe-air-quality-forecasts/execution\ninvalid request\nRequest has not produced a valid combination of values, please check your selection.\n{'area': [49.3, 1.4, 48.1, 3.6], 'data_format': 'netcdf_zip', 'date': ['2021-01-04/2021-01-05'], 'leadtime_hour': ['0'], 'level': ['0'], 'model': ['ensemble'], 'time': ['00:00', '01:00', '02:00', '03:00', '04:00', '05:00', '06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'], 'type': ['analysis'], 'variable': ['nitrogen_dioxide']}\n"
+  }
+}
