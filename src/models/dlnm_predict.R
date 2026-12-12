@@ -38,6 +38,7 @@ references_regionales <- function(tous) {
 
 #' Écrit les niveaux de référence dans la section dlnm.cen de config/config.yaml.
 ecrire_references <- function(references, chemin = "config/config.yaml") {
+  if (!file.exists(chemin)) stop("fichier de configuration introuvable : ", chemin)
   lignes <- readLines(chemin, encoding = "UTF-8")
   debut <- grep("^\\s+cen:\\s*$", lignes)
   if (length(debut) != 1) stop("section dlnm.cen introuvable dans ", chemin)
