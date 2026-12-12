@@ -155,7 +155,8 @@ ecrire_rapport_meta <- function(lignes_meta, courbes, chemin = "docs/dlnm_meta_r
       "| %s | %s | %s à %s | %s | %s à %s | %s (%d) | %s | %s %% | %s | %s |",
       NOMS_AFFICHES[t$polluant], fmt(t$pooled_rr), fmt(t$pooled_ci_lower), fmt(t$pooled_ci_upper),
       fmt(t$fe_rr), fmt(t$fe_ci_lower), fmt(t$fe_ci_upper), fmt(t$Q, 2), as.integer(t$Q_df), fmt_p(t$Q_p),
-      fmt(t$I2, 1), vapply(t$I2, lecture_i2, character(1)), formatC(t$tau2, format = "g", digits = 3)
+      fmt(t$I2, 1), vapply(t$I2, lecture_i2, character(1)),
+      trimws(formatC(t$tau2, format = "g", digits = 3, decimal.mark = ","))
     )
   )
   lecture <- vapply(seq_len(nrow(t)), function(i) {
