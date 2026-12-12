@@ -28,10 +28,14 @@ def test_configuration_valide():
     assert config["periode"]["debut"] == "2021-W01"
     assert len(config["apis"]) == 6
     assert config["dlnm"]["lags_max"] == 4
-    assert config["dlnm"]["argvar_fun"] == "ns" and config["dlnm"]["argvar_df"] == 3
-    assert config["dlnm"]["arglag_fun"] == "poly" and config["dlnm"]["arglag_degree"] == 2
-    assert config["dlnm"]["time_df_per_year"] == 3
+    # argvar_df, arglag_degree et time_df_per_year sont choisis par AIC (PULMO-026) et cen est le
+    # 5e centile régional (PULMO-028) : seules leurs plages sont vérifiées.
+    assert config["dlnm"]["argvar_fun"] == "ns" and config["dlnm"]["argvar_df"] in (2, 3, 4)
+    assert config["dlnm"]["arglag_fun"] == "poly" and config["dlnm"]["arglag_degree"] in (1, 2)
+    assert config["dlnm"]["arglag_degree"] <= config["dlnm"]["lags_max"]
+    assert config["dlnm"]["time_df_per_year"] in (2, 3, 4)
     assert set(config["dlnm"]["cen"]) == {"pm25", "no2", "o3"}
+    assert all(v > 0 for v in config["dlnm"]["cen"].values())
     assert config["xgboost"]["n_estimators"] == 100
     assert config["decoupage"] == {"fin_entrainement": "2024-W52", "debut_test": "2025-W01"}
     assert isinstance(config, dict)

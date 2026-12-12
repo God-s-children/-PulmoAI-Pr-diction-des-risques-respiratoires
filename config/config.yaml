@@ -50,12 +50,11 @@ dlnm:
   time_df_per_year: 3       # spline du temps : 3 degrés de liberté par an
   family: gaussian          # sur log(taux_asthme + 1)
   # Niveau de référence de crosspred (µg/m³), commun aux 8 départements.
-  # Valeurs provisoires = valeurs guides OMS 2021 (O3 : saison de pointe).
-  # PULMO-028 les remplacera par le 5e centile régional de chaque polluant.
+  # 5e centile régional (8 départements, PULMO-028), voir docs/dlnm_reference.md.
   cen:
-    pm25: 5.0
-    no2: 10.0
-    o3: 60.0
+    pm25: 4.3
+    no2: 5.2
+    o3: 23.8
 
 # Modèle de prévision XGBoost (ticket PULMO-037).
 xgboost:
