@@ -48,6 +48,7 @@ def test_session_et_navigation(monkeypatch):
         titres = {
             "Carte risque": "Carte risque respiratoire Île-de-France",
             "Évolution temporelle": "Évolution temporelle taux asthme et pollution",
+            "Explicabilité SHAP": "Explicabilité prédictions - SHAP values",
         }
         if nom in titres:
             assert at.main.title[0].value == titres[nom]
