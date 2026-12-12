@@ -3,7 +3,7 @@
 - **Ticket** : PULMO-023 (#23)
 - **Date** : 12/12/2026
 - **Calculs** : [`notebooks/04_vif.ipynb`](../../notebooks/04_vif.ipynb), sur `data/merged/data_merged.csv` (2 472 lignes, 8 départements × 309 semaines, 2021-W01 à 2026-W49)
-- **Décision** : **modèle DLNM multipolluant** (PM2.5, NO2 et O3 ensemble), avec les modèles à un seul polluant en analyse de sensibilité
+- **Décision** : un modèle DLNM multipolluant (PM2.5, NO2 et O3 ensemble) est **possible** au vu des VIF ; il est ajusté en **analyse de sensibilité** (PULMO-031), les modèles principaux restant à un seul polluant comme le prévoit PULMO-027 (voir la section 7)
 
 ## 1. Question
 
@@ -49,11 +49,11 @@ Avec la météo, les VIF de la température et de l'humidité restent sous 5 (au
 
 **Règle appliquée** : aucun jeu de données n'a deux polluants avec un VIF supérieur à 5. Le seul dépassement est celui du NO2 dans les Yvelines (5,07), un seul polluant, juste au-dessus du seuil. Aucun VIF n'approche le seuil sévère de 10.
 
-**Décision : modèle multipolluant.** Le DLNM principal (PULMO-027) contient les trois polluants, chacun avec sa base croisée, ainsi que la température et l'humidité. Ce choix est cohérent avec la version qui compte pour le DLNM : après le contrôle de la saison par la spline du temps, aucun VIF ne dépasse 1,94, météo comprise.
+**Décision : modèle multipolluant possible.** Un DLNM qui contient les trois polluants, chacun avec sa base croisée, ainsi que la température et l'humidité, est identifiable (révision : il est ajusté en sensibilité, voir la section 7). Ce choix est cohérent avec la version qui compte pour le DLNM : après le contrôle de la saison par la spline du temps, aucun VIF ne dépasse 1,94, météo comprise.
 
 **Réserves et garde-fous** (la colinéarité PM2.5–NO2 n'est pas négligeable) :
 
-1. **Modèles séparés en sensibilité** : les modèles à un seul polluant (PM2.5 seul, NO2 seul, O3 seul, chacun avec la météo) sont ajustés dans PULMO-031. Si l'effet d'un polluant change fortement entre le modèle à un polluant et le modèle multipolluant, la colinéarité gêne la séparation des effets et cela sera signalé.
+1. **Comparaison des deux structures** : les modèles à un seul polluant (PM2.5 seul, NO2 seul, O3 seul, chacun avec la météo) sont les modèles principaux (PULMO-027 à PULMO-030) ; le modèle multipolluant est ajusté dans PULMO-031. Si l'effet d'un polluant change fortement entre les deux, la colinéarité ou la confusion entre polluants gêne la séparation des effets et cela sera signalé.
 2. **Repli** : si le modèle multipolluant ne converge pas ou donne pour PM2.5 et NO2 des intervalles très larges et de signes opposés (signe classique de colinéarité), PM2.5 et NO2 sont estimés dans des modèles séparés, l'ozone restant avec chacun.
 3. **Modèles par département** : dans les Yvelines et l'Essonne (VIF du NO2 de 5,07 et 4,91), l'effet propre du NO2 est le moins bien identifié ; c'est un argument pour un modèle poolé des 8 départements avec effet fixe département plutôt que 8 modèles séparés.
 4. **Retards** : la colinéarité entre les retards d'une même variable est hors périmètre ; elle est traitée par la contrainte polynomiale de la base croisée (`arglag_degree` = 2).
@@ -62,3 +62,9 @@ Avec la météo, les VIF de la température et de l'humidité restent sous 5 (au
 
 - Le VIF mesure la colinéarité linéaire entre les moyennes hebdomadaires. La base croisée du DLNM transforme chaque polluant en plusieurs fonctions des niveaux et des retards : la colinéarité entre ces termes peut être plus forte que celle des moyennes. La vérification finale est la stabilité des estimations (garde-fous 1 et 2).
 - Les concentrations sont modélisées par CAMS sur une grille de 0,1° et moyennées par département : la colinéarité réelle entre expositions individuelles peut différer.
+
+## 7. Révision du 12/12/2026
+
+Le ticket PULMO-027, écrit avant ce document, spécifie 24 modèles à **un seul polluant** (8 départements × 3 polluants), et les tickets PULMO-028 à PULMO-030 (courbes, multiplicateurs de taux, méta-analyse) reposent sur cette structure. Pour garder une chaîne cohérente, les modèles principaux restent donc monopolluants et le **modèle multipolluant passe en analyse de sensibilité** (PULMO-031, variante `multipolluant`).
+
+Ce choix est renforcé par les premiers résultats. Les modèles monopolluants donnent des effets anormalement forts (multiplicateur cumulé pour +10 µg/m³ de 1,16 à 1,37 pour PM2.5 et de 1,24 à 1,89 pour NO2, PULMO-029) et un effet « protecteur » de l'ozone (0,88 à 0,93), ce qui évoque une confusion par la saison : PM2.5 et NO2 culminent en hiver avec les épidémies virales et l'asthme, l'ozone en été. Le modèle multipolluant, une spline du temps plus souple (4 à 6 degrés de liberté par an) et un terme autorégressif sont les trois tests prévus en PULMO-031 pour mesurer cette confusion.
