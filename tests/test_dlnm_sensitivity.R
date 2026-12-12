@@ -111,6 +111,11 @@ test_that("le rapport et les graphiques de comparaison existent", {
   }
   figures <- file.path(projet_sens, "docs", "figures", c("sensibilite_dispersion.png", "sensibilite_spline_temps.png"))
   expect_true(all(file.exists(figures) & file.size(figures) > 5000))
+  # les 16 cases de comparaison et la légende tiennent sur une seule page : la figure est haute
+  # hauteur lue dans l'en-tête PNG (octets 21 à 24, entier gros-boutien)
+  entete <- readBin(figures[1], "raw", n = 24)
+  hauteur <- sum(as.integer(entete[21:24]) * 256^(3:0))
+  expect_gte(hauteur, 2000)
 })
 
 test_that("un coefficient introuvable arrête le calcul de l'effet", {

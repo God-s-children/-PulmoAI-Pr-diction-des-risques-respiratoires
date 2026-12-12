@@ -218,9 +218,13 @@ synthese_variantes <- function(tableau) {
 tracer_dispersion <- function(tableau, fichier) {
   variantes <- c(noms_variantes(tableau), paste0("p75_", names(VARIANTES_SPLINE)))
   couleurs <- c(pm25 = "firebrick", no2 = "darkorange", o3 = "steelblue")
-  grDevices::png(fichier, width = 1600, height = 1600, res = 110)
+  # une case par variante plus une pour la légende, sur une seule page (une deuxième page écraserait
+  # la première dans le fichier PNG)
+  colonnes <- 4
+  lignes <- ceiling((length(variantes) + 1) / colonnes)
+  grDevices::png(fichier, width = 1600, height = 400 * lignes, res = 110)
   on.exit(grDevices::dev.off())
-  ancien <- graphics::par(mfrow = c(4, 4), mar = c(3.5, 3.5, 2, 0.5), mgp = c(2, 0.6, 0), cex = 0.7)
+  ancien <- graphics::par(mfrow = c(lignes, colonnes), mar = c(3.5, 3.5, 2, 0.5), mgp = c(2, 0.6, 0), cex = 0.7)
   on.exit(graphics::par(ancien), add = TRUE, after = FALSE)
   for (v in variantes) {
     if (startsWith(v, "p75_")) {
