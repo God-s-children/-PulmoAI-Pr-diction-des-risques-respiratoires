@@ -373,6 +373,42 @@ def test_mode_series_ne_redemande_que_les_annees_manquantes(tmp_path, config):
     assert encore.appels == []
 
 
+def test_cdsapi_client_simule(tmp_path, config, mocker, monkeypatch):
+    monkeypatch.setenv("CDSAPI_KEY", "cle-de-test")
+    faux = mocker.Mock()
+    faux.retrieve.side_effect = RuntimeError("téléchargement CDS échoué")
+    mocker.patch("cdsapi.Client", return_value=faux)
+    code = fe.executer(
+        config,
+        aujourd_hui=date(2025, 1, 30),
+        attendre=lambda s: None,
+        racine=tmp_path,
+        session=Session(),
+        mode="grille",
+    )
+    assert code == 1
+    assert journal(tmp_path, "fetch_era5.log")[-1]["niveau"] == "ERROR"
+
+
+def test_fixture_netcdf_era5_humidite_connue():
+    ds = fe.ouvrir(Path(__file__).parent / "fixtures" / "era5_echantillon.nc")
+    t = float(ds.t2m.values.ravel()[0]) - 273.15
+    td = float(ds.d2m.values.ravel()[0]) - 273.15
+    assert t == pytest.approx(20.0) and td == pytest.approx(10.0)
+    assert am.humidite_relative(np.array(t), np.array(td)) == pytest.approx(52.5, abs=0.5)
+
+
+def test_paris_recoit_au_moins_une_maille():
+    contours = lire_contours(CONTOURS_IDF, DEPARTEMENTS)
+    points = pd.DataFrame(
+        [(round(float(la), 2), round(float(lo), 2)) for la in LATS for lo in LONS],
+        columns=["lat", "lon"],
+    )
+    poids = calculer_poids(points, contours, lambda *a, **k: None)
+    paris = poids[poids.departement == "75"]
+    assert len(paris) >= 1 and paris.poids.sum() == pytest.approx(1.0)
+
+
 def test_humidite_ponderee_sans_depassement_d_arrondi():
     heures = pd.date_range("2025-01-06", periods=3, freq="h")
     t = np.full((3, 2, 2), 275.0)  # point de rosée égal à la température : 100 %
