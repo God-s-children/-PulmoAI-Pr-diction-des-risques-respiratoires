@@ -64,7 +64,7 @@ test_that("la référence est le 5e centile régional, commune aux départements
   expect_false(any(grepl("Valeurs provisoires", config)))
   doc <- readLines(file.path(projet, "docs", "dlnm_reference.md"), encoding = "UTF-8")
   expect_true(any(grepl("5e centile régional", doc)) && any(grepl("OMS", doc)))
-  expect_error(ecrire_references(references, tempfile()), "")
+  expect_error(ecrire_references(references, tempfile()), "introuvable")
 })
 
 test_that("les 72 figures et les 24 fichiers de prédictions sont créés", {
