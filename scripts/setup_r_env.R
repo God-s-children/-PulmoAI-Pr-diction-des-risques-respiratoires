@@ -8,6 +8,7 @@ packages <- c(
   "mgcv",      # splines de lissage
   "metafor",   # méta-analyse
   "mixmeta",   # méta-analyse multivariée des courbes DLNM
+  "betareg",   # régression bêta (sensibilité à la famille, PULMO-032)
   "testthat",  # tests unitaires
   "lintr",     # contrôle de style (intégration continue)
   "covr"       # couverture des tests (intégration continue)

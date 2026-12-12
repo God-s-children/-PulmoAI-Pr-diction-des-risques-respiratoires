@@ -9,7 +9,7 @@ test_that("la version de R est au moins 4.3.0", {
 })
 
 test_that("les packages du projet se chargent", {
-  for (p in c("dlnm", "mgcv", "metafor", "mixmeta", "testthat")) {
+  for (p in c("dlnm", "mgcv", "metafor", "mixmeta", "betareg", "testthat")) {
     expect_true(requireNamespace(p, quietly = TRUE), info = p)
   }
 })
