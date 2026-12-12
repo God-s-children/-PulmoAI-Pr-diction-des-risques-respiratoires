@@ -15,7 +15,7 @@ taches:
 criteres:
   - "Le fichier src/frontend/pages/accueil.py définit render_page() qui affiche st.title('PulmoAI') puis une description en Markdown d'au moins 150 mots qui présente le contexte de la pollution et de la santé respiratoire en Île-de-France, les sources de données, le modèle d'apprentissage automatique et le modèle causal."
   - "Le bloc st.warning intitulé Avertissements contient au moins 3 points choisis parmi les suivants : outil de recherche et non de diagnostic, agrégation par département et par semaine et non individuelle, absence de remplacement d'un avis médical, limite liée à l'usage de taux et non d'effectifs, biais écologique, avec une typographie rouge ou orange lisible."
-  - "Quatre colonnes créées avec st.columns(4) affichent les indicateurs Départements valant 8 avec la mention Île-de-France, Période valant 2020-2026 avec la mention environ 365 semaines, l'erreur absolue moyenne de test lue dans models/xgboost_final_metrics.csv du ticket PULMO-039 avec la mention taux pour 100 000, et la couverture de l'intervalle à 90 % lue dans models/xgboost_quantiles_metrics.csv du ticket PULMO-043."
+  - "Quatre colonnes créées avec st.columns(4) affichent les indicateurs Départements valant 8 avec la mention Île-de-France, Période valant 2021-2026 avec la mention du nombre de semaines publiées (309 pour 2026-W49), l'erreur absolue moyenne de test lue dans models/xgboost_final_metrics.csv du ticket PULMO-039 avec la mention taux pour 100 000, et la couverture de l'intervalle à 90 % lue dans models/xgboost_quantiles_metrics.csv du ticket PULMO-043."
   - "Trois boutons nommés Explorer carte risque, Voir évolution temporelle et Analyser explicabilité SHAP mettent à jour st.session_state.page vers la page correspondante au clic puis relancent l'application."
   - "Le pied de page HTML est placé en bas de la page avec une petite police, il cite Santé publique France pour OSCOUR, Atmo France pour la pollution et Copernicus ERA5 pour la météo, il indique que les données sont ouvertes, que le modèle est expérimental et que la licence est MIT, et il contient les liens vers les sources."
   - "Le fichier tests/test_accueil_page.py contient au moins 4 tests qui vérifient que render_page() est appelable, que les avertissements sont présents dans le texte, que les métriques sont chargées et que les sources sont citées dans le pied de page, avec une couverture d'au moins 70 %."
@@ -36,3 +36,5 @@ estimation: S
 priorite: MVP
 jalon: M6
 dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

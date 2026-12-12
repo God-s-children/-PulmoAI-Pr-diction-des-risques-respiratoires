@@ -18,7 +18,7 @@ criteres:
   - "La section des cas d'usage détaille au moins 4 scénarios : consulter le risque de Paris pour la semaine 2024-W10 en passant par la carte, le département 75 et la lecture du taux et de l'intervalle, comparer les départements 75 et 77 dans la page d'évolution et interpréter les écarts, analyser la tendance 2024 sur la période complète et repérer les pics, et comprendre une prédiction avec les valeurs SHAP de la pollution et de la météo."
   - "La section des avertissements compte au moins 30 lignes et indique que l'outil est un outil de recherche non clinique, que les prédictions sont agrégées par département et par semaine et non individuelles, qu'elles ne remplacent pas un avis médical, que les données sont des taux et non des effectifs, qu'il existe un biais écologique et des incertitudes statistiques, et que les utilisateurs visés sont les chercheurs, les étudiants et les professionnels de santé publique."
   - "Le glossaire définit au moins 15 termes, dont le taux pour 100 000 passages, l'intervalle de confiance à 90 %, les valeurs SHAP, les polluants PM2.5, NO2 et O3, le département, la semaine ISO, XGBoost, DLNM, OSCOUR, Atmo et ERA5."
-  - "La foire aux questions contient au moins 10 questions avec leurs réponses, qui précisent la période couverte de 2020 à 2026, les 8 départements d'Île-de-France, l'usage du modèle XGBoost, la précision mesurée par l'erreur absolue moyenne, les sources Santé publique France, Atmo et ERA5, la possibilité de télécharger les données en CSV, le caractère historique et non temps réel, le sens de l'intervalle à 90 %, les limites liées aux taux agrégés et au biais écologique, et l'adresse de contact pulmoai@example.com."
+  - "La foire aux questions contient au moins 10 questions avec leurs réponses, qui précisent la période couverte de 2021 à 2026, les 8 départements d'Île-de-France, l'usage du modèle XGBoost, la précision mesurée par l'erreur absolue moyenne, les sources Santé publique France, Atmo et ERA5, la possibilité de télécharger les données en CSV, le caractère historique et non temps réel, le sens de l'intervalle à 90 %, les limites liées aux taux agrégés et au biais écologique, et l'adresse de contact pulmoai@example.com."
 verification:
   - Compter les lignes du guide avec wc et observer au moins 80 lignes.
   - Compter les fichiers docs/figures/ui_*.png et observer au moins 5 captures.
@@ -37,3 +37,5 @@ estimation: M
 priorite: MVP
 jalon: M7b
 dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

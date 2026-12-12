@@ -272,7 +272,7 @@ Créer le fichier config/config.yaml centralisant tous les paramètres du projet
 
 **Tâches**
 
-- Rédiger le fichier config/config.yaml avec les huit départements d'Île-de-France 75, 77, 78, 91, 92, 93, 94 et 95, la période de la semaine ISO 2020-W01 à la dernière semaine publiée de 2026, et les adresses des interfaces de Odissé, Atmo, ERA5 (CDS), CAMS (ADS, pour le pollen), Sentinelles et INSEE.
+- Rédiger le fichier config/config.yaml avec les huit départements d'Île-de-France 75, 77, 78, 91, 92, 93, 94 et 95, la période de la semaine ISO 2021-W01, première semaine publiée par Odissé (PULMO-006), à la dernière semaine publiée de 2026, et les adresses des interfaces de Odissé, Atmo, ERA5 (CDS), CAMS (ADS, pour le pollen), Sentinelles et INSEE.
 - Définir dans ce fichier les chemins des dossiers de données, de modèles et de journaux, ainsi que les paramètres du modèle à retards distribués non linéaires (DLNM) : lags_max égal à 4, argvar_fun égal à ns avec argvar_df égal à 3, arglag_fun égal à poly avec arglag_degree égal à 2, time_df_per_year égal à 3, et les valeurs de référence (cen) de chaque polluant utilisées par crosspred.
 - Définir les paramètres du modèle XGBoost avec n_estimators égal à 100, ainsi que le découpage temporel (fin de l'entraînement 2024-W52, début du test 2025-W01).
 - Implémenter dans src/config/load_config.py la fonction load_config qui lit le fichier YAML, valide le schéma avec Pydantic, renvoie un dictionnaire et lève l'exception ConfigError si la configuration est invalide.
@@ -309,6 +309,7 @@ pytest tests/test_config.py -v --cov=src/config
 **Révisions :**
 
 - Révision du 10/12/2026 : paramètres DLNM alignés sur la spécification corrigée des tickets #26 et #27 (ns df=3, poly degré 2, 3 degrés de liberté par an pour le temps, valeurs de référence cen) ; période exprimée en semaines ISO ; ajout de l'adresse CAMS pour le pollen (#77) et du découpage temporel ; codes de départements en chaînes pour correspondre au type VARCHAR(2) de la base.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -381,12 +382,12 @@ Les taux hebdomadaires de passages aux urgences pour asthme constituent la varia
 
 **Objectif**
 
-Écrire un script Python qui télécharge, pour les 8 départements d'Île-de-France et pour les semaines de 2020 à 2026, le taux de passages pour asthme, de façon robuste, idempotente et journalisée.
+Écrire un script Python qui télécharge, pour les 8 départements d'Île-de-France et pour les semaines de 2021 à 2026, le taux de passages pour asthme, de façon robuste, idempotente et journalisée.
 
 **Tâches**
 
-- Implémenter src/ingestion/fetch_oscour.py pour télécharger via l'interface d'Odissé le champ taux_passages_asthme_sau, pour les départements 75, 77, 78, 91, 92, 93, 94 et 95, de la semaine ISO 2020-W01 à la dernière semaine publiée, pour la classe d'âge « Tous âges ».
-- Noter que les années 2020 et 2026 comptent 53 semaines ISO, soit au plus 366 semaines sur la période, et que les dernières semaines de 2026 ne sont pas encore publiées.
+- Implémenter src/ingestion/fetch_oscour.py pour télécharger via l'interface d'Odissé le champ taux_passages_asthme_sau, pour les départements 75, 77, 78, 91, 92, 93, 94 et 95, de la semaine ISO 2021-W01, première semaine publiée par Odissé, à la dernière semaine publiée, pour la classe d'âge « Tous âges ».
+- Noter qu'Odissé ne publie rien avant 2021-W01, que l'année ISO 2026 compte 53 semaines et que les dernières semaines de 2026 ne sont pas encore publiées, soit environ 309 semaines sur la période (2021-W01 à 2026-W49).
 - Lire les paramètres depuis config/config.yaml grâce à l'option --config.
 - Ajouter une reprise automatique avec attente croissante, c'est-à-dire quatre tentatives espacées de 4, 8, 16 et 32 secondes en cas d'échec réseau, d'erreur 429 ou d'erreur 5xx.
 - Garantir l'idempotence, c'est-à-dire qu'une seconde exécution sur les mêmes données sources produit exactement le même fichier data/raw/oscour/oscour_brut.csv, trié par departement puis par semaine.
@@ -396,7 +397,7 @@ Les taux hebdomadaires de passages aux urgences pour asthme constituent la varia
 **Critères de validation**
 
 - [ ] La commande python src/ingestion/fetch_oscour.py --config config/config.yaml se termine avec le code de sortie 0 en moins de 5 minutes.
-- [ ] Le fichier data/raw/oscour/oscour_brut.csv contient entre 2860 et 2980 lignes selon wc -l, soit 8 départements multipliés par environ 360 à 366 semaines selon la dernière semaine publiée.
+- [ ] Le fichier data/raw/oscour/oscour_brut.csv contient entre 2400 et 2560 lignes selon wc -l, soit 8 départements multipliés par environ 300 à 320 semaines selon la dernière semaine publiée (2472 lignes pour 2021-W01 à 2026-W49).
 - [ ] Le fichier contient les champs semaine au format ISO 8601 AAAA-Www comme 2026-W49, departement parmi les codes 75 à 95 stockés en chaîne de 2 caractères, sursaud_cl_age_gene égal à « Tous âges », taux_passages_asthme_sau décimal supérieur ou égal à 0 et date_complet qui est le lundi de la semaine au format AAAA-MM-JJ.
 - [ ] Les valeurs manquantes représentent moins de 2 % des cellules, ce que vérifie un calcul pandas qui affiche une valeur inférieure à 0.02.
 - [ ] Deux exécutions successives, à quelques minutes d'intervalle, produisent des fichiers data/raw/oscour/oscour_brut.csv dont les empreintes md5sum sont identiques. Une différence due à une révision des données par Santé publique France entre deux exécutions éloignées n'est pas une erreur et est signalée dans les journaux.
@@ -407,7 +408,7 @@ Les taux hebdomadaires de passages aux urgences pour asthme constituent la varia
 **Comment vérifier**
 
 1. Lancer le script, relever sa durée et compter les lignes du fichier produit avec wc -l.
-2. Charger le fichier avec pandas et vérifier qu'il contient 8 départements, au moins 350 semaines distinctes et des semaines au format AAAA-Www.
+2. Charger le fichier avec pandas et vérifier qu'il contient 8 départements, au moins 300 semaines distinctes et des semaines au format AAAA-Www.
 3. Calculer la proportion de valeurs manquantes et vérifier qu'elle est inférieure à 0.02.
 4. Lancer le script deux fois en enregistrant à chaque fois l'empreinte md5sum, puis comparer les deux empreintes avec diff.
 5. Relire les journaux et le test d'adresse invalide pour confirmer les intervalles de reprise.
@@ -415,13 +416,13 @@ Les taux hebdomadaires de passages aux urgences pour asthme constituent la varia
 ```bash
 python src/ingestion/fetch_oscour.py --config config/config.yaml
 wc -l data/raw/oscour/oscour_brut.csv
-python -c 'import pandas as pd; df=pd.read_csv("data/raw/oscour/oscour_brut.csv", dtype={"departement": str}); assert df.departement.nunique()==8; assert df.semaine.nunique()>=350; assert df.semaine.str.match(r"^\d{4}-W\d{2}$").all()'
+python -c 'import pandas as pd; df=pd.read_csv("data/raw/oscour/oscour_brut.csv", dtype={"departement": str}); assert df.departement.nunique()==8; assert df.semaine.nunique()>=300; assert df.semaine.str.match(r"^\d{4}-W\d{2}$").all()'
 python -c 'import pandas as pd; df=pd.read_csv("data/raw/oscour/oscour_brut.csv"); print(df.isna().sum().sum()/(df.shape[0]*df.shape[1]))'
 md5sum data/raw/oscour/oscour_brut.csv > /tmp/md5_1
 python src/ingestion/fetch_oscour.py --config config/config.yaml
 md5sum data/raw/oscour/oscour_brut.csv > /tmp/md5_2
 diff /tmp/md5_1 /tmp/md5_2
-pytest tests/test_fetch_oscour.py -v --cov=src/ingestion/fetch_oscour
+pytest tests/test_fetch_oscour.py -v --cov=src.ingestion.fetch_oscour
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas le nettoyage des données, ni la détection des valeurs aberrantes, ni le téléchargement des autres classes d'âge. Ces sujets sont traités dans les tickets suivants.
@@ -429,6 +430,7 @@ pytest tests/test_fetch_oscour.py -v --cov=src/ingestion/fetch_oscour
 **Révisions :**
 
 - Révision du 10/12/2026 : format de semaine unifié en ISO 8601 AAAA-Www (au lieu de AAAA-Sww) pour tout le projet ; prise en compte des 53 semaines de 2020 et 2026 et des semaines de fin 2026 non encore publiées ; idempotence précisée face aux révisions de données par Santé publique France ; codes de départements en chaînes.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -464,13 +466,13 @@ Nettoyer les données d'asthme aux urgences en contrôlant la cohérence tempore
 - [ ] Les lignes dont le taux est nul ou absent, ou égal à une valeur sentinelle, sont comptées par département, puis traitées selon la proportion observée, c'est-à-dire par imputation par la médiane du département en dessous de 2 %, par exclusion des lignes entre 2 % et 5 %, et par conservation avec une colonne is_masked au-dessus de 5 %, et la décision figure dans la section « Traitement valeurs masquées » du rapport.
 - [ ] Le rapport docs/rapports/qualite_oscour.md compte au moins 80 lignes et contient les sections Couverture par département, Valeurs manquantes, Valeurs aberrantes, Valeurs masquées et traitement, et Départements exclus, avec des tableaux Markdown donnant par département le nombre de valeurs manquantes, d'outliers, de valeurs masquées et le pourcentage de couverture.
 - [ ] Un département est exclu si sa couverture est inférieure à 80 %, la liste figure dans la section « Départements exclus » du rapport et aucun département d'Île-de-France n'est attendu dans cette liste, tous devant dépasser 85 % de couverture.
-- [ ] Le fichier data/clean/oscour_clean.csv contient entre 2800 et 2920 lignes après traitement des valeurs masquées et son empreinte md5sum diffère de celle de oscour_brut.csv.
+- [ ] Le fichier data/clean/oscour_clean.csv contient entre 2400 et 2560 lignes après traitement des valeurs masquées et son empreinte md5sum diffère de celle de oscour_brut.csv.
 - [ ] Le fichier tests/test_clean_oscour.py contient au moins 6 tests (cohérence temporelle, outliers par score Z, règle des effectifs inférieurs à 11, rapport créé, départements conservés, idempotence du nettoyage) pour une couverture d'au moins 80 %.
 
 **Comment vérifier**
 
 1. Lancer le script et vérifier qu'il se termine sans erreur et crée le fichier propre.
-2. Compter les lignes du fichier propre avec wc -l et du rapport avec wc -l, et vérifier les seuils de 2800 à 2920 et de 80 lignes minimum.
+2. Compter les lignes du fichier propre avec wc -l et du rapport avec wc -l, et vérifier les seuils de 2400 à 2560 et de 80 lignes minimum.
 3. Rechercher avec grep la section Départements exclus du rapport et lire la liste qu'elle contient.
 4. Calculer la proportion d'outliers et vérifier qu'elle est inférieure à 1 %.
 5. Lancer pytest avec mesure de couverture et vérifier que les 6 tests au minimum réussissent.
@@ -481,10 +483,14 @@ wc -l data/clean/oscour_clean.csv
 wc -l docs/rapports/qualite_oscour.md
 grep 'Départements exclus' docs/rapports/qualite_oscour.md
 python -c 'import pandas as pd; df=pd.read_csv("data/clean/oscour_clean.csv"); assert df.is_outlier.mean()<0.01'
-pytest tests/test_clean_oscour.py -v --cov=src/processing/clean_oscour
+pytest tests/test_clean_oscour.py -v --cov=src.processing.clean_oscour
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas la fusion avec les données de pollution ou de météo, ni la construction de variables dérivées. Il ne traite que le nettoyage des données sanitaires.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -503,13 +509,13 @@ La pollution de l'air est l'exposition principale étudiée par PulmoAI. Les don
 
 **Objectif**
 
-Vérifier la source des concentrations, télécharger les concentrations quotidiennes de PM2.5, de NO2 et d'O3 pour l'Île-de-France de 2020 à 2026, puis les agréger par département et par semaine dans data/clean/pollution_semaine.csv.
+Vérifier la source des concentrations, télécharger les concentrations quotidiennes de PM2.5, de NO2 et d'O3 pour l'Île-de-France de 2021 à 2026, puis les agréger par département et par semaine dans data/clean/pollution_semaine.csv.
 
 **Tâches**
 
 - Interroger l'interface Atmo Data et vérifier si elle fournit des concentrations quotidiennes en microgrammes par mètre cube par commune ou par station pour PM2.5, NO2 et O3, ou seulement l'indice ATMO et ses sous-indices par classes. Sauvegarder un échantillon dans data/api_tests/atmo_sample.json.
 - Rédiger docs/decisions/source_pollution.md avec le résultat. Si Atmo Data ne fournit pas de concentrations, retenir une alternative documentée, par exemple les données ouvertes d'Airparif (concentrations mesurées ou modélisées) ou la réanalyse européenne de qualité de l'air de Copernicus CAMS (grille d'environ 0,1 degré).
-- Implémenter src/ingestion/fetch_atmo.py pour télécharger, depuis la source retenue, les concentrations quotidiennes de PM2.5, NO2 et O3 pour l'Île-de-France de 2020 à 2026. Le nom du script est conservé même si la source finale est Airparif ou CAMS.
+- Implémenter src/ingestion/fetch_atmo.py pour télécharger, depuis la source retenue, les concentrations quotidiennes de PM2.5, NO2 et O3 pour l'Île-de-France de 2021 à 2026. Le nom du script est conservé même si la source finale est Airparif ou CAMS.
 - Implémenter src/processing/aggregate_pollution.py pour passer de la commune, de la station ou de la maille au département, par une moyenne pondérée par la population communale tirée de src/data/population_communes_idf.csv (INSEE) pour des données communales, ou par la surface d'intersection pour des données en grille.
 - Prévoir un repli sur la moyenne simple si la pondération échoue et consigner ce repli dans les journaux.
 - Agréger les valeurs quotidiennes par semaine ISO du lundi au dimanche avec une moyenne arithmétique, qui vaut NaN, c'est-à-dire valeur manquante, si moins de 4 jours sont disponibles dans la semaine. Aucune imputation n'est faite à ce stade.
@@ -520,10 +526,10 @@ Vérifier la source des concentrations, télécharger les concentrations quotidi
 
 - [ ] Le document docs/decisions/source_pollution.md indique la nature des données de la source testée (concentrations ou indices), la source retenue, sa résolution spatiale et temporelle, et ses limites.
 - [ ] Le pipeline complet formé de src/ingestion/fetch_atmo.py puis de src/processing/aggregate_pollution.py se termine sans erreur en moins de 15 minutes au total, hors premier téléchargement d'une réanalyse CAMS si cette source est retenue.
-- [ ] Avant l'agrégation hebdomadaire, chaque combinaison de polluant et de département couvre au moins 95 % des jours de 2020 à 2026, ce que montrent les journaux.
+- [ ] Avant l'agrégation hebdomadaire, chaque combinaison de polluant et de département couvre au moins 95 % des jours de la période d'étude (2021-W01 à la dernière semaine publiée), ce que montrent les journaux.
 - [ ] L'agrégation spatiale utilise une moyenne pondérée par la population communale ou par la surface, ou une moyenne simple si la pondération échoue, ce repli étant documenté dans les journaux.
 - [ ] L'agrégation temporelle calcule la moyenne de chaque polluant par semaine ISO du lundi au dimanche et donne NaN si moins de 4 jours sont disponibles dans la semaine.
-- [ ] Le fichier data/clean/pollution_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les 8 colonnes semaine au format AAAA-Www, departement, pm25_mean, no2_mean, o3_mean, pm25_std, no2_std et o3_std.
+- [ ] Le fichier data/clean/pollution_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les 8 colonnes semaine au format AAAA-Www, departement, pm25_mean, no2_mean, o3_mean, pm25_std, no2_std et o3_std.
 - [ ] La proportion de valeurs manquantes après agrégation est inférieure à 3 %, c'est-à-dire que la somme des valeurs manquantes des 6 colonnes numériques divisée par le nombre de lignes multiplié par 6 est inférieure à 0.03.
 - [ ] Les plages physiques sont vérifiées avec les bornes de 0 à 150 microgrammes par mètre cube pour PM2.5, de 0 à 200 pour NO2 et de 0 à 180 pour O3, et les valeurs au-delà du 99,9e percentile sont signalées dans les journaux.
 - [ ] Le fichier tests/test_pollution.py contient au moins 7 tests (interface simulée, agrégation spatiale, agrégation temporelle, plages, valeurs manquantes conservées en NaN, idempotence, couverture) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-057.
@@ -532,7 +538,7 @@ Vérifier la source des concentrations, télécharger les concentrations quotidi
 
 1. Lire docs/decisions/source_pollution.md et vérifier que la source retenue fournit bien des concentrations.
 2. Lancer les deux scripts à la suite, relever la durée totale et vérifier qu'elle est inférieure à 15 minutes.
-3. Compter les lignes du fichier produit avec wc -l et vérifier que le résultat est compris entre 2850 et 2980.
+3. Compter les lignes du fichier produit avec wc -l et vérifier que le résultat est compris entre 2400 et 2560.
 4. Charger le fichier avec pandas et vérifier qu'il contient 8 colonnes et que la proportion de valeurs manquantes est inférieure à 3 %.
 5. Lire les journaux pour confirmer la couverture quotidienne d'au moins 95 % et l'éventuel repli sur la moyenne simple.
 6. Lancer pytest et vérifier que les 7 tests au minimum réussissent.
@@ -549,6 +555,7 @@ pytest tests/test_pollution.py -v --cov=src
 **Révisions :**
 
 - Révision du 10/12/2026 : ajout d'une vérification préalable de la source (Atmo Data peut ne fournir que des indices et non des concentrations) avec alternatives Airparif ou CAMS ; agrégation par surface pour les données en grille ; absence d'imputation explicitée ; calcul du taux de valeurs manquantes rapporté au nombre réel de lignes.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -565,7 +572,7 @@ Le README du projet annonce le pollen parmi les facteurs étudiés, mais aucun t
 
 **Objectif**
 
-Vérifier la disponibilité des données de pollen pour l'Île-de-France de 2020 à 2026, les télécharger, puis les agréger par département et par semaine dans data/clean/pollen_semaine.csv, avec une décision documentée sur leur usage dans les modèles.
+Vérifier la disponibilité des données de pollen pour l'Île-de-France sur la période d'étude (2021-W01 à la dernière semaine publiée), les télécharger, puis les agréger par département et par semaine dans data/clean/pollen_semaine.csv, avec une décision documentée sur leur usage dans les modèles.
 
 **Tâches**
 
@@ -582,7 +589,7 @@ Vérifier la disponibilité des données de pollen pour l'Île-de-France de 2020
 - [ ] La commande python src/ingestion/fetch_pollen.py && python src/processing/aggregate_pollen.py se termine avec le code de sortie 0 en moins de 30 minutes.
 - [ ] Le fichier data/clean/pollen_semaine.csv contient 8 départements sur les semaines disponibles, avec les colonnes semaine au format ISO AAAA-Www, departement, pollen_total et une colonne par espèce nommée pollen_<espece>, en grains par mètre cube.
 - [ ] Les concentrations sont toutes supérieures ou égales à 0, et les valeurs au-delà du 99,9e centile sont signalées dans les journaux.
-- [ ] La proportion de valeurs manquantes de pollen_total sur la période 2020 à 2026 est calculée et rapportée. Si elle est inférieure à 10 %, le pollen entre dans le modèle principal du DLNM (ticket PULMO-027), sinon il est utilisé en analyse de sensibilité (ticket PULMO-031), et cette décision figure dans le document de décision.
+- [ ] La proportion de valeurs manquantes de pollen_total sur la période d'étude (2021-W01 à la dernière semaine publiée) est calculée et rapportée. Si elle est inférieure à 10 %, le pollen entre dans le modèle principal du DLNM (ticket PULMO-027), sinon il est utilisé en analyse de sensibilité (ticket PULMO-031), et cette décision figure dans le document de décision.
 - [ ] Le fichier tests/test_pollen.py contient au moins 5 tests (interface simulée, agrégation spatiale, agrégation temporelle, valeurs négatives rejetées, idempotence) pour une couverture d'au moins 80 %.
 
 **Comment vérifier**
@@ -603,6 +610,7 @@ pytest tests/test_pollen.py -v --cov=src
 **Révisions :**
 
 - Ticket ajouté le 10/12/2026 lors de la revue du backlog : le pollen figurait dans le README mais dans aucun ticket.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -621,11 +629,11 @@ La température et l'humidité modifient à la fois la pollution et la santé re
 
 **Objectif**
 
-Télécharger la température et la température du point de rosée à 2 mètres horaires d'ERA5 pour l'Île-de-France de 2020 à 2026, calculer l'humidité relative, puis agréger par département et par semaine dans data/clean/meteo_semaine.csv.
+Télécharger la température et la température du point de rosée à 2 mètres horaires d'ERA5 pour l'Île-de-France de 2021 à 2026, calculer l'humidité relative, puis agréger par département et par semaine dans data/clean/meteo_semaine.csv.
 
 **Tâches**
 
-- Implémenter src/ingestion/fetch_era5.py pour télécharger via l'interface CDS de Copernicus les variables 2m_temperature (t2m) et 2m_dewpoint_temperature (d2m) du jeu reanalysis-era5-single-levels, horaires, sur la grille de 0,25 degré couvrant 48 à 49,5 degrés nord et 1,5 à 3,5 degrés est, de 2020 à 2026.
+- Implémenter src/ingestion/fetch_era5.py pour télécharger via l'interface CDS de Copernicus les variables 2m_temperature (t2m) et 2m_dewpoint_temperature (d2m) du jeu reanalysis-era5-single-levels, horaires, sur la grille de 0,25 degré couvrant 48 à 49,5 degrés nord et 1,5 à 3,5 degrés est, de 2021 à 2026.
 - Configurer la clé d'accès CDS dans le fichier ~/.cdsapirc ou dans une variable d'environnement.
 - Calculer l'humidité relative horaire à partir de t2m et d2m avec la formule de Magnus, en pourcentage, et la borner à 100 %.
 - Implémenter src/processing/aggregate_meteo.py qui calcule pour chaque département une moyenne des mailles pondérée par la surface d'intersection de chaque maille avec le polygone du département, tiré de data/geo/departements_idf.geojson obtenu depuis IGN ADMIN EXPRESS, OpenStreetMap ou data.gouv.fr. Cette méthode est nécessaire car Paris (75) et les départements de petite couronne (92, 93, 94) sont trop petits pour contenir à coup sûr le centre d'une maille de 0,25 degré.
@@ -636,11 +644,11 @@ Télécharger la température et la température du point de rosée à 2 mètres
 **Critères de validation**
 
 - [ ] Le pipeline formé de src/ingestion/fetch_era5.py puis de src/processing/aggregate_meteo.py se termine en moins de 30 minutes, l'interface CDS étant lente, avec une clé CDS configurée dans ~/.cdsapirc ou dans une variable d'environnement.
-- [ ] Les fichiers NetCDF horaires data/raw/era5/t2m_*.nc et d2m_*.nc couvrent la période 2020 à 2026 et une grille englobant l'Île-de-France, entre 48 et 49,5 degrés nord et entre 1,5 et 3,5 degrés est.
+- [ ] Les fichiers NetCDF horaires data/raw/era5/t2m_*.nc et d2m_*.nc couvrent la période 2021 à 2026 et une grille englobant l'Île-de-France, entre 48 et 49,5 degrés nord et entre 1,5 et 3,5 degrés est.
 - [ ] L'humidité relative est calculée avec la formule de Magnus, RH = 100 × exp(17,625 × Td / (243,04 + Td)) / exp(17,625 × T / (243,04 + T)), avec T et Td en degrés Celsius, et elle est comprise entre 0 et 100 %.
 - [ ] Pour chaque département, l'agrégation spatiale est la moyenne des mailles pondérée par leur surface d'intersection avec le polygone du département, et chacun des 8 départements, y compris 75, 92, 93 et 94, reçoit au moins une maille de poids non nul, ce qu'un test vérifie.
 - [ ] L'agrégation temporelle est la moyenne par semaine du lundi 00 h au dimanche 23 h de la température en degrés Celsius et de l'humidité en pourcentage.
-- [ ] Le fichier data/clean/meteo_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les 6 colonnes semaine au format AAAA-Www, departement, temperature_mean, temperature_std, humidity_mean et humidity_std.
+- [ ] Le fichier data/clean/meteo_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les 6 colonnes semaine au format AAAA-Www, departement, temperature_mean, temperature_std, humidity_mean et humidity_std.
 - [ ] Les plages physiques sont vérifiées avec une température de moins 10 à 40 degrés Celsius et une humidité de 10 à 100 %, et les valeurs hors plage sont signalées dans les journaux.
 - [ ] La proportion de valeurs manquantes après agrégation est inférieure à 2 %, c'est-à-dire que la somme des NaN des colonnes de moyennes divisée par le nombre de lignes multiplié par 2 est inférieure à 0.02.
 - [ ] Le fichier tests/test_meteo.py contient au moins 7 tests (interface ERA5 simulée, calcul de l'humidité relative, agrégation spatiale pondérée, présence d'une maille pour chaque département, agrégation temporelle, plages, idempotence) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-057.
@@ -666,6 +674,7 @@ pytest tests/test_meteo.py -v --cov=src
 **Révisions :**
 
 - Révision du 10/12/2026 : ERA5 ne fournit pas d'humidité relative à 2 m, elle est désormais calculée à partir du point de rosée (d2m) ; l'agrégation par centre de maille est remplacée par une pondération par surface d'intersection, car Paris et la petite couronne risquaient de ne recevoir aucune maille.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -684,11 +693,11 @@ Les infections respiratoires aiguës, comme la grippe, la bronchiolite ou les rh
 
 **Objectif**
 
-Télécharger l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2020 à 2026, puis la répliquer sur les 8 départements dans data/clean/sentinelles_semaine.csv.
+Télécharger l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2021 à 2026, puis la répliquer sur les 8 départements dans data/clean/sentinelles_semaine.csv.
 
 **Tâches**
 
-- Implémenter src/ingestion/fetch_sentinelles.py pour télécharger via l'interface du réseau Sentinelles l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2020 à 2026.
+- Implémenter src/ingestion/fetch_sentinelles.py pour télécharger via l'interface du réseau Sentinelles l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2021 à 2026.
 - Répliquer l'incidence régionale sur chacun des 8 départements 75, 77, 78, 91, 92, 93, 94 et 95, puisqu'elle sert de variable approchée au niveau départemental.
 - Produire le fichier data/clean/sentinelles_semaine.csv avec les champs semaine, departement, ira_incidence_regional et source.
 - Lire les paramètres depuis config/config.yaml grâce à l'option --config.
@@ -697,17 +706,17 @@ Télécharger l'incidence hebdomadaire régionale des infections respiratoires a
 **Critères de validation**
 
 - [ ] La commande python src/ingestion/fetch_sentinelles.py --config config/config.yaml se termine avec le code de sortie 0 en moins de 3 minutes.
-- [ ] Environ 365 lignes régionales pour l'Île-de-France sont téléchargées, puis répliquées sur les 8 départements pour donner 2920 lignes finales à 2 % près.
+- [ ] Environ 309 lignes régionales pour l'Île-de-France, une par semaine de 2021-W01 à la dernière semaine publiée, sont téléchargées, puis répliquées sur les 8 départements pour donner 2472 lignes finales (2026-W49) à 2 % près.
 - [ ] Le fichier contient les champs semaine au format ISO, departement parmi les codes 75 à 95, ira_incidence_regional exprimée en taux pour 100 000 habitants et répliquée sur tous les départements, et source égale à Sentinelles.
-- [ ] La proportion de valeurs manquantes est inférieure à 5 %, c'est-à-dire que la somme des NaN divisée par 2920 fois 2 est inférieure à 0.05, seuil plus élevé car les données régionales hebdomadaires sont parfois incomplètes.
-- [ ] Le fichier data/clean/sentinelles_semaine.csv contient entre 2850 et 2980 lignes selon wc -l.
+- [ ] La proportion de valeurs manquantes est inférieure à 5 %, c'est-à-dire que la somme des NaN divisée par le nombre de lignes fois 2 est inférieure à 0.05, seuil plus élevé car les données régionales hebdomadaires sont parfois incomplètes.
+- [ ] Le fichier data/clean/sentinelles_semaine.csv contient entre 2400 et 2560 lignes selon wc -l.
 - [ ] Les valeurs d'incidence sont toutes supérieures ou égales à 0, ce que vérifie la commande Python indiquée dans la procédure de vérification.
 - [ ] Le fichier tests/test_sentinelles.py contient au moins 5 tests (interface simulée, réplication sur les départements, valeurs manquantes, plages d'incidence supérieures ou égales à 0, idempotence) pour une couverture d'au moins 80 %.
 
 **Comment vérifier**
 
 1. Lancer le script et vérifier qu'il se termine en moins de 3 minutes sans erreur.
-2. Compter les lignes du fichier avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+2. Compter les lignes du fichier avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
 3. Charger le fichier avec pandas et vérifier qu'il contient 8 départements et que l'incidence minimale est supérieure ou égale à 0.
 4. Vérifier que la proportion de valeurs manquantes est inférieure à 5 %.
 5. Lancer pytest et vérifier que les 5 tests au minimum réussissent.
@@ -716,10 +725,14 @@ Télécharger l'incidence hebdomadaire régionale des infections respiratoires a
 python src/ingestion/fetch_sentinelles.py --config config/config.yaml
 wc -l data/clean/sentinelles_semaine.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/clean/sentinelles_semaine.csv"); assert df.departement.nunique()==8; assert df.ira_incidence_regional.min()>=0'
-pytest tests/test_sentinelles.py -v --cov=src/ingestion/fetch_sentinelles
+pytest tests/test_sentinelles.py -v --cov=src.ingestion.fetch_sentinelles
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas la recherche de données d'infections respiratoires à l'échelle départementale. L'usage d'une valeur régionale comme variable approchée est une limite à documenter dans l'article.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -751,14 +764,14 @@ Télécharger le calendrier des vacances scolaires des zones A, B et C depuis da
 - [ ] La commande python src/ingestion/fetch_vacances.py se termine avec le code de sortie 0 en moins de 2 minutes.
 - [ ] Le fichier data/raw/vacances_scolaires.csv contient les zones A, B et C et les dates de vacances de 2020 à 2026, avec data.gouv.fr comme source.
 - [ ] Les 8 départements d'Île-de-France, soit 75, 77, 78, 91, 92, 93, 94 et 95, sont tous associés à la zone C, sans variation entre départements et avec une variation seulement dans le temps.
-- [ ] Le fichier data/clean/vacances_semaine.csv contient 8 départements sur environ 365 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement, zone et vacances de type booléen.
+- [ ] Le fichier data/clean/vacances_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les colonnes semaine, departement, zone et vacances de type booléen.
 - [ ] La colonne zone vaut C sur toutes les lignes du fichier data/clean/vacances_semaine.csv.
 - [ ] Le fichier tests/test_vacances.py contient au moins 4 tests (téléchargement du CSV, association de la zone C aux 8 départements, format booléen, idempotence) pour une couverture d'au moins 80 %.
 
 **Comment vérifier**
 
 1. Lancer le script et vérifier qu'il se termine sans erreur en moins de 2 minutes.
-2. Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+2. Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
 3. Charger le fichier avec pandas et vérifier qu'il contient 8 départements, que la colonne vacances est booléenne et que la zone est toujours C.
 4. Lancer pytest et vérifier que les 4 tests au minimum réussissent.
 
@@ -766,10 +779,14 @@ Télécharger le calendrier des vacances scolaires des zones A, B et C depuis da
 python src/ingestion/fetch_vacances.py
 wc -l data/clean/vacances_semaine.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/clean/vacances_semaine.csv"); assert df.departement.nunique()==8; assert df.vacances.dtype==bool; assert (df.zone=="C").all()'
-pytest tests/test_vacances.py -v --cov=src/ingestion/fetch_vacances
+pytest tests/test_vacances.py -v --cov=src.ingestion.fetch_vacances
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas les vacances des autres régions ni les ponts. Il ne traite que le calendrier scolaire officiel pour l'Île-de-France.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -801,7 +818,7 @@ Générer la liste des jours fériés français de 2020 à 2026 avec le package 
 - [ ] La commande python src/ingestion/generate_feries.py se termine avec le code de sortie 0 en moins de 1 minute.
 - [ ] Le fichier data/raw/jours_feries.csv contient entre 75 et 85 lignes selon wc -l, soit 11 à 12 jours fériés par an sur 7 ans, avec les colonnes date au format AAAA-MM-JJ et nom_ferie.
 - [ ] Le script utilise le package holidays avec import holidays puis fr_holidays = holidays.France(years=range(2020,2027)).
-- [ ] Le fichier data/clean/feries_semaine.csv contient 8 départements sur environ 365 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement et ferie de type booléen.
+- [ ] Le fichier data/clean/feries_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les colonnes semaine, departement et ferie de type booléen.
 - [ ] La colonne ferie vaut vrai si et seulement si la semaine ISO contient au moins un jour férié.
 - [ ] Le fichier tests/test_feries.py contient au moins 4 tests (génération avec holidays, nombre de jours fériés par an d'environ 11 à 12, association à la semaine, format booléen) pour une couverture d'au moins 80 %.
 
@@ -809,7 +826,7 @@ Générer la liste des jours fériés français de 2020 à 2026 avec le package 
 
 1. Lancer le script et vérifier qu'il se termine sans erreur en moins de 1 minute.
 2. Compter les lignes du fichier des jours fériés avec wc -l et vérifier qu'elles sont entre 75 et 85.
-3. Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+3. Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
 4. Charger le fichier hebdomadaire avec pandas et vérifier que la colonne ferie est de type booléen.
 5. Lancer pytest et vérifier que les 4 tests au minimum réussissent.
 
@@ -818,10 +835,14 @@ python src/ingestion/generate_feries.py
 wc -l data/raw/jours_feries.csv
 wc -l data/clean/feries_semaine.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/clean/feries_semaine.csv"); assert df.ferie.dtype==bool'
-pytest tests/test_feries.py -v --cov=src/ingestion/generate_feries
+pytest tests/test_feries.py -v --cov=src.ingestion.generate_feries
 ```
 
 **Hors périmètre :** Ce ticket ne couvre ni les jours fériés propres à l'Alsace-Moselle, ni les ponts, ni les jours de grève. Seul le calendrier national est utilisé.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -855,14 +876,14 @@ Télécharger la population des 8 départements d'Île-de-France par année de 2
 - [ ] La commande python src/ingestion/fetch_population.py --config config/config.yaml se termine avec le code de sortie 0 en moins de 3 minutes.
 - [ ] Le fichier data/raw/population_dept_annee.csv contient 56 lignes de données, soit 8 départements sur 7 ans, avec les colonnes departement, annee, population et population_estimee, et les années complétées sont marquées population_estimee égal à vrai.
 - [ ] Pour chaque année, la somme des populations des 8 départements est comprise entre 11,5 et 13 millions d'habitants, ce que montrent les journaux.
-- [ ] Le fichier data/clean/population_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine au format AAAA-Www, departement, annee et population, la population annuelle étant répliquée sur les 52 ou 53 semaines ISO de l'année.
+- [ ] Le fichier data/clean/population_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les colonnes semaine au format AAAA-Www, departement, annee et population, la population annuelle étant répliquée sur les 52 ou 53 semaines ISO de l'année.
 - [ ] Le contrôle Python qui divise la somme de la colonne population par le nombre de semaines distinctes donne un résultat compris entre 11,5 et 13 millions.
 - [ ] Le fichier tests/test_population.py contient au moins 5 tests (interface ou CSV simulé, somme de population proche de 12 millions, réplication sur 52 ou 53 semaines, complément des années non publiées, idempotence) pour une couverture d'au moins 80 %.
 
 **Comment vérifier**
 
 1. Lancer le script et vérifier qu'il se termine sans erreur en moins de 3 minutes.
-2. Compter les lignes du fichier annuel et du fichier hebdomadaire avec wc -l, et vérifier qu'elles valent 57 (en-tête compris) et entre 2850 et 2980.
+2. Compter les lignes du fichier annuel et du fichier hebdomadaire avec wc -l, et vérifier qu'elles valent 57 (en-tête compris) et entre 2400 et 2560.
 3. Exécuter le contrôle Python sur la somme de population et vérifier qu'il ne lève aucune erreur.
 4. Lancer pytest et vérifier que les 5 tests au minimum réussissent.
 
@@ -871,7 +892,7 @@ python src/ingestion/fetch_population.py --config config/config.yaml
 wc -l data/raw/population_dept_annee.csv
 wc -l data/clean/population_semaine.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/clean/population_semaine.csv"); m=df.population.sum()/df.semaine.nunique(); assert 11.5e6<m<13e6, m'
-pytest tests/test_population.py -v --cov=src/ingestion/fetch_population
+pytest tests/test_population.py -v --cov=src.ingestion.fetch_population
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas la population par classe d'âge ni la population communale, qui est utilisée dans le ticket de pollution. Il se limite aux totaux départementaux annuels.
@@ -879,6 +900,7 @@ pytest tests/test_population.py -v --cov=src/ingestion/fetch_population
 **Révisions :**
 
 - Révision du 10/12/2026 : le contrôle de population était faux (la somme divisée par 365 × 7 donne environ 1,8 million, et non plus de 10 millions) ; il divise désormais par le nombre de semaines ; ajout du traitement des années non encore publiées par l'INSEE et des années à 53 semaines.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -924,7 +946,7 @@ Créer une variable binaire periode_covid valant vrai pour les semaines ISO de 2
 python src/processing/create_covid_indicator.py
 wc -l data/clean/covid_semaine.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/clean/covid_semaine.csv"); assert df.periode_covid.sum()==840; assert df.periode_covid.dtype==bool; assert (df.semaine=="2020-W53").any()'
-pytest tests/test_covid_indicator.py -v --cov=src/processing/create_covid_indicator
+pytest tests/test_covid_indicator.py -v --cov=src.processing.create_covid_indicator
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas la modélisation fine des confinements, par exemple leur intensité semaine par semaine. Il se limite à un indicateur binaire de la période.
@@ -932,6 +954,7 @@ pytest tests/test_covid_indicator.py -v --cov=src/processing/create_covid_indica
 **Révisions :**
 
 - Révision du 10/12/2026 : l'année ISO 2020 compte 53 semaines, il y a donc 840 lignes vraies et non 832 ; l'indicateur est défini sur l'année ISO et non sur les dates civiles ; précision sur son usage (modèles d'apprentissage automatique et sensibilité, mais pas le DLNM principal où il est colinéaire à la spline du temps).
+- Révision du 12/12/2026 : commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -966,7 +989,7 @@ Fusionner les 9 tables nettoyées sur la clé formée du département et de la s
 
 - [ ] La commande python src/processing/merge_data.py se termine avec le code de sortie 0 et produit le fichier data/merged/data_merged.csv.
 - [ ] La fusion utilise la clé formée de departement et de semaine par une jointure à gauche depuis oscour_clean, toutes les lignes de oscour_clean sont préservées et le couple departement, semaine est unique.
-- [ ] Le fichier data/merged/data_merged.csv contient entre 2700 et 2930 lignes, selon le nombre de lignes de oscour_clean après nettoyage, et au moins 20 colonnes dont les 12 colonnes canoniques taux_asthme, pm25_mean, no2_mean, o3_mean, pollen_total, temperature_mean, humidity_mean, ira_incidence_regional, vacances, ferie, periode_covid et population.
+- [ ] Le fichier data/merged/data_merged.csv contient entre 2400 et 2560 lignes (2472 pour 2021-W01 à 2026-W49), selon le nombre de lignes de oscour_clean après nettoyage, et au moins 20 colonnes dont les 12 colonnes canoniques taux_asthme, pm25_mean, no2_mean, o3_mean, pollen_total, temperature_mean, humidity_mean, ira_incidence_regional, vacances, ferie, periode_covid et population.
 - [ ] Le fichier logs/merge_report.log contient le pourcentage de lignes complètes, c'est-à-dire sans aucune valeur manquante, par département, ainsi que le pourcentage de valeurs manquantes par colonne, avec au moins 90 % de lignes complètes attendues hors colonnes de pollen. Le pollen est rapporté à part, sa couverture dépendant de la source retenue dans le ticket PULMO-077.
 - [ ] Les valeurs manquantes sont conservées sans imputation automatique et signalées dans le rapport pour une décision ultérieure.
 - [ ] Le fichier tests/test_merge_data.py contient au moins 5 tests (fusion des clés, préservation des lignes de oscour, gestion des valeurs manquantes, rapport créé, colonnes canoniques présentes) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-058.
@@ -974,7 +997,7 @@ Fusionner les 9 tables nettoyées sur la clé formée du département et de la s
 **Comment vérifier**
 
 1. Lancer le script et vérifier qu'il se termine sans erreur et crée le fichier fusionné.
-2. Compter les lignes avec wc -l et vérifier qu'elles sont entre 2700 et 2930.
+2. Compter les lignes avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
 3. Charger le fichier avec pandas, vérifier qu'il contient au moins 20 colonnes dont les colonnes canoniques, et afficher le pourcentage de lignes complètes.
 4. Lire logs/merge_report.log et vérifier la présence des pourcentages par département et par colonne.
 5. Lancer pytest et vérifier que les 5 tests au minimum réussissent.
@@ -983,7 +1006,7 @@ Fusionner les 9 tables nettoyées sur la clé formée du département et de la s
 python src/processing/merge_data.py
 wc -l data/merged/data_merged.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/merged/data_merged.csv"); cols=["taux_asthme","pm25_mean","no2_mean","o3_mean","pollen_total","temperature_mean","humidity_mean","ira_incidence_regional","vacances","ferie","periode_covid","population"]; assert set(cols)<=set(df.columns); assert df.shape[1]>=20; assert not df.duplicated(["departement","semaine"]).any(); print("Couverture", round(df.drop(columns=[c for c in df.columns if c.startswith("pollen")]).notna().all(axis=1).mean()*100, 1), "%")'
-pytest tests/test_merge_data.py -v --cov=src/processing/merge_data
+pytest tests/test_merge_data.py -v --cov=src.processing.merge_data
 ```
 
 **Hors périmètre :** Ce ticket ne couvre ni l'imputation des valeurs manquantes ni la création de variables dérivées. Ces opérations relèvent des tickets suivants.
@@ -991,6 +1014,7 @@ pytest tests/test_merge_data.py -v --cov=src/processing/merge_data
 **Révisions :**
 
 - Révision du 10/12/2026 : ajout de la table de pollen (#77), soit 9 tables ; fixation des noms de colonnes canoniques (taux_asthme, ferie, etc.) utilisés par tous les tickets suivants, pour supprimer les écarts de noms entre tickets ; contrôle d'unicité de la clé.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -1029,13 +1053,13 @@ Créer les variables dérivées utiles aux modèles, soit les retards des exposi
 - [ ] Les retards autorégressifs taux_asthme_lag1 à taux_asthme_lag4 sont créés, ce qui fait 4 variables, et un test vérifie que taux_asthme_lag1 de la semaine t est égal à taux_asthme de la semaine t moins 1 du même département.
 - [ ] Les variables cycliques sont définies par week_of_year_sin égal à sin(2π fois week_of_year divisé par 52,18) et week_of_year_cos égal à cos(2π fois week_of_year divisé par 52,18).
 - [ ] Les moyennes mobiles pm25_ma2, pm25_ma4, no2_ma2, no2_ma4, o3_ma2 et o3_ma4 sont créées, soit 6 variables calculées comme des moyennes mobiles arrière sur 2 et 4 semaines, c'est-à-dire sur la semaine courante et les semaines précédentes uniquement, et pour chaque département la valeur de chaque variable dérivée à la semaine t ne dépend d'aucune donnée postérieure à t, ce qu'un test vérifie en modifiant les semaines après t et en constatant que la valeur à la semaine t reste identique.
-- [ ] Le fichier data/features/features.csv contient au moins 50 colonnes, variables d'origine comprises, et entre 2650 et 2900 lignes après la suppression des 4 premières semaines de chaque département.
+- [ ] Le fichier data/features/features.csv contient au moins 50 colonnes, variables d'origine comprises, et entre 2370 et 2530 lignes (2440 pour 2021-W05 à 2026-W49) après la suppression des 4 premières semaines de chaque département.
 - [ ] Le fichier docs/features.md contient un tableau indiquant pour chaque variable son nom, sa description, son unité, son type et sa plage attendue, et le fichier tests/test_feature_engineering.py contient au moins 7 tests (retards de pollution, retards de météo, retards autorégressifs, variables cycliques, moyennes mobiles, absence de fuite du futur, idempotence) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-058.
 
 **Comment vérifier**
 
 1. Lancer le script et vérifier qu'il se termine sans erreur et produit le fichier de variables.
-2. Compter les lignes avec wc -l et vérifier qu'elles sont entre 2650 et 2900.
+2. Compter les lignes avec wc -l et vérifier qu'elles sont entre 2370 et 2530.
 3. Charger le fichier avec pandas, vérifier qu'il contient au moins 50 colonnes et que les colonnes pm25_lag4 et taux_asthme_lag1 existent.
 4. Vérifier que docs/features.md décrit chaque colonne du fichier.
 5. Lancer pytest et vérifier que les 7 tests au minimum réussissent.
@@ -1044,7 +1068,7 @@ Créer les variables dérivées utiles aux modèles, soit les retards des exposi
 python src/processing/feature_engineering.py
 wc -l data/features/features.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/features/features.csv"); print("Colonnes", df.shape[1]); assert df.shape[1]>=50; assert {"pm25_lag4","taux_asthme_lag1","taux_asthme_lag4"}<=set(df.columns)'
-pytest tests/test_feature_engineering.py -v --cov=src/processing/feature_engineering
+pytest tests/test_feature_engineering.py -v --cov=src.processing.feature_engineering
 ```
 
 **Hors périmètre :** Ce ticket ne couvre ni la sélection de variables ni l'entraînement des modèles. Il ne fait que construire et documenter les variables candidates.
@@ -1052,6 +1076,7 @@ pytest tests/test_feature_engineering.py -v --cov=src/processing/feature_enginee
 **Révisions :**
 
 - Révision du 10/12/2026 : ajout des retards autorégressifs du taux d'asthme (indispensables pour la prévision, voir #37) et des retards du pollen (#77) ; calculs explicitement faits par département ; premières semaines supprimées plutôt qu'imputées ; critère de longueur de la documentation remplacé par la description de chaque colonne.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -1136,7 +1161,7 @@ Importer dans la base DuckDB les 8 tables à partir des fichiers CSV nettoyés, 
 - [ ] Les 8 tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features sont importées avec COPY INTO ou duckdb.read_csv().
 - [ ] Le fichier logs/import_data.log contient le nombre de lignes importées par table et la comparaison avec le nombre de lignes des fichiers sources donné par wc -l, avec un écart inférieur à 1 %.
 - [ ] La base remplie pulmoai.duckdb pèse moins de 500 Mo, ce que montre la commande du -h.
-- [ ] La requête SELECT COUNT(*) FROM features renvoie un nombre compris entre 2650 et 2900.
+- [ ] La requête SELECT COUNT(*) FROM features renvoie un nombre compris entre 2370 et 2530 (2440 pour 2021-W05 à 2026-W49).
 - [ ] La requête SELECT DISTINCT departement FROM features renvoie les 8 départements.
 - [ ] Le fichier tests/test_import_data.py contient au moins 4 tests (import réussi, nombres de lignes corrects, intégrité des départements, idempotence) pour une couverture d'au moins 80 %.
 
@@ -1153,10 +1178,14 @@ python src/db/import_data.py
 du -h pulmoai.duckdb
 duckdb pulmoai.duckdb -c 'SELECT COUNT(*) FROM features'
 duckdb pulmoai.duckdb -c 'SELECT DISTINCT departement FROM features'
-pytest tests/test_import_data.py -v --cov=src/db/import_data
+pytest tests/test_import_data.py -v --cov=src.db.import_data
 ```
 
 **Hors périmètre :** Ce ticket ne couvre ni l'optimisation des requêtes, ni la mise à jour hebdomadaire des données, qui sera traitée dans le ticket d'automatisation.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -1192,7 +1221,7 @@ Produire un notebook d'analyse de qualité des données et un rapport PDF qui re
 - [ ] Le notebook contient un tableau du pourcentage de valeurs manquantes pour au moins 20 variables et une carte de chaleur des valeurs manquantes par département et par variable.
 - [ ] Les valeurs aberrantes sont identifiées par variable avec la méthode du score Z supérieur à 3 et avec la méthode de l'écart interquartile (Q1 moins 1,5 fois l'écart, Q3 plus 1,5 fois l'écart), et leur proportion est rapportée, une proportion inférieure à 1 % étant l'objectif.
 - [ ] Les lignes de valeurs masquées ou nulles traitées dans PULMO-008 sont comptées selon qu'elles ont été imputées, exclues ou signalées, le pourcentage par département est rapporté et l'impact sur les analyses est interprété.
-- [ ] La couverture temporelle par département est calculée sur les 365 semaines théoriques de 2020 à 2026, avec une couverture d'au moins 95 % visée en Île-de-France.
+- [ ] La couverture temporelle par département est calculée sur la période publiée (2021-W01 à la dernière semaine publiée), avec une couverture d'au moins 95 % visée en Île-de-France, et rapportée aussi sur les 366 semaines théoriques de 2020 à 2026.
 - [ ] Au moins 10 graphiques sont enregistrés dans docs/figures/, dont des histogrammes de distributions, des boîtes à moustaches par département, la carte de chaleur des valeurs manquantes et des nuages de points des valeurs aberrantes.
 - [ ] Le rapport docs/rapports/rapport_qualite_eda.pdf est généré avec nbconvert vers le format pdf, compte au moins 15 pages et contient une section « Conclusions et décisions » qui recommande les variables à exclure ou à imputer.
 
@@ -1211,6 +1240,10 @@ pdfinfo docs/rapports/rapport_qualite_eda.pdf | grep Pages
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas l'analyse des relations entre la pollution et la santé, qui fait l'objet des tickets d'analyse suivants. Il se limite à la qualité des données.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -1234,7 +1267,7 @@ Décomposer les séries d'asthme et de pollution en tendance, saison et résidu 
 - Créer le notebook notebooks/02_saisonnalite.ipynb exécutable de bout en bout en moins de 5 minutes.
 - Appliquer la décomposition STL (Seasonal-Trend decomposition using Loess, c'est-à-dire séparation d'une série en tendance, saison et résidu par lissage local) avec statsmodels.tsa.seasonal.STL au taux d'asthme et aux polluants PM2.5, NO2 et O3 agrégés pour l'Île-de-France, avec une période saisonnière de 52 semaines.
 - Identifier les pics saisonniers à partir de la composante saisonnière et les rapprocher de la pollution et de la météo.
-- Comparer les périodes avant le Covid, pendant le Covid de 2020 à 2021 et après le Covid de 2022 à 2026, avec des moyennes mobiles sur 4 semaines et un test de Kruskal et Wallis, test non paramétrique de comparaison de plusieurs groupes.
+- Comparer la période du Covid couverte par les données (2021, Odissé commençant en 2021-W01) et la période après le Covid (2022 à 2026), avec des moyennes mobiles sur 4 semaines et un test de Kruskal et Wallis, test non paramétrique de comparaison de plusieurs groupes.
 - Estimer la tendance du taux d'asthme par une régression linéaire sur le temps et tracer l'autocorrélation (ACF) et l'autocorrélation partielle (PACF).
 - Enregistrer les graphiques dans docs/figures/.
 
@@ -1243,7 +1276,7 @@ Décomposer les séries d'asthme et de pollution en tendance, saison et résidu 
 - [ ] Le notebook notebooks/02_saisonnalite.ipynb s'exécute de bout en bout en moins de 5 minutes.
 - [ ] La décomposition STL est réalisée avec statsmodels.tsa.seasonal.STL sur le taux d'asthme et sur PM2.5, NO2 et O3 agrégés pour l'Île-de-France, avec une période saisonnière de 52 semaines, et produit des graphiques de tendance, de saison et de résidu.
 - [ ] Les pics du taux d'asthme sont identifiés par les semaines où la composante saisonnière est maximale, leurs périodes sont documentées quelles qu'elles soient, et leur lien avec la pollution et la météo est examiné par corrélation.
-- [ ] La comparaison des périodes affiche les moyennes mobiles sur 4 semaines du taux d'asthme avant le Covid, pendant le Covid de 2020 à 2021 et après le Covid de 2022 à 2026, la période avant le Covid étant 2018 à 2019 si les données existent et le début de 2020 sinon, avec un test de Kruskal et Wallis dont la valeur p est rapportée avec un seuil de 0,05.
+- [ ] La comparaison des périodes affiche les moyennes mobiles sur 4 semaines du taux d'asthme pendant le Covid (2021) et après le Covid (2022 à 2026), l'absence de données avant le Covid (Odissé commence en 2021-W01) étant signalée, avec un test de Kruskal et Wallis dont la valeur p est rapportée avec un seuil de 0,05.
 - [ ] La tendance est estimée par régression linéaire du taux d'asthme sur le temps, avec la pente et sa valeur p rapportées, et son interprétation est notée comme augmentation, diminution ou stabilité selon le résultat observé.
 - [ ] Les graphiques d'autocorrélation et d'autocorrélation partielle du taux d'asthme sont produits, l'autocorrélation aux retards de 1 à 4 semaines est identifiée et son implication pour le contrôle temporel des modèles est expliquée.
 - [ ] Au moins 8 graphiques sont enregistrés dans docs/figures/, dont les décompositions STL, les comparaisons de périodes, les tendances et les graphiques d'autocorrélation.
@@ -1262,6 +1295,10 @@ grep -E '(septembre|rentrée|hiver|pic)' notebooks/02_saisonnalite.ipynb
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas la modélisation de l'effet de la pollution, qui est traitée dans les tickets du modèle à retards distribués non linéaires. Il ne fait qu'explorer la saisonnalité et les tendances.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -1385,7 +1422,7 @@ Comparer les distributions de l'asthme, de la pollution et de la météo entre l
 - Tracer par département les boîtes à moustaches du taux d'asthme, de PM2.5, de NO2, d'O3, de la température et de l'humidité.
 - Appliquer le test de Kruskal et Wallis, test non paramétrique qui compare plusieurs groupes, avec scipy.stats.kruskal sur le taux d'asthme entre les 8 départements.
 - Calculer pour chaque département un score Z agrégé, moyenne des scores Z du taux d'asthme, de la pollution et de la météo, et lister les départements dont ce score dépasse 2.
-- Produire des cartes choroplèthes, c'est-à-dire colorées selon une valeur par territoire, avec folium ou geopandas, pour les moyennes de 2020 à 2026 du taux d'asthme et de PM2.5.
+- Produire des cartes choroplèthes, c'est-à-dire colorées selon une valeur par territoire, avec folium ou geopandas, pour les moyennes de 2021 à 2026 du taux d'asthme et de PM2.5.
 - Enregistrer les graphiques et cartes dans docs/figures/.
 
 **Critères de validation**
@@ -1394,7 +1431,7 @@ Comparer les distributions de l'asthme, de la pollution et de la météo entre l
 - [ ] Les boîtes à moustaches du taux d'asthme, de PM2.5, de NO2, d'O3, de la température et de l'humidité sont tracées par département, soit 6 variables pour 8 départements, sous forme de 48 boîtes ou de 6 graphiques multiples.
 - [ ] Le test scipy.stats.kruskal est appliqué au taux d'asthme entre les 8 départements, sa valeur p est calculée et rapportée, et les différences sont déclarées significatives si la valeur p est inférieure à 0,05, quel que soit le résultat observé.
 - [ ] Le score Z agrégé, moyenne des scores Z du taux d'asthme, de la pollution et de la météo, est calculé pour les 8 départements et les départements dont le score dépasse 2 sont listés, quels qu'ils soient.
-- [ ] Des cartes choroplèthes réalisées avec folium ou geopandas présentent les moyennes de 2020 à 2026 du taux d'asthme et de PM2.5 par département à partir des contours des départements d'Île-de-France, et sont enregistrées dans docs/figures/ au format html ou png.
+- [ ] Des cartes choroplèthes réalisées avec folium ou geopandas présentent les moyennes de 2021 à 2026 du taux d'asthme et de PM2.5 par département à partir des contours des départements d'Île-de-France, et sont enregistrées dans docs/figures/ au format html ou png.
 - [ ] Au moins 10 graphiques sont enregistrés dans docs/figures/, dont des boîtes à moustaches, des cartes, des nuages de points entre départements et une carte de chaleur des corrélations spatiales.
 
 **Comment vérifier**
@@ -1411,6 +1448,10 @@ grep -E '(Kruskal|atypique|hétérogénéité)' notebooks/05_interdept.ipynb
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas l'explication causale des différences entre départements ni la modélisation spatiale. Il décrit et compare seulement les départements.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -1461,7 +1502,7 @@ python src/models/prepare_dlnm_data.py
 ls data/dlnm/dept_*.csv | wc -l
 wc -l data/dlnm/dept_75.csv
 python -c 'import pandas as pd; df=pd.read_csv("data/dlnm/dept_75.csv"); assert df.shape[1]==15; assert (df.time.diff().dropna()==1).all()'
-pytest tests/test_prepare_dlnm.py -v --cov=src/models/prepare_dlnm_data
+pytest tests/test_prepare_dlnm.py -v --cov=src.models.prepare_dlnm_data
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas l'ajustement des modèles, qui est fait en R dans les tickets suivants. Il n'applique pas la transformation logarithmique et se contente de la recommander dans la documentation.
@@ -1469,6 +1510,7 @@ pytest tests/test_prepare_dlnm.py -v --cov=src/models/prepare_dlnm_data
 **Révisions :**
 
 - Révision du 10/12/2026 : le DLNM construit lui-même les retards avec crossbasis, l'export fournit donc les séries brutes complètes (sans perdre les premières semaines) plutôt que 25 colonnes de retards ; ajout de time et du pollen ; noms canoniques (taux_asthme, ferie) ; séquence de semaines sans trou.
+- Révision du 12/12/2026 : commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.
 
 ---
 
@@ -1797,7 +1839,7 @@ Réajuster les modèles DLNM avec des variantes méthodologiques et quantifier l
 
 - Écrire le script R src/models/dlnm_sensitivity.R qui reprend la spécification des modèles principaux des tickets PULMO-027 (splines) et PULMO-029 (exposition linéaire), en réutilisant la fonction build_crossbasis du ticket PULMO-026.
 - Mesurer deux quantités pour chaque variante : l'effet cumulé pour 10 µg/m³ des modèles à exposition linéaire (cumul_log du ticket PULMO-029), et, pour les variantes qui touchent la forme de l'exposition, le multiplicateur cumulé des modèles splines au 75e centile régional du polluant par rapport au niveau de référence du ticket PULMO-028.
-- Période Covid : réajuster les modèles en excluant les semaines où periode_covid vaut TRUE (2020 et 2021), puis en ajoutant l'indicateur periode_covid au modèle.
+- Période Covid : réajuster les modèles en excluant les semaines où periode_covid vaut TRUE (2021 dans les données, Odissé commençant en 2021-W01), puis en ajoutant l'indicateur periode_covid au modèle.
 - Spline du temps : réajuster avec 2 puis 4 degrés de liberté par an, en plus du choix principal lu dans la configuration.
 - Forme de l'exposition : réajuster les modèles splines avec 2 puis 4 degrés de liberté pour l'exposition, en plus du choix principal.
 - Retards : réajuster avec des retards maximaux de 2 puis 3 semaines, en plus du choix principal à 4 semaines, avec un degré de polynôme de retard égal au minimum entre le degré principal et le retard maximal, et avec un polynôme de degré 1 au lieu de 2.
@@ -1836,6 +1878,7 @@ Rscript -e 'testthat::test_file("tests/test_dlnm_sensitivity.R")'
 **Révisions :**
 
 - Révision du 10/12/2026 : avec le paramétrage d'origine (polynôme de degré 4), les variantes à 2 ou 3 semaines de retard ne pouvaient pas être ajustées ; le degré est désormais borné par le retard maximal. Ajout des variantes sur la spline du temps, sur l'indicateur Covid (retiré du modèle principal) et sur le pollen ; distinction entre l'effet linéaire pour 10 µg/m³ et l'effet spline au 75e centile.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -2009,7 +2052,7 @@ grep -E '(Gasparrini|PSAS|EQIS)' docs/rapport_dlnm.tex docs/rapport_dlnm.md | wc
 
 **Contexte**
 
-Pour évaluer honnêtement un modèle de prévision, il faut le tester sur des périodes qu'il n'a jamais vues. Avec des séries temporelles, un tirage au hasard fuiterait l'information du futur vers l'entraînement. Ce ticket sépare donc les données de façon chronologique, avec les années ISO 2020 à 2024 pour l'entraînement et 2025 à la dernière semaine publiée de 2026 pour le test, et il contrôle qu'il n'y a aucune fuite temporelle.
+Pour évaluer honnêtement un modèle de prévision, il faut le tester sur des périodes qu'il n'a jamais vues. Avec des séries temporelles, un tirage au hasard fuiterait l'information du futur vers l'entraînement. Ce ticket sépare donc les données de façon chronologique, avec les années ISO 2021 à 2024 pour l'entraînement et 2025 à la dernière semaine publiée de 2026 pour le test, et il contrôle qu'il n'y a aucune fuite temporelle.
 
 **Objectif**
 
@@ -2018,7 +2061,7 @@ Découper le fichier des variables en un jeu d'entraînement et un jeu de test c
 **Tâches**
 
 - Écrire le script Python src/models/split_data.py qui lit le fichier data/features/features.csv.
-- Séparer les données avec les semaines de 2020-W01 à 2024-W52 pour l'entraînement et de 2025-W01 à la dernière semaine disponible pour le test, les bornes étant lues dans config/config.yaml, puis enregistrer data/models/train.csv et data/models/test.csv.
+- Séparer les données avec les semaines de 2021-W05 (première semaine après la suppression des 4 premières semaines par PULMO-017) à 2024-W52 pour l'entraînement et de 2025-W01 à la dernière semaine disponible pour le test, les bornes étant lues dans config/config.yaml, puis enregistrer data/models/train.csv et data/models/test.csv.
 - Vérifier automatiquement que la dernière semaine du jeu d'entraînement précède strictement la première semaine du jeu de test, en comparant des dates (lundi de chaque semaine) et non des chaînes de caractères.
 - Calculer les moyennes et les écarts types du taux d'asthme, des polluants PM2.5, NO2 et O3 et de la température dans chaque jeu, et comparer leurs distributions avec le test de Kolmogorov-Smirnov, qui mesure si deux échantillons suivent la même loi.
 - Enregistrer ces statistiques dans le fichier logs/split_stats.log.
@@ -2027,11 +2070,11 @@ Découper le fichier des variables en un jeu d'entraînement et un jeu de test c
 **Critères de validation**
 
 - [ ] La commande python src/models/split_data.py se termine avec le code de sortie 0 et produit les fichiers data/models/train.csv et data/models/test.csv.
-- [ ] Le jeu d'entraînement contient les semaines de 2020-W01 à 2024-W52, soit 261 semaines (l'année ISO 2020 en compte 53) moins les 4 premières supprimées par la construction des retards, pour 8 départements, soit environ 2050 lignes, et le jeu de test contient les semaines de 2025-W01 à la dernière semaine disponible, soit environ 100 semaines pour 8 départements et environ 800 lignes.
+- [ ] Le jeu d'entraînement contient les semaines de 2021-W05 à 2024-W52, soit les 208 semaines de 2021 à 2024 moins les 4 premières supprimées par la construction des retards, donc 204 semaines pour 8 départements, soit 1632 lignes, et le jeu de test contient les semaines de 2025-W01 à la dernière semaine disponible, soit environ 100 semaines pour 8 départements et environ 800 lignes.
 - [ ] La part de lignes d'entraînement est calculée et enregistrée dans le journal, et elle est comprise entre 65 % et 85 % du total.
 - [ ] La vérification automatique du script confirme que la plus grande semaine du jeu d'entraînement est strictement antérieure à la plus petite semaine du jeu de test.
 - [ ] Le fichier logs/split_stats.log contient les moyennes et écarts types du taux d'asthme, de PM2.5, de NO2, d'O3 et de la température pour chaque jeu, ainsi que le résultat du test de Kolmogorov-Smirnov, une valeur p inférieure ou égale à 0,05 produisant un avertissement non bloquant.
-- [ ] Le fichier data/models/train.csv compte entre 1900 et 2100 lignes selon le nettoyage appliqué après la construction des variables, et le fichier data/models/test.csv compte entre 750 et 850 lignes.
+- [ ] Le fichier data/models/train.csv compte entre 1550 et 1700 lignes selon le nettoyage appliqué après la construction des variables, et le fichier data/models/test.csv compte entre 750 et 850 lignes.
 - [ ] Les tests pytest de tests/test_split_data.py sont au nombre d'au moins 5 et vérifient la part d'entraînement, l'absence de fuite temporelle, la création des fichiers, l'identité des colonnes entre les deux jeux et le calcul des statistiques.
 - [ ] La couverture de code des tests est supérieure ou égale à 80 %.
 
@@ -2056,6 +2099,7 @@ pytest tests/test_split_data.py -v
 **Révisions :**
 
 - Révision du 10/12/2026 : format de semaine AAAA-Www ; prise en compte des 53 semaines de 2020 et des semaines de fin 2026 non encore publiées ; comparaison des semaines par dates et non par chaînes.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -2539,7 +2583,7 @@ Construire des intervalles de prédiction à 90 % par prédiction conforme avec 
 **Tâches**
 
 - Écrire le script Python src/models/conformal_prediction.py qui charge les jeux de données et les meilleurs hyperparamètres du ticket PULMO-038.
-- Réentraîner un XGBoost avec ces hyperparamètres sur les semaines 2020-W01 à 2023-W52, et réserver les semaines 2024-W01 à 2024-W52 comme jeu de calibration, le jeu de test restant celui du ticket PULMO-035.
+- Réentraîner un XGBoost avec ces hyperparamètres sur les semaines 2021-W05 à 2023-W52, et réserver les semaines 2024-W01 à 2024-W52 comme jeu de calibration, le jeu de test restant celui du ticket PULMO-035.
 - Utiliser l'API de la version de MAPIE épinglée dans requirements.txt : avec MAPIE 1.0 ou supérieure, SplitConformalRegressor(estimator=modele, confidence_level=0.9, prefit=True), puis conformalize(X_calib, y_calib) et predict_interval(X_test). Avec une version antérieure, l'équivalent MapieRegressor(cv='prefit') ajusté sur le jeu de calibration. La version utilisée est documentée.
 - Calculer les intervalles sur l'échelle de la cible log(taux_asthme + 1), puis les ramener à l'échelle du taux par transformation inverse, ce qui conserve la couverture.
 - Calculer la couverture empirique et la largeur moyenne des intervalles sur le jeu de test, globalement et par trimestre pour voir si la couverture se dégrade avec le temps.
@@ -2549,7 +2593,7 @@ Construire des intervalles de prédiction à 90 % par prédiction conforme avec 
 **Critères de validation**
 
 - [ ] La commande python src/models/conformal_prediction.py se termine avec le code de sortie 0 en moins de 10 minutes.
-- [ ] Le modèle de base est entraîné uniquement sur 2020-W01 à 2023-W52, la calibration utilise uniquement 2024-W01 à 2024-W52, et un test vérifie qu'aucune semaine de calibration ou de test n'a servi à l'entraînement du modèle de base.
+- [ ] Le modèle de base est entraîné uniquement sur 2021-W05 à 2023-W52, la calibration utilise uniquement 2024-W01 à 2024-W52, et un test vérifie qu'aucune semaine de calibration ou de test n'a servi à l'entraînement du modèle de base.
 - [ ] La prédiction conforme est réalisée avec SplitConformalRegressor de MAPIE 1.0 ou supérieure, ou avec son équivalent cv='prefit' d'une version antérieure, au niveau de confiance de 90 %, et la version de MAPIE est enregistrée dans les métadonnées.
 - [ ] La couverture empirique sur le jeu de test est calculée comme la moyenne de (y_test supérieur ou égal à la borne basse) et (y_test inférieur ou égal à la borne haute), avec un objectif de 88 à 92 %, la valeur observée étant rapportée telle quelle, ainsi que la couverture par trimestre.
 - [ ] Le fichier models/uncertainty_comparison.csv compte 2 lignes de données, quantile_regression et conformal_prediction, avec les colonnes method, coverage_pct et interval_width_mean, la largeur étant exprimée en taux pour 100 000 passages, et la largeur moyenne des intervalles des deux méthodes est comparée.
@@ -2578,6 +2622,7 @@ pytest tests/test_conformal_prediction.py -v
 **Révisions :**
 
 - Révision du 10/12/2026 : la méthode « plus » avec TimeSeriesSplit, ou cv='prefit' calibré sur les données d'entraînement, ne garantit pas la couverture ; un jeu de calibration temporel (2024) est désormais réservé ; MapieRegressor a été remplacé dans MAPIE 1.0, l'API dépend donc de la version épinglée ; le test sur la couverture réelle est retiré des tests unitaires.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -3133,7 +3178,7 @@ Implémenter la page d'accueil avec la description du projet, des avertissements
 
 - [ ] Le fichier src/frontend/pages/accueil.py définit render_page() qui affiche st.title('PulmoAI') puis une description en Markdown d'au moins 150 mots qui présente le contexte de la pollution et de la santé respiratoire en Île-de-France, les sources de données, le modèle d'apprentissage automatique et le modèle causal.
 - [ ] Le bloc st.warning intitulé Avertissements contient au moins 3 points choisis parmi les suivants : outil de recherche et non de diagnostic, agrégation par département et par semaine et non individuelle, absence de remplacement d'un avis médical, limite liée à l'usage de taux et non d'effectifs, biais écologique, avec une typographie rouge ou orange lisible.
-- [ ] Quatre colonnes créées avec st.columns(4) affichent les indicateurs Départements valant 8 avec la mention Île-de-France, Période valant 2020-2026 avec la mention environ 365 semaines, l'erreur absolue moyenne de test lue dans models/xgboost_final_metrics.csv du ticket PULMO-039 avec la mention taux pour 100 000, et la couverture de l'intervalle à 90 % lue dans models/xgboost_quantiles_metrics.csv du ticket PULMO-043.
+- [ ] Quatre colonnes créées avec st.columns(4) affichent les indicateurs Départements valant 8 avec la mention Île-de-France, Période valant 2021-2026 avec la mention du nombre de semaines publiées (309 pour 2026-W49), l'erreur absolue moyenne de test lue dans models/xgboost_final_metrics.csv du ticket PULMO-039 avec la mention taux pour 100 000, et la couverture de l'intervalle à 90 % lue dans models/xgboost_quantiles_metrics.csv du ticket PULMO-043.
 - [ ] Trois boutons nommés Explorer carte risque, Voir évolution temporelle et Analyser explicabilité SHAP mettent à jour st.session_state.page vers la page correspondante au clic puis relancent l'application.
 - [ ] Le pied de page HTML est placé en bas de la page avec une petite police, il cite Santé publique France pour OSCOUR, Atmo France pour la pollution et Copernicus ERA5 pour la météo, il indique que les données sont ouvertes, que le modèle est expérimental et que la licence est MIT, et il contient les liens vers les sources.
 - [ ] Le fichier tests/test_accueil_page.py contient au moins 4 tests qui vérifient que render_page() est appelable, que les avertissements sont présents dans le texte, que les métriques sont chargées et que les sources sont citées dans le pied de page, avec une couverture d'au moins 70 %.
@@ -3153,6 +3198,10 @@ pytest tests/test_accueil_page.py -v
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas les pages de carte, d'évolution et d'explicabilité, ni le calcul des métriques des modèles, qui sont produits par d'autres tickets et seulement lus ici.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -3225,7 +3274,7 @@ streamlit run src/frontend/app.py
 
 **Contexte**
 
-Pour juger la qualité d'un modèle et comprendre la dynamique saisonnière de l'asthme, il faut comparer sur la même période le taux observé et le taux prédit. Cette comparaison n'est honnête que sur des semaines que le modèle n'a pas vues à l'entraînement : sur 2020 à 2024, les prédictions sont « dans l'échantillon » et paraissent meilleures qu'elles ne le sont. La page affiche donc par défaut la période de test (2025 et 2026) et signale visuellement les semaines d'entraînement si l'utilisateur les inclut. Elle affiche aussi l'évolution des polluants PM2.5, NO2 et O3 et marque les événements importants comme les confinements de 2020. La bande d'incertitude montre l'intervalle de prédiction à 90 % issu des modèles de quantiles. Les données et les prédictions viennent directement de la couche de services du ticket PULMO-078.
+Pour juger la qualité d'un modèle et comprendre la dynamique saisonnière de l'asthme, il faut comparer sur la même période le taux observé et le taux prédit. Cette comparaison n'est honnête que sur des semaines que le modèle n'a pas vues à l'entraînement : sur 2021 à 2024, les prédictions sont « dans l'échantillon » et paraissent meilleures qu'elles ne le sont. La page affiche donc par défaut la période de test (2025 et 2026) et signale visuellement les semaines d'entraînement si l'utilisateur les inclut. Elle affiche aussi l'évolution des polluants PM2.5, NO2 et O3 et marque les événements importants comme le confinement régional de mars 2021 (les confinements de 2020 précèdent les données). La bande d'incertitude montre l'intervalle de prédiction à 90 % issu des modèles de quantiles. Les données et les prédictions viennent directement de la couche de services du ticket PULMO-078.
 
 **Objectif**
 
@@ -3249,7 +3298,7 @@ Implémenter la page d'évolution temporelle avec un graphique principal des tau
 - [ ] Pour chaque semaine de la période, la prédiction est obtenue avec predict(departement, semaine), qui renvoie le taux prédit et l'intervalle_prediction_90, et l'ensemble est mis en cache avec @st.cache_data.
 - [ ] Le graphique principal est une figure plotly.graph_objects.Figure avec une courbe Observé en lignes et marqueurs, une courbe Prédit XGBoost, une borne basse au quantile 5 % en bleu clair sans légende et une borne haute au quantile 95 % remplie avec fill='tonexty' et la couleur rgba(0,100,200,0.2) nommée IP 90 %, avec titre et axes renseignés.
 - [ ] Les semaines de la période d'entraînement (jusqu'à 2024-W52), si elles sont affichées, sont couvertes par une zone grisée annotée « Période d'entraînement : prédictions dans l'échantillon », ajoutée avec fig.add_vrect.
-- [ ] Trois graphiques secondaires en sous-figures sur 3 lignes montrent PM2.5, NO2 et O3 avec un axe horizontal partagé en semaines, et les événements comme la première période de confinement en 2020-W12 et la deuxième en 2020-W44 sont annotés avec fig.add_vline en pointillés et un texte lorsqu'ils sont dans la période affichée, ainsi que les pics de pollution au dessus d'un seuil.
+- [ ] Trois graphiques secondaires en sous-figures sur 3 lignes montrent PM2.5, NO2 et O3 avec un axe horizontal partagé en semaines, et les événements comme le confinement régional de mars 2021 en 2021-W11 sont annotés avec fig.add_vline en pointillés et un texte lorsqu'ils sont dans la période affichée, ainsi que les pics de pollution au dessus d'un seuil.
 - [ ] Le bouton st.download_button('Télécharger données CSV') propose le fichier pulmoai_evolution_ suivi du département, du début et de la fin, tandis que le chargement d'une année de données et de prédictions prend moins de 5 secondes avec st.spinner('Chargement données et prédictions...') affiché.
 - [ ] Le fichier tests/test_evolution_page.py contient au moins 7 tests qui vérifient que render_page() est appelable, que la couche de services est simulée, que les graphiques sont générés, que la zone d'entraînement est ajoutée quand la période la recouvre, que les annotations sont présentes et que l'export CSV fonctionne, avec une couverture d'au moins 70 %.
 
@@ -3273,6 +3322,7 @@ streamlit run src/frontend/app.py
 
 - Révision du 10/12/2026 : la période par défaut (2024) faisait partie de l'entraînement, la page s'ouvre désormais sur la période de test et grise la période d'entraînement ; « intervalle de confiance » corrigé en « intervalle de prédiction » ; premier confinement daté en 2020-W12.
 - Révision du 10/12/2026 (2) : hébergement gratuit sans API séparée, les données et prédictions viennent de la couche de services (#78) au lieu de /v1/data et /v1/predict.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -3651,7 +3701,7 @@ Rédiger le guide docs/guide_utilisateur.md d'au moins 80 lignes avec la navigat
 - [ ] La section des cas d'usage détaille au moins 4 scénarios : consulter le risque de Paris pour la semaine 2024-W10 en passant par la carte, le département 75 et la lecture du taux et de l'intervalle, comparer les départements 75 et 77 dans la page d'évolution et interpréter les écarts, analyser la tendance 2024 sur la période complète et repérer les pics, et comprendre une prédiction avec les valeurs SHAP de la pollution et de la météo.
 - [ ] La section des avertissements compte au moins 30 lignes et indique que l'outil est un outil de recherche non clinique, que les prédictions sont agrégées par département et par semaine et non individuelles, qu'elles ne remplacent pas un avis médical, que les données sont des taux et non des effectifs, qu'il existe un biais écologique et des incertitudes statistiques, et que les utilisateurs visés sont les chercheurs, les étudiants et les professionnels de santé publique.
 - [ ] Le glossaire définit au moins 15 termes, dont le taux pour 100 000 passages, l'intervalle de confiance à 90 %, les valeurs SHAP, les polluants PM2.5, NO2 et O3, le département, la semaine ISO, XGBoost, DLNM, OSCOUR, Atmo et ERA5.
-- [ ] La foire aux questions contient au moins 10 questions avec leurs réponses, qui précisent la période couverte de 2020 à 2026, les 8 départements d'Île-de-France, l'usage du modèle XGBoost, la précision mesurée par l'erreur absolue moyenne, les sources Santé publique France, Atmo et ERA5, la possibilité de télécharger les données en CSV, le caractère historique et non temps réel, le sens de l'intervalle à 90 %, les limites liées aux taux agrégés et au biais écologique, et l'adresse de contact pulmoai@example.com.
+- [ ] La foire aux questions contient au moins 10 questions avec leurs réponses, qui précisent la période couverte de 2021 à 2026, les 8 départements d'Île-de-France, l'usage du modèle XGBoost, la précision mesurée par l'erreur absolue moyenne, les sources Santé publique France, Atmo et ERA5, la possibilité de télécharger les données en CSV, le caractère historique et non temps réel, le sens de l'intervalle à 90 %, les limites liées aux taux agrégés et au biais écologique, et l'adresse de contact pulmoai@example.com.
 
 **Comment vérifier**
 
@@ -3669,6 +3719,10 @@ grep -c -i -E "(avertissement|limitation|ne remplace pas)" docs/guide_utilisateu
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas la documentation technique, traitée par le ticket PULMO-061, ni le développement de l'application elle-même.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -3700,11 +3754,11 @@ Rédiger le document docs/methodologie.md qui synthétise les méthodes, les ré
 **Critères de validation**
 
 - [ ] Le fichier docs/methodologie.md existe et contient les sections Objectifs, Données, Préprocessing, Méthodes DLNM, Méthodes ML, Résultats synthèse, Validation, Limitations et Références.
-- [ ] La section Données décrit les sources, soit OSCOUR avec le taux hebdomadaire d'asthme aux urgences pour 8 départements d'Île-de-France de 2020 à 2026 et environ 2900 lignes, la source de pollution retenue au ticket PULMO-009 avec PM2.5, NO2 et O3 quotidiens agrégés par semaine, le pollen du ticket PULMO-077, ERA5 avec la température et l'humidité relative calculée à partir du point de rosée, horaires et agrégées par semaine, Sentinelles pour les infections respiratoires aiguës, et elle indique la volumétrie, la période, la granularité et les limites des données ouvertes, dont l'usage de taux et non d'effectifs.
+- [ ] La section Données décrit les sources, soit OSCOUR avec le taux hebdomadaire d'asthme aux urgences pour 8 départements d'Île-de-France de 2021 à 2026 et environ 2470 lignes (2440 après la construction des retards), la source de pollution retenue au ticket PULMO-009 avec PM2.5, NO2 et O3 quotidiens agrégés par semaine, le pollen du ticket PULMO-077, ERA5 avec la température et l'humidité relative calculée à partir du point de rosée, horaires et agrégées par semaine, Sentinelles pour les infections respiratoires aiguës, et elle indique la volumétrie, la période, la granularité et les limites des données ouvertes, dont l'usage de taux et non d'effectifs.
 - [ ] La section Méthodes DLNM contient les équations en LaTeX de la formulation de la cross-basis avec les paramètres réellement retenus au ticket PULMO-026 (par défaut ns(polluant, df=3) pour l'exposition et un polynôme de degré 2 pour le retard, sur 0 à 4 semaines), le modèle gaussien sur log(taux + 1), la spline du temps avec le nombre de degrés de liberté par an retenu, le contrôle des variables de confusion que sont la température, l'humidité, la tendance et la saisonnalité, les infections respiratoires aiguës, le pollen, les vacances et les jours fériés, le traitement de la période Covid en analyse de sensibilité, le niveau de référence, les 24 modèles issus de 8 départements et 3 polluants, les modèles à exposition linéaire utilisés pour les multiplicateurs pour 10 µg/m³, et la méta-analyse avec metafor::rma (REML, correction de Knapp et Hartung), le test de Cochran Q, la statistique I au carré et la méta-analyse multivariée des courbes.
-- [ ] La section Méthodes ML décrit la tâche de prévision à une semaine et sa cible log(taux + 1), la séparation temporelle entre 2020 à 2024 pour l'entraînement et 2025 à 2026 pour le test (environ 71 % et 29 %), les références de comparaison que sont la prévision naïve et le modèle linéaire généralisé, la régression XGBoost avec les retards autorégressifs, l'optimisation par recherche sur grille avec des découpages temporels sur les semaines, la validation spatio-temporelle en laissant un département de côté (LODO), la régression par quantiles Q5, Q50 et Q95, la prédiction conforme avec un jeu de calibration temporel, l'explicateur SHAP TreeExplainer, et les métriques MAE, RMSE, R carré et MAPE.
+- [ ] La section Méthodes ML décrit la tâche de prévision à une semaine et sa cible log(taux + 1), la séparation temporelle entre 2021 à 2024 pour l'entraînement et 2025 à 2026 pour le test (environ 67 % et 33 %), les références de comparaison que sont la prévision naïve et le modèle linéaire généralisé, la régression XGBoost avec les retards autorégressifs, l'optimisation par recherche sur grille avec des découpages temporels sur les semaines, la validation spatio-temporelle en laissant un département de côté (LODO), la régression par quantiles Q5, Q50 et Q95, la prédiction conforme avec un jeu de calibration temporel, l'explicateur SHAP TreeExplainer, et les métriques MAE, RMSE, R carré et MAPE.
 - [ ] La section Résultats synthèse présente le tableau des multiplicateurs poolés pour PM2.5, NO2 et O3 pour 10 µg/m³ avec leur intervalle de confiance à 95 %, les performances XGBoost avec la MAE de test, la RMSE et le R carré lus dans models/xgboost_final_metrics.csv ainsi que l'amélioration en pourcentage par rapport aux références, la couverture de l'intervalle à 90 % lue dans models/xgboost_quantiles_metrics.csv et models/uncertainty_comparison.csv, les 5 variables SHAP les plus importantes et la MAE de la validation spatiale comparée à celle de la validation temporelle.
-- [ ] La section Limitations traite l'usage de taux pour 100 000 passages dont le dénominateur est l'activité des urgences toutes causes, la maille hebdomadaire qui fait perdre la variabilité quotidienne et rend ambigu l'ordre entre exposition et passage au sein d'une même semaine, le biais écologique du niveau départemental, l'usage d'une incidence régionale des infections respiratoires répliquée sur les départements, l'absence de données individuelles sur les comorbidités, l'âge et le tabac, le caractère atypique de la période Covid de 2020 et 2021, l'incertitude de la généralisation hors Île-de-France et le caractère statistique et non causal du modèle d'apprentissage automatique et de ses valeurs SHAP.
+- [ ] La section Limitations traite l'usage de taux pour 100 000 passages dont le dénominateur est l'activité des urgences toutes causes, la maille hebdomadaire qui fait perdre la variabilité quotidienne et rend ambigu l'ordre entre exposition et passage au sein d'une même semaine, le biais écologique du niveau départemental, l'usage d'une incidence régionale des infections respiratoires répliquée sur les départements, l'absence de données individuelles sur les comorbidités, l'âge et le tabac, le caractère atypique de la période Covid de 2021 (2020 n'étant pas couverte par les données), l'incertitude de la généralisation hors Île-de-France et le caractère statistique et non causal du modèle d'apprentissage automatique et de ses valeurs SHAP.
 - [ ] La section Références cite au moins 20 sources au format APA ou Vancouver, dont les articles de Gasparrini sur dlnm et sur la méta-analyse multivariée, les rapports de Santé publique France sur la pollution et la santé, Atkinson pour les méta-analyses, les lignes directrices de l'Organisation mondiale de la santé et de l'Agence européenne pour l'environnement, Chen 2016 pour XGBoost, Lundberg 2017 pour SHAP, la documentation de MAPIE sur la prédiction conforme et les documentations de pandas et scikit-learn.
 - [ ] Les paramètres décrits dans le document (degrés de liberté, degré du polynôme de retard, découpage temporel) sont identiques à ceux de config/config.yaml, ce que vérifie une relecture croisée.
 
@@ -3728,6 +3782,7 @@ grep -E "(Gasparrini|SPF|PSAS|XGBoost|SHAP)" docs/methodologie.md | wc -l
 **Révisions :**
 
 - Révision du 10/12/2026 : le document décrivait une autre méthode que les tickets (polynôme de degré 2 contre 4, découpage 80/20, « jour de la semaine » sans objet en données hebdomadaires, variable de pression jamais téléchargée) ; il reprend désormais la méthode corrigée et vérifie la cohérence avec config.yaml ; ajout du pollen, de la tâche de prévision et de limites supplémentaires.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -4038,7 +4093,7 @@ Adapter les scripts d'ingestion, de fusion et de construction des variables pour
 **Critères de validation**
 
 - [ ] Les scripts src/ingestion/fetch_oscour.py, fetch_atmo.py, fetch_era5.py et fetch_pollen.py acceptent --region ARA, avec les départements 01, 03, 07, 15, 26, 38, 42, 43, 63, 69, 73 et 74 et la Métropole de Lyon sous le code utilisé par Odissé (à vérifier, par exemple 69M), et une grille météorologique étendue de 44 à 47 degrés de latitude nord et de 2 à 7,5 degrés de longitude est.
-- [ ] Les fichiers data/raw/oscour_ara.csv d'environ 4750 lignes, soit 13 entités par environ 366 semaines, pollution_ara.csv, pollen_ara.csv et meteo_ara.csv sont produits, ainsi que l'incidence régionale des infections respiratoires aiguës d'Auvergne-Rhône-Alpes du réseau Sentinelles (et non un substitut d'une autre région), le calendrier des vacances (toute la région est en zone A, la variable ne varie donc que dans le temps) et la population des départements de l'INSEE.
+- [ ] Les fichiers data/raw/oscour_ara.csv d'environ 4000 lignes, soit 13 entités par environ 309 semaines (2021-W01 à la dernière semaine publiée), pollution_ara.csv, pollen_ara.csv et meteo_ara.csv sont produits, ainsi que l'incidence régionale des infections respiratoires aiguës d'Auvergne-Rhône-Alpes du réseau Sentinelles (et non un substitut d'une autre région), le calendrier des vacances (toute la région est en zone A, la variable ne varie donc que dans le temps) et la population des départements de l'INSEE.
 - [ ] Le script src/processing/fusion_ara.py joint les 9 tables sur la clé département et semaine, produit features_ara.csv d'environ 4700 lignes et d'au moins 50 colonnes avec les noms canoniques, et importe les données dans data/duckdb/pulmoai_ara.duckdb ou dans une table features_ara de la base principale pulmoai.duckdb.
 - [ ] Les variables sont construites avec les retards de 0 à 4 semaines pour la pollution et la météo, les retards autorégressifs du taux, les variables cycliques et les moyennes mobiles, comme pour l'Île-de-France.
 - [ ] Le notebook notebooks/ara_01_qualite.ipynb réalise l'analyse exploratoire et rapporte la part de valeurs manquantes, la part de valeurs aberrantes et la couverture des départements, avec pour objectifs moins de 5 %, moins de 1 % et au moins 90 %, et le rapport docs/rapports/qualite_ara.md est rédigé.
@@ -4064,6 +4119,7 @@ jupyter nbconvert --execute --to notebook notebooks/ara_01_qualite.ipynb
 **Révisions :**
 
 - Révision du 10/12/2026 : noms de scripts alignés sur ceux du produit minimal viable (fetch_atmo.py, fetch_era5.py au lieu de fetch_pollution.py, fetch_meteo.py) ; ajout du pollen et des retards autorégressifs ; incidence Sentinelles propre à la région au lieu d'un substitut francilien ; toute la région est en zone A ; 9 tables et noms canoniques.
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 
@@ -4093,7 +4149,7 @@ Entraîner un modèle XGBoost sur les 21 départements des deux régions, le val
 
 **Critères de validation**
 
-- [ ] Le fichier data/features/features_multi.csv contient environ 7800 lignes, soit 2920 pour l'Île-de-France et 4880 pour Auvergne-Rhône-Alpes, avec les colonnes region valant IDF ou ARA et densite_urbaine valant urbain_dense, periurbain ou rural, calculées à partir de la densité de population par kilomètre carré.
+- [ ] Le fichier data/features/features_multi.csv contient environ 6400 lignes, soit 2440 pour l'Île-de-France et environ 3970 pour Auvergne-Rhône-Alpes (13 entités sur environ 305 semaines), avec les colonnes region valant IDF ou ARA et densite_urbaine valant urbain_dense, periurbain ou rural, calculées à partir de la densité de population par kilomètre carré.
 - [ ] Le script src/models/train_xgboost_multi.py entraîne le modèle sur features_multi.csv avec des hyperparamètres optimisés par GridSearch et TimeSeriesSplit, inclut les variables region et densite_urbaine et sauvegarde models/xgboost_multi_v1.pkl.
 - [ ] Le script src/models/validate_spatial_multi.py réalise la validation LODO sur 21 départements, soit 8 d'Île-de-France et 13 d'Auvergne-Rhône-Alpes, et produit l'erreur absolue moyenne par département dans models/spatial_cv_multi_metrics_by_fold.csv ainsi que l'erreur moyenne agrégée par région.
 - [ ] Le rapport compare l'erreur absolue moyenne de l'Île-de-France avec le modèle multi-régions à celle du modèle d'Île-de-France seule, et l'écart relatif est rapporté tel que mesuré, qu'il s'agisse d'une dégradation ou d'une amélioration.
@@ -4118,6 +4174,10 @@ wc -l docs/multi_regions_model.md
 ```
 
 **Hors périmètre :** Ce ticket ne couvre pas l'ingestion des données de la seconde région, traitée par le ticket PULMO-069, ni le déploiement du modèle multi-régions dans l'interface.
+
+**Révisions :**
+
+- Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu'à partir de 2021-W01 (PULMO-006), la période d'étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).
 
 ---
 

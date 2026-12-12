@@ -9,14 +9,14 @@ taches:
   - Créer le notebook notebooks/02_saisonnalite.ipynb exécutable de bout en bout en moins de 5 minutes.
   - Appliquer la décomposition STL (Seasonal-Trend decomposition using Loess, c'est-à-dire séparation d'une série en tendance, saison et résidu par lissage local) avec statsmodels.tsa.seasonal.STL au taux d'asthme et aux polluants PM2.5, NO2 et O3 agrégés pour l'Île-de-France, avec une période saisonnière de 52 semaines.
   - Identifier les pics saisonniers à partir de la composante saisonnière et les rapprocher de la pollution et de la météo.
-  - Comparer les périodes avant le Covid, pendant le Covid de 2020 à 2021 et après le Covid de 2022 à 2026, avec des moyennes mobiles sur 4 semaines et un test de Kruskal et Wallis, test non paramétrique de comparaison de plusieurs groupes.
+  - Comparer la période du Covid couverte par les données (2021, Odissé commençant en 2021-W01) et la période après le Covid (2022 à 2026), avec des moyennes mobiles sur 4 semaines et un test de Kruskal et Wallis, test non paramétrique de comparaison de plusieurs groupes.
   - Estimer la tendance du taux d'asthme par une régression linéaire sur le temps et tracer l'autocorrélation (ACF) et l'autocorrélation partielle (PACF).
   - Enregistrer les graphiques dans docs/figures/.
 criteres:
   - Le notebook notebooks/02_saisonnalite.ipynb s'exécute de bout en bout en moins de 5 minutes.
   - La décomposition STL est réalisée avec statsmodels.tsa.seasonal.STL sur le taux d'asthme et sur PM2.5, NO2 et O3 agrégés pour l'Île-de-France, avec une période saisonnière de 52 semaines, et produit des graphiques de tendance, de saison et de résidu.
   - Les pics du taux d'asthme sont identifiés par les semaines où la composante saisonnière est maximale, leurs périodes sont documentées quelles qu'elles soient, et leur lien avec la pollution et la météo est examiné par corrélation.
-  - La comparaison des périodes affiche les moyennes mobiles sur 4 semaines du taux d'asthme avant le Covid, pendant le Covid de 2020 à 2021 et après le Covid de 2022 à 2026, la période avant le Covid étant 2018 à 2019 si les données existent et le début de 2020 sinon, avec un test de Kruskal et Wallis dont la valeur p est rapportée avec un seuil de 0,05.
+  - La comparaison des périodes affiche les moyennes mobiles sur 4 semaines du taux d'asthme pendant le Covid (2021) et après le Covid (2022 à 2026), l'absence de données avant le Covid (Odissé commence en 2021-W01) étant signalée, avec un test de Kruskal et Wallis dont la valeur p est rapportée avec un seuil de 0,05.
   - La tendance est estimée par régression linéaire du taux d'asthme sur le temps, avec la pente et sa valeur p rapportées, et son interprétation est notée comme augmentation, diminution ou stabilité selon le résultat observé.
   - Les graphiques d'autocorrélation et d'autocorrélation partielle du taux d'asthme sont produits, l'autocorrélation aux retards de 1 à 4 semaines est identifiée et son implication pour le contrôle temporel des modèles est expliquée.
   - Au moins 8 graphiques sont enregistrés dans docs/figures/, dont les décompositions STL, les comparaisons de périodes, les tendances et les graphiques d'autocorrélation.
@@ -36,3 +36,5 @@ estimation: M
 priorite: MVP
 jalon: M3
 dod: Le notebook est livré et s'exécute sans erreur, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

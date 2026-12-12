@@ -15,19 +15,19 @@ criteres:
   - La commande python src/ingestion/fetch_vacances.py se termine avec le code de sortie 0 en moins de 2 minutes.
   - Le fichier data/raw/vacances_scolaires.csv contient les zones A, B et C et les dates de vacances de 2020 à 2026, avec data.gouv.fr comme source.
   - Les 8 départements d'Île-de-France, soit 75, 77, 78, 91, 92, 93, 94 et 95, sont tous associés à la zone C, sans variation entre départements et avec une variation seulement dans le temps.
-  - Le fichier data/clean/vacances_semaine.csv contient 8 départements sur environ 365 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement, zone et vacances de type booléen.
+  - Le fichier data/clean/vacances_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les colonnes semaine, departement, zone et vacances de type booléen.
   - La colonne zone vaut C sur toutes les lignes du fichier data/clean/vacances_semaine.csv.
   - Le fichier tests/test_vacances.py contient au moins 4 tests (téléchargement du CSV, association de la zone C aux 8 départements, format booléen, idempotence) pour une couverture d'au moins 80 %.
 verification:
   - Lancer le script et vérifier qu'il se termine sans erreur en moins de 2 minutes.
-  - Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+  - Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
   - Charger le fichier avec pandas et vérifier qu'il contient 8 départements, que la colonne vacances est booléenne et que la zone est toujours C.
   - Lancer pytest et vérifier que les 4 tests au minimum réussissent.
 commandes:
   - python src/ingestion/fetch_vacances.py
   - wc -l data/clean/vacances_semaine.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/clean/vacances_semaine.csv"); assert df.departement.nunique()==8; assert df.vacances.dtype==bool; assert (df.zone=="C").all()'
-  - pytest tests/test_vacances.py -v --cov=src/ingestion/fetch_vacances
+  - pytest tests/test_vacances.py -v --cov=src.ingestion.fetch_vacances
 hors_perimetre: |
   Ce ticket ne couvre pas les vacances des autres régions ni les ponts. Il ne traite que le calendrier scolaire officiel pour l'Île-de-France.
 dependances: [PULMO-005]
@@ -35,3 +35,5 @@ estimation: S
 priorite: MVP
 jalon: M1
 dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

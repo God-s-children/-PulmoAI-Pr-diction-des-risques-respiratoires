@@ -4,11 +4,11 @@ epic: 3-Pollu
 contexte: |
   La pollution de l'air est l'exposition principale étudiée par PulmoAI. Les données sanitaires sont hebdomadaires et départementales, il faut donc des concentrations quotidiennes de particules fines PM2.5, de dioxyde d'azote NO2 et d'ozone O3 agrégées dans l'espace et dans le temps pour obtenir des séries comparables, sans introduire de biais par des semaines trop peu documentées. Avant de coder, il faut vérifier que la source visée fournit bien des concentrations et pas seulement des indices de qualité de l'air.
 objectif: |
-  Vérifier la source des concentrations, télécharger les concentrations quotidiennes de PM2.5, de NO2 et d'O3 pour l'Île-de-France de 2020 à 2026, puis les agréger par département et par semaine dans data/clean/pollution_semaine.csv.
+  Vérifier la source des concentrations, télécharger les concentrations quotidiennes de PM2.5, de NO2 et d'O3 pour l'Île-de-France de 2021 à 2026, puis les agréger par département et par semaine dans data/clean/pollution_semaine.csv.
 taches:
   - Interroger l'interface Atmo Data et vérifier si elle fournit des concentrations quotidiennes en microgrammes par mètre cube par commune ou par station pour PM2.5, NO2 et O3, ou seulement l'indice ATMO et ses sous-indices par classes. Sauvegarder un échantillon dans data/api_tests/atmo_sample.json.
   - Rédiger docs/decisions/source_pollution.md avec le résultat. Si Atmo Data ne fournit pas de concentrations, retenir une alternative documentée, par exemple les données ouvertes d'Airparif (concentrations mesurées ou modélisées) ou la réanalyse européenne de qualité de l'air de Copernicus CAMS (grille d'environ 0,1 degré).
-  - Implémenter src/ingestion/fetch_atmo.py pour télécharger, depuis la source retenue, les concentrations quotidiennes de PM2.5, NO2 et O3 pour l'Île-de-France de 2020 à 2026. Le nom du script est conservé même si la source finale est Airparif ou CAMS.
+  - Implémenter src/ingestion/fetch_atmo.py pour télécharger, depuis la source retenue, les concentrations quotidiennes de PM2.5, NO2 et O3 pour l'Île-de-France de 2021 à 2026. Le nom du script est conservé même si la source finale est Airparif ou CAMS.
   - Implémenter src/processing/aggregate_pollution.py pour passer de la commune, de la station ou de la maille au département, par une moyenne pondérée par la population communale tirée de src/data/population_communes_idf.csv (INSEE) pour des données communales, ou par la surface d'intersection pour des données en grille.
   - Prévoir un repli sur la moyenne simple si la pondération échoue et consigner ce repli dans les journaux.
   - Agréger les valeurs quotidiennes par semaine ISO du lundi au dimanche avec une moyenne arithmétique, qui vaut NaN, c'est-à-dire valeur manquante, si moins de 4 jours sont disponibles dans la semaine. Aucune imputation n'est faite à ce stade.
@@ -17,17 +17,17 @@ taches:
 criteres:
   - Le document docs/decisions/source_pollution.md indique la nature des données de la source testée (concentrations ou indices), la source retenue, sa résolution spatiale et temporelle, et ses limites.
   - Le pipeline complet formé de src/ingestion/fetch_atmo.py puis de src/processing/aggregate_pollution.py se termine sans erreur en moins de 15 minutes au total, hors premier téléchargement d'une réanalyse CAMS si cette source est retenue.
-  - Avant l'agrégation hebdomadaire, chaque combinaison de polluant et de département couvre au moins 95 % des jours de 2020 à 2026, ce que montrent les journaux.
+  - Avant l'agrégation hebdomadaire, chaque combinaison de polluant et de département couvre au moins 95 % des jours de la période d'étude (2021-W01 à la dernière semaine publiée), ce que montrent les journaux.
   - L'agrégation spatiale utilise une moyenne pondérée par la population communale ou par la surface, ou une moyenne simple si la pondération échoue, ce repli étant documenté dans les journaux.
   - L'agrégation temporelle calcule la moyenne de chaque polluant par semaine ISO du lundi au dimanche et donne NaN si moins de 4 jours sont disponibles dans la semaine.
-  - Le fichier data/clean/pollution_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les 8 colonnes semaine au format AAAA-Www, departement, pm25_mean, no2_mean, o3_mean, pm25_std, no2_std et o3_std.
+  - Le fichier data/clean/pollution_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les 8 colonnes semaine au format AAAA-Www, departement, pm25_mean, no2_mean, o3_mean, pm25_std, no2_std et o3_std.
   - La proportion de valeurs manquantes après agrégation est inférieure à 3 %, c'est-à-dire que la somme des valeurs manquantes des 6 colonnes numériques divisée par le nombre de lignes multiplié par 6 est inférieure à 0.03.
   - Les plages physiques sont vérifiées avec les bornes de 0 à 150 microgrammes par mètre cube pour PM2.5, de 0 à 200 pour NO2 et de 0 à 180 pour O3, et les valeurs au-delà du 99,9e percentile sont signalées dans les journaux.
   - Le fichier tests/test_pollution.py contient au moins 7 tests (interface simulée, agrégation spatiale, agrégation temporelle, plages, valeurs manquantes conservées en NaN, idempotence, couverture) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-057.
 verification:
   - Lire docs/decisions/source_pollution.md et vérifier que la source retenue fournit bien des concentrations.
   - Lancer les deux scripts à la suite, relever la durée totale et vérifier qu'elle est inférieure à 15 minutes.
-  - Compter les lignes du fichier produit avec wc -l et vérifier que le résultat est compris entre 2850 et 2980.
+  - Compter les lignes du fichier produit avec wc -l et vérifier que le résultat est compris entre 2400 et 2560.
   - Charger le fichier avec pandas et vérifier qu'il contient 8 colonnes et que la proportion de valeurs manquantes est inférieure à 3 %.
   - Lire les journaux pour confirmer la couverture quotidienne d'au moins 95 % et l'éventuel repli sur la moyenne simple.
   - Lancer pytest et vérifier que les 7 tests au minimum réussissent.
@@ -45,3 +45,4 @@ jalon: M1-M2
 dod: Le pipeline de pollution est livré, la source est documentée, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : ajout d''une vérification préalable de la source (Atmo Data peut ne fournir que des indices et non des concentrations) avec alternatives Airparif ou CAMS ; agrégation par surface pour les données en grille ; absence d''imputation explicitée ; calcul du taux de valeurs manquantes rapporté au nombre réel de lignes.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

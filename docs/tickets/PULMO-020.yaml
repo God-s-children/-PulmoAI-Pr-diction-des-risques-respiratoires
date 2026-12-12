@@ -17,7 +17,7 @@ criteres:
   - Le notebook contient un tableau du pourcentage de valeurs manquantes pour au moins 20 variables et une carte de chaleur des valeurs manquantes par département et par variable.
   - Les valeurs aberrantes sont identifiées par variable avec la méthode du score Z supérieur à 3 et avec la méthode de l'écart interquartile (Q1 moins 1,5 fois l'écart, Q3 plus 1,5 fois l'écart), et leur proportion est rapportée, une proportion inférieure à 1 % étant l'objectif.
   - Les lignes de valeurs masquées ou nulles traitées dans PULMO-008 sont comptées selon qu'elles ont été imputées, exclues ou signalées, le pourcentage par département est rapporté et l'impact sur les analyses est interprété.
-  - La couverture temporelle par département est calculée sur les 365 semaines théoriques de 2020 à 2026, avec une couverture d'au moins 95 % visée en Île-de-France.
+  - La couverture temporelle par département est calculée sur la période publiée (2021-W01 à la dernière semaine publiée), avec une couverture d'au moins 95 % visée en Île-de-France, et rapportée aussi sur les 366 semaines théoriques de 2020 à 2026.
   - Au moins 10 graphiques sont enregistrés dans docs/figures/, dont des histogrammes de distributions, des boîtes à moustaches par département, la carte de chaleur des valeurs manquantes et des nuages de points des valeurs aberrantes.
   - Le rapport docs/rapports/rapport_qualite_eda.pdf est généré avec nbconvert vers le format pdf, compte au moins 15 pages et contient une section « Conclusions et décisions » qui recommande les variables à exclure ou à imputer.
 verification:
@@ -37,3 +37,5 @@ estimation: M
 priorite: MVP
 jalon: M3
 dod: Le notebook et le rapport sont livrés, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

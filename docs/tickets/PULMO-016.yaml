@@ -16,13 +16,13 @@ taches:
 criteres:
   - La commande python src/processing/merge_data.py se termine avec le code de sortie 0 et produit le fichier data/merged/data_merged.csv.
   - La fusion utilise la clé formée de departement et de semaine par une jointure à gauche depuis oscour_clean, toutes les lignes de oscour_clean sont préservées et le couple departement, semaine est unique.
-  - Le fichier data/merged/data_merged.csv contient entre 2700 et 2930 lignes, selon le nombre de lignes de oscour_clean après nettoyage, et au moins 20 colonnes dont les 12 colonnes canoniques taux_asthme, pm25_mean, no2_mean, o3_mean, pollen_total, temperature_mean, humidity_mean, ira_incidence_regional, vacances, ferie, periode_covid et population.
+  - Le fichier data/merged/data_merged.csv contient entre 2400 et 2560 lignes (2472 pour 2021-W01 à 2026-W49), selon le nombre de lignes de oscour_clean après nettoyage, et au moins 20 colonnes dont les 12 colonnes canoniques taux_asthme, pm25_mean, no2_mean, o3_mean, pollen_total, temperature_mean, humidity_mean, ira_incidence_regional, vacances, ferie, periode_covid et population.
   - Le fichier logs/merge_report.log contient le pourcentage de lignes complètes, c'est-à-dire sans aucune valeur manquante, par département, ainsi que le pourcentage de valeurs manquantes par colonne, avec au moins 90 % de lignes complètes attendues hors colonnes de pollen. Le pollen est rapporté à part, sa couverture dépendant de la source retenue dans le ticket PULMO-077.
   - Les valeurs manquantes sont conservées sans imputation automatique et signalées dans le rapport pour une décision ultérieure.
   - Le fichier tests/test_merge_data.py contient au moins 5 tests (fusion des clés, préservation des lignes de oscour, gestion des valeurs manquantes, rapport créé, colonnes canoniques présentes) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-058.
 verification:
   - Lancer le script et vérifier qu'il se termine sans erreur et crée le fichier fusionné.
-  - Compter les lignes avec wc -l et vérifier qu'elles sont entre 2700 et 2930.
+  - Compter les lignes avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
   - Charger le fichier avec pandas, vérifier qu'il contient au moins 20 colonnes dont les colonnes canoniques, et afficher le pourcentage de lignes complètes.
   - Lire logs/merge_report.log et vérifier la présence des pourcentages par département et par colonne.
   - Lancer pytest et vérifier que les 5 tests au minimum réussissent.
@@ -30,7 +30,7 @@ commandes:
   - python src/processing/merge_data.py
   - wc -l data/merged/data_merged.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/merged/data_merged.csv"); cols=["taux_asthme","pm25_mean","no2_mean","o3_mean","pollen_total","temperature_mean","humidity_mean","ira_incidence_regional","vacances","ferie","periode_covid","population"]; assert set(cols)<=set(df.columns); assert df.shape[1]>=20; assert not df.duplicated(["departement","semaine"]).any(); print("Couverture", round(df.drop(columns=[c for c in df.columns if c.startswith("pollen")]).notna().all(axis=1).mean()*100, 1), "%")'
-  - pytest tests/test_merge_data.py -v --cov=src/processing/merge_data
+  - pytest tests/test_merge_data.py -v --cov=src.processing.merge_data
 hors_perimetre: |
   Ce ticket ne couvre ni l'imputation des valeurs manquantes ni la création de variables dérivées. Ces opérations relèvent des tickets suivants.
 dependances: [PULMO-008, PULMO-009, PULMO-010, PULMO-011, PULMO-012, PULMO-013, PULMO-014, PULMO-015, PULMO-077]
@@ -40,3 +40,4 @@ jalon: M2
 dod: Le script de fusion est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : ajout de la table de pollen (#77), soit 9 tables ; fixation des noms de colonnes canoniques (taux_asthme, ferie, etc.) utilisés par tous les tickets suivants, pour supprimer les écarts de noms entre tickets ; contrôle d''unicité de la clé.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

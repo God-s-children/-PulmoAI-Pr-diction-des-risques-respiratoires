@@ -4,10 +4,10 @@ epic: 2-Sanit
 contexte: |
   Les taux hebdomadaires de passages aux urgences pour asthme constituent la variable à expliquer de tout le projet. Odissé les publie par département et par semaine, en taux pour 100 000 passages aux urgences, pour la classe d'âge « Tous âges ». Un téléchargement automatisé, fiable face aux pannes réseau et reproductible, est la première brique du pipeline de données.
 objectif: |
-  Écrire un script Python qui télécharge, pour les 8 départements d'Île-de-France et pour les semaines de 2020 à 2026, le taux de passages pour asthme, de façon robuste, idempotente et journalisée.
+  Écrire un script Python qui télécharge, pour les 8 départements d'Île-de-France et pour les semaines de 2021 à 2026, le taux de passages pour asthme, de façon robuste, idempotente et journalisée.
 taches:
-  - Implémenter src/ingestion/fetch_oscour.py pour télécharger via l'interface d'Odissé le champ taux_passages_asthme_sau, pour les départements 75, 77, 78, 91, 92, 93, 94 et 95, de la semaine ISO 2020-W01 à la dernière semaine publiée, pour la classe d'âge « Tous âges ».
-  - Noter que les années 2020 et 2026 comptent 53 semaines ISO, soit au plus 366 semaines sur la période, et que les dernières semaines de 2026 ne sont pas encore publiées.
+  - Implémenter src/ingestion/fetch_oscour.py pour télécharger via l'interface d'Odissé le champ taux_passages_asthme_sau, pour les départements 75, 77, 78, 91, 92, 93, 94 et 95, de la semaine ISO 2021-W01, première semaine publiée par Odissé, à la dernière semaine publiée, pour la classe d'âge « Tous âges ».
+  - Noter qu'Odissé ne publie rien avant 2021-W01, que l'année ISO 2026 compte 53 semaines et que les dernières semaines de 2026 ne sont pas encore publiées, soit environ 309 semaines sur la période (2021-W01 à 2026-W49).
   - Lire les paramètres depuis config/config.yaml grâce à l'option --config.
   - Ajouter une reprise automatique avec attente croissante, c'est-à-dire quatre tentatives espacées de 4, 8, 16 et 32 secondes en cas d'échec réseau, d'erreur 429 ou d'erreur 5xx.
   - Garantir l'idempotence, c'est-à-dire qu'une seconde exécution sur les mêmes données sources produit exactement le même fichier data/raw/oscour/oscour_brut.csv, trié par departement puis par semaine.
@@ -15,7 +15,7 @@ taches:
   - Écrire les tests dans tests/test_fetch_oscour.py avec une interface simulée.
 criteres:
   - La commande python src/ingestion/fetch_oscour.py --config config/config.yaml se termine avec le code de sortie 0 en moins de 5 minutes.
-  - Le fichier data/raw/oscour/oscour_brut.csv contient entre 2860 et 2980 lignes selon wc -l, soit 8 départements multipliés par environ 360 à 366 semaines selon la dernière semaine publiée.
+  - Le fichier data/raw/oscour/oscour_brut.csv contient entre 2400 et 2560 lignes selon wc -l, soit 8 départements multipliés par environ 300 à 320 semaines selon la dernière semaine publiée (2472 lignes pour 2021-W01 à 2026-W49).
   - Le fichier contient les champs semaine au format ISO 8601 AAAA-Www comme 2026-W49, departement parmi les codes 75 à 95 stockés en chaîne de 2 caractères, sursaud_cl_age_gene égal à « Tous âges », taux_passages_asthme_sau décimal supérieur ou égal à 0 et date_complet qui est le lundi de la semaine au format AAAA-MM-JJ.
   - Les valeurs manquantes représentent moins de 2 % des cellules, ce que vérifie un calcul pandas qui affiche une valeur inférieure à 0.02.
   - Deux exécutions successives, à quelques minutes d'intervalle, produisent des fichiers data/raw/oscour/oscour_brut.csv dont les empreintes md5sum sont identiques. Une différence due à une révision des données par Santé publique France entre deux exécutions éloignées n'est pas une erreur et est signalée dans les journaux.
@@ -24,20 +24,20 @@ criteres:
   - Le fichier tests/test_fetch_oscour.py contient au moins 5 tests (configuration valide, interface simulée avec réponse 200, interface simulée avec erreur 500 et reprise, idempotence, valeurs manquantes) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-057.
 verification:
   - Lancer le script, relever sa durée et compter les lignes du fichier produit avec wc -l.
-  - Charger le fichier avec pandas et vérifier qu'il contient 8 départements, au moins 350 semaines distinctes et des semaines au format AAAA-Www.
+  - Charger le fichier avec pandas et vérifier qu'il contient 8 départements, au moins 300 semaines distinctes et des semaines au format AAAA-Www.
   - Calculer la proportion de valeurs manquantes et vérifier qu'elle est inférieure à 0.02.
   - Lancer le script deux fois en enregistrant à chaque fois l'empreinte md5sum, puis comparer les deux empreintes avec diff.
   - Relire les journaux et le test d'adresse invalide pour confirmer les intervalles de reprise.
 commandes:
   - python src/ingestion/fetch_oscour.py --config config/config.yaml
   - wc -l data/raw/oscour/oscour_brut.csv
-  - 'python -c ''import pandas as pd; df=pd.read_csv("data/raw/oscour/oscour_brut.csv", dtype={"departement": str}); assert df.departement.nunique()==8; assert df.semaine.nunique()>=350; assert df.semaine.str.match(r"^\d{4}-W\d{2}$").all()'''
+  - 'python -c ''import pandas as pd; df=pd.read_csv("data/raw/oscour/oscour_brut.csv", dtype={"departement": str}); assert df.departement.nunique()==8; assert df.semaine.nunique()>=300; assert df.semaine.str.match(r"^\d{4}-W\d{2}$").all()'''
   - python -c 'import pandas as pd; df=pd.read_csv("data/raw/oscour/oscour_brut.csv"); print(df.isna().sum().sum()/(df.shape[0]*df.shape[1]))'
   - md5sum data/raw/oscour/oscour_brut.csv > /tmp/md5_1
   - python src/ingestion/fetch_oscour.py --config config/config.yaml
   - md5sum data/raw/oscour/oscour_brut.csv > /tmp/md5_2
   - diff /tmp/md5_1 /tmp/md5_2
-  - pytest tests/test_fetch_oscour.py -v --cov=src/ingestion/fetch_oscour
+  - pytest tests/test_fetch_oscour.py -v --cov=src.ingestion.fetch_oscour
 hors_perimetre: |
   Ce ticket ne couvre pas le nettoyage des données, ni la détection des valeurs aberrantes, ni le téléchargement des autres classes d'âge. Ces sujets sont traités dans les tickets suivants.
 dependances: [PULMO-005, PULMO-006]
@@ -47,3 +47,4 @@ jalon: M1
 dod: Le script de téléchargement est en place, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : format de semaine unifié en ISO 8601 AAAA-Www (au lieu de AAAA-Sww) pour tout le projet ; prise en compte des 53 semaines de 2020 et 2026 et des semaines de fin 2026 non encore publiées ; idempotence précisée face aux révisions de données par Santé publique France ; codes de départements en chaînes.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

@@ -19,11 +19,11 @@ criteres:
   - Les lignes dont le taux est nul ou absent, ou égal à une valeur sentinelle, sont comptées par département, puis traitées selon la proportion observée, c'est-à-dire par imputation par la médiane du département en dessous de 2 %, par exclusion des lignes entre 2 % et 5 %, et par conservation avec une colonne is_masked au-dessus de 5 %, et la décision figure dans la section « Traitement valeurs masquées » du rapport.
   - Le rapport docs/rapports/qualite_oscour.md compte au moins 80 lignes et contient les sections Couverture par département, Valeurs manquantes, Valeurs aberrantes, Valeurs masquées et traitement, et Départements exclus, avec des tableaux Markdown donnant par département le nombre de valeurs manquantes, d'outliers, de valeurs masquées et le pourcentage de couverture.
   - Un département est exclu si sa couverture est inférieure à 80 %, la liste figure dans la section « Départements exclus » du rapport et aucun département d'Île-de-France n'est attendu dans cette liste, tous devant dépasser 85 % de couverture.
-  - Le fichier data/clean/oscour_clean.csv contient entre 2800 et 2920 lignes après traitement des valeurs masquées et son empreinte md5sum diffère de celle de oscour_brut.csv.
+  - Le fichier data/clean/oscour_clean.csv contient entre 2400 et 2560 lignes après traitement des valeurs masquées et son empreinte md5sum diffère de celle de oscour_brut.csv.
   - Le fichier tests/test_clean_oscour.py contient au moins 6 tests (cohérence temporelle, outliers par score Z, règle des effectifs inférieurs à 11, rapport créé, départements conservés, idempotence du nettoyage) pour une couverture d'au moins 80 %.
 verification:
   - Lancer le script et vérifier qu'il se termine sans erreur et crée le fichier propre.
-  - Compter les lignes du fichier propre avec wc -l et du rapport avec wc -l, et vérifier les seuils de 2800 à 2920 et de 80 lignes minimum.
+  - Compter les lignes du fichier propre avec wc -l et du rapport avec wc -l, et vérifier les seuils de 2400 à 2560 et de 80 lignes minimum.
   - Rechercher avec grep la section Départements exclus du rapport et lire la liste qu'elle contient.
   - Calculer la proportion d'outliers et vérifier qu'elle est inférieure à 1 %.
   - Lancer pytest avec mesure de couverture et vérifier que les 6 tests au minimum réussissent.
@@ -33,7 +33,7 @@ commandes:
   - wc -l docs/rapports/qualite_oscour.md
   - grep 'Départements exclus' docs/rapports/qualite_oscour.md
   - python -c 'import pandas as pd; df=pd.read_csv("data/clean/oscour_clean.csv"); assert df.is_outlier.mean()<0.01'
-  - pytest tests/test_clean_oscour.py -v --cov=src/processing/clean_oscour
+  - pytest tests/test_clean_oscour.py -v --cov=src.processing.clean_oscour
 hors_perimetre: |
   Ce ticket ne couvre pas la fusion avec les données de pollution ou de météo, ni la construction de variables dérivées. Il ne traite que le nettoyage des données sanitaires.
 dependances: [PULMO-007]
@@ -41,3 +41,5 @@ estimation: M
 priorite: MVP
 jalon: M2
 dod: Le script de nettoyage et le rapport de qualité sont livrés, les tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'
