@@ -44,9 +44,9 @@ chemins:
 dlnm:
   lags_max: 4               # retards de 0 à 4 semaines
   argvar_fun: ns            # spline naturelle sur l'exposition
-  argvar_df: 3
+  argvar_df: 2
   arglag_fun: poly          # polynôme sur les retards
-  arglag_degree: 2          # doit rester <= lags_max
+  arglag_degree: 1          # doit rester <= lags_max
   time_df_per_year: 3       # spline du temps : 3 degrés de liberté par an
   family: gaussian          # sur log(taux_asthme + 1)
   # Niveau de référence de crosspred (µg/m³), commun aux 8 départements.
