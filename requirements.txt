@@ -69,3 +69,7 @@ streamlit==1.68.0
 uvicorn==0.56.0
 watchdog==7.1.1
 websockets==17.4
+branca==0.8.2
+folium==1.0.0
+streamlit-folium==0.28.1
+xyzservices==2026.9.1
