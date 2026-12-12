@@ -290,6 +290,8 @@ main <- function() {
   utils::write.csv(aic, "models/crossbasis_aic.csv", row.names = FALSE)
   choix <- choisir_combinaison(aic)
   ecrire_config(choix)
+  # config.example.yaml doit rester identique à config.yaml (tests/test_config.py)
+  if (file.exists("config.example.yaml")) ecrire_config(choix, "config.example.yaml")
   cfg_retenu <- utils::modifyList(cfg, choix[c("argvar_df", "arglag_degree", "time_df_per_year")])
   ajustes <- lapply(POLLUANTS, function(p) ajuster_modele(donnees, p, cfg_retenu))
   for (nom in names(POLLUANTS)) {
