@@ -57,3 +57,15 @@ scikit-learn==1.9.1
 xgboost==3.2.0
 shap==0.51.0
 mapie==1.6.0
+altair==6.4.0
+click==8.5.1
+itsdangerous==2.2.0
+protobuf==7.37.0
+pyarrow==26.0.1
+pydeck==0.9.4
+python-multipart==0.0.34
+starlette==1.10.0
+streamlit==1.68.0
+uvicorn==0.56.0
+watchdog==7.1.1
+websockets==17.4

@@ -1,0 +1,27 @@
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap");
+
+:root {
+  --pulmo-bleu: #0066CC;
+  --pulmo-orange: #FF6B35;
+}
+
+html,
+body {
+  font-family: "Roboto", sans-serif;
+}
+
+h1,
+h2,
+h3,
+h1 span,
+h2 span,
+h3 span {
+  color: #0066CC;
+  font-family: "Roboto", sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  border-bottom: 3px solid #FF6B35;
+}

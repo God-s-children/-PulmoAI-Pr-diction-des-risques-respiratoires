@@ -1,0 +1,58 @@
+"""Application Streamlit : navigation latérale et quatre pages (PULMO-052).
+
+Lancement, depuis la racine du projet :
+    streamlit run src/frontend/app.py
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+if str(RACINE) not in sys.path:  # streamlit run place le dossier du script en tête de sys.path
+    sys.path.insert(0, str(RACINE))
+
+import streamlit as st
+
+from src.frontend.pages.accueil import render_page as afficher_accueil
+from src.frontend.pages.carte import render_page as afficher_carte
+from src.frontend.pages.evolution import render_page as afficher_evolution
+from src.frontend.pages.explicabilite import render_page as afficher_explicabilite
+from src.frontend.state import get_artifacts, initialiser_session
+from src.services import DonneesIndisponibles
+
+LOGO = RACINE / "docs" / "logo_pulmoai.png"
+STYLE = Path(__file__).resolve().parent / "style.css"
+PAGES = (
+    ("Accueil", afficher_accueil),
+    ("Carte risque", afficher_carte),
+    ("Évolution temporelle", afficher_evolution),
+    ("Explicabilité SHAP", afficher_explicabilite),
+)
+
+
+def main() -> None:
+    st.set_page_config(page_title="PulmoAI", page_icon="🫁", layout="wide")
+    st.markdown(f"<style>{STYLE.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+    initialiser_session()
+    try:
+        get_artifacts()
+    except DonneesIndisponibles as exc:
+        st.error(f"Modèles indisponibles : {exc}")
+        st.stop()
+    with st.sidebar:
+        st.image(str(LOGO), width=200, alt="Logo PulmoAI")
+        st.header("Navigation")
+        choix = st.radio(
+            "Page",
+            [nom for nom, _ in PAGES],
+            index=0,
+            key="navigation",
+            label_visibility="collapsed",
+        )
+    dict(PAGES)[choix]()
+
+
+if __name__ == "__main__":
+    main()
