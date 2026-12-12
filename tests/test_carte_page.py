@@ -83,6 +83,10 @@ def test_render_page_est_appelable(monkeypatch):
     radio = next(element for element in at.sidebar.radio if element.label == "Polluant focus")
     assert radio.options == ["PM2.5", "NO2", "O3"]
     assert at.session_state.selected_week == "2026-W49"
+    assert at.session_state.selected_departement == 75
+    textes = " ".join(element.value for element in list(at.markdown) + list(at.subheader))
+    assert "Le modèle estime" in textes
+    assert "Paris" in textes
 
 
 def test_services_simules_et_cache(monkeypatch):
@@ -99,6 +103,22 @@ def test_services_simules_et_cache(monkeypatch):
     assert re.search(r"requests\.|aiohttp|httpx", source) is None
     assert carte.semaines_disponibles() == SEMAINES
     assert carte.medianes_historiques()["pm25"] == 10.0
+
+
+def test_lecture_et_departement_suivi():
+    from src.frontend.lecture import code_depuis_clic, niveau, phrase_lieu
+
+    assert niveau(10, 100) == "plutôt calme"
+    assert niveau(50, 100) == "intermédiaire"
+    assert niveau(90, 100) == "chargé"
+    assert code_depuis_clic({"last_object_clicked_tooltip": "Vous regardez Val-d'Oise"}) == 95
+    assert code_depuis_clic({"last_object_clicked": {"properties": {"code": "92"}}}) == 92
+    assert "plutôt calme" in phrase_lieu("12.0", "10.0", "40.0", "plutôt calme")
+    style = carte.style_departement({"properties": {"code": "75", "taux_predit": 10}}, 20, "75")
+    assert style["weight"] == 4
+    assert style["color"] == "#0066CC"
+    autre = carte.style_departement({"properties": {"code": "77", "taux_predit": 10}}, 20, "75")
+    assert autre["weight"] == 1
 
 
 def test_carte_generee():
