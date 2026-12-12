@@ -10,8 +10,8 @@ Journal : logs/baselines.log.
   la fenêtre sont ignorées ; si les 4 manquent (début de série), la prévision est la moyenne
   globale du département sur le jeu d'entraînement.
 - Modèle linéaire généralisé : statsmodels GLM, famille de Poisson, lien logarithmique, sur
-  pm25_mean, no2_mean, o3_mean, temperature_mean, humidity_mean et sin/cos(2 pi semaine / 52),
-  avec une dispersion estimée par le khi-deux de Pearson (quasi-Poisson) : le taux n'est pas un
+  pm25_mean, no2_mean, o3_mean, temperature_mean, humidity_mean, sin/cos(2 pi semaine / 52) et un
+  effet fixe par département (indicatrices, Paris en référence), avec une dispersion estimée par le khi-deux de Pearson (quasi-Poisson) : le taux n'est pas un
   comptage, seule la moyenne log-linéaire et la variance proportionnelle sont supposées.
 - Métriques sur le jeu de test (lignes où le taux et toutes les variables sont renseignés, les
   mêmes pour les deux modèles) : MAE, RMSE, R2 et MAPE (en %).
@@ -41,6 +41,10 @@ from src.utils.journal import Journal
 CIBLE = "taux_asthme"
 RETARDS = [f"taux_asthme_lag{k}" for k in range(1, 5)]
 VARIABLES_GLM = ["pm25_mean", "no2_mean", "o3_mean", "temperature_mean", "humidity_mean"]
+# Effet fixe par département (Paris en référence) : sans lui, le GLM prédit le même taux pour
+# les 8 départements, dont les niveaux diffèrent fortement (révision du ticket du 12/12/2026).
+DEPARTEMENTS = ["75", "77", "78", "91", "92", "93", "94", "95"]
+DEPARTEMENT_REFERENCE = "75"
 SEMAINES_PAR_AN = 52  # période des termes saisonniers fixée par le ticket
 JEUX_RELATIFS = Path("models")  # sous le dossier parent de data/clean
 JOURNAL_NOM = "baselines.log"
@@ -88,6 +92,9 @@ def matrice_glm(table: pd.DataFrame) -> pd.DataFrame:
     x = table[VARIABLES_GLM].copy()
     x["saison_sin"] = np.sin(2 * np.pi * semaine / SEMAINES_PAR_AN)
     x["saison_cos"] = np.cos(2 * np.pi * semaine / SEMAINES_PAR_AN)
+    for dep in DEPARTEMENTS:
+        if dep != DEPARTEMENT_REFERENCE:
+            x[f"dep_{dep}"] = (table["departement"].astype(str) == dep).astype(float)
     return sm.add_constant(x, has_constant="add")
 
 

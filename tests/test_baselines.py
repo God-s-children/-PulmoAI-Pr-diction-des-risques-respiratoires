@@ -12,7 +12,7 @@ import pytest
 from src.config.load_config import load_config
 from src.models import baselines as bl
 
-DEPARTEMENTS = ["75", "93"]
+DEPARTEMENTS = ["75", "77", "78", "91", "92", "93", "94", "95"]
 
 
 def semaine(lundi: date) -> str:
@@ -92,7 +92,16 @@ def test_glm_quasi_poisson_converge_et_retrouve_l_effet():
     assert isinstance(glm.model.family.link, bl.sm.families.links.Log)
     assert glm.scale > 1  # dispersion estimée (quasi-Poisson), pas fixée à 1
     assert glm.params["pm25_mean"] == pytest.approx(0.02, abs=0.01)
-    assert set(glm.params.index) == {"const", *bl.VARIABLES_GLM, "saison_sin", "saison_cos"}
+    departements = {f"dep_{d}" for d in bl.DEPARTEMENTS if d != bl.DEPARTEMENT_REFERENCE}
+    assert set(glm.params.index) == {
+        "const",
+        *bl.VARIABLES_GLM,
+        "saison_sin",
+        "saison_cos",
+        *departements,
+    }
+    # effet fixe : le département 93 (rang 5) est simulé 0,5 au-dessus de Paris en logarithme
+    assert glm.params["dep_93"] == pytest.approx(0.5, abs=0.03)
 
 
 def test_forme_des_predictions():
