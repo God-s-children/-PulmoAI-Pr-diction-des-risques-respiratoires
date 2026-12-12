@@ -7,6 +7,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from src.frontend.lecture import PARCOURS, nom_departement
+
 RACINE = Path(__file__).resolve().parents[3]
 FICHIER_MAE = Path("models") / "xgboost_final_metrics.csv"
 FICHIER_QUANTILES = Path("models") / "xgboost_quantiles_metrics.csv"
@@ -83,10 +85,22 @@ def _fr(nombre: float, decimales: int) -> str:
 
 def render_page() -> None:
     st.title("PulmoAI")
-    st.caption(
-        f"Département {st.session_state.selected_departement}, "
-        f"semaine {st.session_state.selected_week}."
-    )
+    departement = st.session_state.selected_departement
+    semaine = st.session_state.selected_week
+    st.caption(f"Département {departement}, semaine {semaine}.")
+    with st.container(border=True):
+        st.html('<span class="pulmo-souffle" aria-hidden="true"></span>')
+        st.subheader(f"Vous êtes à {nom_departement(int(departement))}")
+        if st.session_state.get("parcours_accueil") not in PARCOURS:
+            st.session_state.parcours_accueil = "Le territoire"
+        etape = st.segmented_control(
+            "Parcours",
+            list(PARCOURS),
+            key="parcours_accueil",
+            required=True,
+            width="stretch",
+        )
+        st.markdown(PARCOURS[etape or "Le territoire"])
     st.markdown(DESCRIPTION)
     st.warning(AVERTISSEMENTS, title="Avertissements", icon=":material/warning:")
     st.subheader("Indicateurs")

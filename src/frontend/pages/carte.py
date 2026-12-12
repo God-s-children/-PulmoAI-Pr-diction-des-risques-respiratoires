@@ -16,6 +16,14 @@ from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 from streamlit_folium import st_folium
 
+from src.frontend.lecture import (
+    NOMS,
+    code_depuis_clic,
+    niveau,
+    nom_departement,
+    phrase_lieu,
+    phrase_sommet,
+)
 from src.services import DonneesIndisponibles
 from src.services import models as depot
 from src.services.data import get_data
@@ -144,17 +152,25 @@ def assembler(predictions: list[dict], contours: dict, polluant: str, valeurs: d
     return {"type": "FeatureCollection", "features": features}
 
 
-def construire_carte(collection: dict, plafond: float) -> folium.Map:
+def style_departement(feature: dict, plafond: float, actif: str | None) -> dict:
+    """Contour bleu plus épais pour le département dans lequel on est entré."""
+    code = str(feature["properties"]["code"]).zfill(2)
+    choisi = actif is not None and code == actif
+    return {
+        "fillColor": _hex(float(feature["properties"]["taux_predit"]), plafond),
+        "color": "#0066CC" if choisi else "#1f1f1f",
+        "weight": 4 if choisi else 1,
+        "fillOpacity": 0.9 if choisi else 0.75,
+    }
+
+
+def construire_carte(collection: dict, plafond: float, departement_actif: int | None = None) -> folium.Map:
     """Carte Folium centrée sur l'Île-de-France, du vert (bas) au rouge (haut)."""
+    actif = None if departement_actif is None else f"{int(departement_actif):02d}"
     carte = folium.Map(location=CENTRE, zoom_start=ZOOM, tiles="OpenStreetMap")
     folium.GeoJson(
         collection,
-        style_function=lambda feature: {
-            "fillColor": _hex(float(feature["properties"]["taux_predit"]), plafond),
-            "color": "#1f1f1f",
-            "weight": 1,
-            "fillOpacity": 0.8,
-        },
+        style_function=lambda feature: style_departement(feature, plafond, actif),
         tooltip=folium.GeoJsonTooltip(
             fields=["nom", "infobulle_taux", "infobulle_intervalle", "infobulle_polluant"],
             aliases=["Département", "Taux prédit", "Intervalle à 90 %", "Polluant focus"],
@@ -209,6 +225,49 @@ def relever_polluant(semaine: str, polluant: str, overrides: dict | None) -> dic
     }
 
 
+def _sur_clic_carte() -> None:
+    """Applique le département cliqué avant le prochain affichage des pastilles."""
+    code = code_depuis_clic(st.session_state.get("carte_risque"))
+    if code is not None:
+        st.session_state.selected_departement = code
+
+
+def _entrer_departement() -> int:
+    if st.session_state.get("selected_departement") not in NOMS:
+        st.session_state.selected_departement = 75
+    return int(
+        st.pills(
+            "Entrer dans un département",
+            options=list(DEPARTEMENTS),
+            format_func=nom_departement,
+            key="selected_departement",
+            required=True,
+            width="stretch",
+        )
+    )
+
+
+def _scene(lignes: list[dict], departement: int, semaine: str, plafond: float) -> None:
+    ligne = next(item for item in lignes if int(item["departement"]) == int(departement))
+    taux = float(ligne["taux_predit"])
+    bas = float(ligne["intervalle_prediction_90"]["lower"])
+    haut = float(ligne["intervalle_prediction_90"]["upper"])
+    sommet = max(lignes, key=lambda item: float(item["taux_predit"]))
+    with st.container(border=True):
+        st.html('<span class="pulmo-souffle" aria-hidden="true"></span>')
+        st.subheader(f"{nom_departement(departement)}, semaine {semaine}")
+        st.markdown(
+            phrase_lieu(_texte(taux), _texte(bas), _texte(haut), niveau(taux, plafond))
+        )
+        st.caption(
+            phrase_sommet(
+                nom_departement(int(sommet["departement"])),
+                _texte(float(sommet["taux_predit"])),
+                int(sommet["departement"]) == int(departement),
+            )
+        )
+
+
 def _choisir_semaine(semaines: list[str]) -> str:
     if st.session_state.get("semaine_carte") not in semaines:
         st.session_state.semaine_carte = semaines[-1]
@@ -249,15 +308,18 @@ def render_page() -> None:
     with st.spinner("Calcul des prédictions..."):
         lignes = predictions_semaine(semaine, overrides)
     plafond = plafond_couleur([float(ligne["taux_predit"]) for ligne in lignes])
+    departement = _entrer_departement()
+    _scene(lignes, departement, semaine, plafond)
     collection = assembler(lignes, contours, polluant, relever_polluant(semaine, polluant, overrides))
     st.caption("Le vert indique les taux prédits les plus bas, le rouge les plus élevés.")
     st_folium(
-        construire_carte(collection, plafond),
+        construire_carte(collection, plafond, departement),
         key="carte_risque",
         height=560,
         use_container_width=True,
-        returned_objects=[],
+        returned_objects=["last_object_clicked", "last_object_clicked_tooltip"],
         return_on_hover=False,
+        on_change=_sur_clic_carte,
     )
     st.download_button(
         "Télécharger carte PNG",

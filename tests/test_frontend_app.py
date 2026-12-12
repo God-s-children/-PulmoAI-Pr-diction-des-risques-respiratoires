@@ -45,8 +45,12 @@ def test_session_et_navigation(monkeypatch):
     for nom in PAGES[1:]:
         at.sidebar.radio[0].set_value(nom).run()
         assert not at.exception
-        if nom == "Carte risque":
-            assert at.main.title[0].value == "Carte risque respiratoire Île-de-France"
+        titres = {
+            "Carte risque": "Carte risque respiratoire Île-de-France",
+            "Évolution temporelle": "Évolution temporelle taux asthme et pollution",
+        }
+        if nom in titres:
+            assert at.main.title[0].value == titres[nom]
         else:
             assert at.main.header[0].value == nom
         assert at.session_state.selected_departement == 92

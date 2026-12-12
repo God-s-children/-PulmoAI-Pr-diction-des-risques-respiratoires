@@ -117,7 +117,7 @@ def test_sources_du_pied_de_page(tmp_path, monkeypatch):
         "cds.climate.copernicus.eu",
     ):
         assert extrait in pied
-    assert "Santé publique France" in at.html[0].body
+    assert any("Santé publique France" in bloc.body for bloc in at.html)
     assert "st.columns(4)" in Path(accueil.__file__).read_text(encoding="utf-8")
 
 
@@ -141,5 +141,12 @@ def test_boutons_ouvrent_les_pages(tmp_path, monkeypatch):
         assert not at.exception
         assert at.session_state.page == page
         assert at.session_state.navigation == page
-        assert at.main.header[0].value == page
+        titres = {
+            "Carte risque": "Carte risque respiratoire Île-de-France",
+            "Évolution temporelle": "Évolution temporelle taux asthme et pollution",
+        }
+        if page in titres:
+            assert at.main.title[0].value == titres[page]
+        else:
+            assert at.main.header[0].value == page
         at.sidebar.radio[0].set_value("Accueil").run()
