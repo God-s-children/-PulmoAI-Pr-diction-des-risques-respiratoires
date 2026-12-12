@@ -135,6 +135,8 @@ def test_carte_generee():
     assert "RdYlGn_r" in source
     assert "folium.Map" in source
     assert carte.LEGENDE in html
+    assert "#ffffff" in html
+    assert '.attr("y", 32)' in html
 
 
 def test_infobulles_huit_departements():

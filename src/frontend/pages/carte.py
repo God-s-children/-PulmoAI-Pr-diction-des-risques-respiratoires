@@ -11,6 +11,7 @@ import geopandas as gpd
 import numpy as np
 import streamlit as st
 from branca.colormap import LinearColormap
+from branca.element import Template
 from matplotlib import colormaps
 from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
@@ -35,6 +36,64 @@ DEPARTEMENTS = (75, 77, 78, 91, 92, 93, 94, 95)
 CENTRE = [48.85, 2.35]
 ZOOM = 9
 LEGENDE = "Taux asthme urgences pour 100 000 passages"
+# Le modèle branca pose le libellé sur la barre (y=21, hauteur 40). On le
+# descend sous l'échelle, dans un panneau blanc, pour que le texte ait un champ libre.
+_MODELE_LEGENDE = Template(
+    """
+{% macro script(this, kwargs) %}
+    var {{this.get_name()}} = {};
+    {{this.get_name()}}.color = d3.scale.threshold()
+              .domain({{this.color_domain}})
+              .range({{this.color_range}});
+    {{this.get_name()}}.x = d3.scale.linear()
+              .domain([{{ this.color_domain[0] }}, {{ this.color_domain[-1] }}])
+              .range([0, {{ this.width }} - 50]);
+    {{this.get_name()}}.legend = L.control({position: 'topright'});
+    {{this.get_name()}}.legend.onAdd = function (map) {
+        var div = L.DomUtil.create('div', 'legend');
+        div.style.background = '#ffffff';
+        div.style.padding = '8px 12px 10px';
+        div.style.borderRadius = '8px';
+        div.style.boxShadow = '0 1px 4px rgba(0,0,0,0.18)';
+        return div;
+    };
+    {{this.get_name()}}.legend.addTo({{this._parent.get_name()}});
+    {{this.get_name()}}.xAxis = d3.svg.axis()
+        .scale({{this.get_name()}}.x)
+        .orient("top")
+        .tickSize(1)
+        .tickValues({{ this.tick_labels }});
+    {{this.get_name()}}.svg = d3.select(".legend.leaflet-control").append("svg")
+        .attr("id", 'legend')
+        .attr("width", {{ this.width }})
+        .attr("height", {{ this.height }});
+    {{this.get_name()}}.g = {{this.get_name()}}.svg.append("g")
+        .attr("class", "key")
+        .attr("fill", {{ this.text_color | tojson }})
+        .attr("transform", "translate(25,22)");
+    {{this.get_name()}}.g.selectAll("rect")
+        .data({{this.get_name()}}.color.range().map(function(d, i) {
+          return {
+            x0: i ? {{this.get_name()}}.x({{this.get_name()}}.color.domain()[i - 1]) : {{this.get_name()}}.x.range()[0],
+            x1: i < {{this.get_name()}}.color.domain().length ? {{this.get_name()}}.x({{this.get_name()}}.color.domain()[i]) : {{this.get_name()}}.x.range()[1],
+            z: d
+          };
+        }))
+      .enter().append("rect")
+        .attr("height", 12)
+        .attr("x", function(d) { return d.x0; })
+        .attr("width", function(d) { return d.x1 - d.x0; })
+        .style("fill", function(d) { return d.z; });
+    {{this.get_name()}}.g.call({{this.get_name()}}.xAxis).append("text")
+        .attr("class", "caption")
+        .attr("y", 32)
+        .attr("fill", {{ this.text_color | tojson }})
+        .style("font-size", "13px")
+        .style("font-family", "Arial, sans-serif")
+        .text({{ this.caption|tojson }});
+{% endmacro %}
+"""
+)
 POLLUTION = {"PM2.5": "pm25", "NO2": "no2", "O3": "o3"}
 CURSEURS = (
     ("pm25", "PM2.5", 0.0, 80.0),
@@ -176,8 +235,10 @@ def construire_carte(collection: dict, plafond: float, departement_actif: int | 
             aliases=["Département", "Taux prédit", "Intervalle à 90 %", "Polluant focus"],
         ),
     ).add_to(carte)
-    legende = LinearColormap(_couleurs(), vmin=0, vmax=plafond)
-    legende.caption = LEGENDE
+    legende = LinearColormap(_couleurs(), vmin=0, vmax=plafond, caption=LEGENDE)
+    legende.width = 460
+    legende.height = 68
+    legende._template = _MODELE_LEGENDE
     legende.add_to(carte)
     return carte
 
