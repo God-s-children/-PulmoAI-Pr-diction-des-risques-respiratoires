@@ -41,10 +41,6 @@ def _detail(departement=75):
     }
 
 
-def _textes(fig) -> str:
-    return " ".join(annotation.text or "" for annotation in fig.layout.annotations)
-
-
 def _page(monkeypatch):
     get_artifacts.clear()
     explicabilite.explication_cachee.clear()
@@ -98,16 +94,17 @@ def test_service_simule_sans_http(monkeypatch):
 def test_cascade():
     figure = explicabilite.graphique_cascade(_detail())
     assert isinstance(figure, go.Figure)
-    trace = figure.data[0]
-    assert trace.orientation == "h"
-    assert trace.increasing.marker.color == explicabilite.ROUGE
-    assert trace.decreasing.marker.color == explicabilite.BLEU
-    assert list(trace.measure).count("relative") >= 10
-    assert "Valeur de base" in list(trace.y)
-    assert "Prédiction" in list(trace.y)
-    assert any("PM2.5" in str(etiquette) for etiquette in trace.y)
-    assert explicabilite.NOTE_ECHELLE in _textes(figure)
-    assert figure.layout.xaxis.title.text == "Valeur SHAP"
+    barres = figure.data[0]
+    assert barres.orientation == "h"
+    assert explicabilite.ROUGE in list(barres.marker.color)
+    assert explicabilite.BLEU in list(barres.marker.color)
+    assert len(list(barres.y)) >= 10
+    assert any("PM2.5" in str(etiquette) for etiquette in barres.y)
+    noms = " ".join(str(etiquette) for trace in figure.data for etiquette in (trace.y or []))
+    assert "Valeur de base" in noms
+    assert "Prédiction" in noms
+    assert figure.layout.xaxis.range[0] > 1
+    assert "log(taux + 1)" in figure.layout.xaxis.title.text
 
 
 def test_interpretations():

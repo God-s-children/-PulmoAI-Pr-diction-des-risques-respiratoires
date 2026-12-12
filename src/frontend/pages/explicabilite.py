@@ -157,52 +157,68 @@ def _etiquette_barre(contribution: dict) -> str:
 
 
 def graphique_cascade(detail: dict) -> go.Figure:
-    """Cascade horizontale : valeur de base, dix contributions, prédiction."""
+    """Cascade lisible : l'axe cadre le chemin de la base à la prédiction, pas le zéro."""
     top = list(detail["top_contributors"][:10])
     base = float(detail["expected_value"])
     prediction = float(detail["prediction"])
     reste = prediction - base - sum(float(item["shap_value"]) for item in top)
-    etiquettes = ["Valeur de base"]
-    valeurs = [base]
-    mesures = ["absolute"]
-    for item in top:
-        etiquettes.append(_etiquette_barre(item))
-        valeurs.append(float(item["shap_value"]))
-        mesures.append("relative")
+    etapes = list(top)
     if abs(reste) > 1e-4:
-        etiquettes.append("Autres variables")
-        valeurs.append(reste)
-        mesures.append("relative")
-    etiquettes.append("Prédiction")
-    valeurs.append(prediction)
-    mesures.append("total")
-    figure = go.Figure(
-        go.Waterfall(
+        etapes.append({"feature": "autres", "shap_value": reste, "feature_value": None})
+    etiquettes = []
+    longueurs = []
+    departs = []
+    couleurs = []
+    cumul = base
+    chemin = [base]
+    for item in etapes:
+        shap = float(item["shap_value"])
+        if item["feature"] == "autres":
+            etiquettes.append("Autres variables")
+        else:
+            etiquettes.append(_etiquette_barre(item))
+        departs.append(cumul)
+        longueurs.append(shap)
+        couleurs.append(ROUGE if shap >= 0 else BLEU)
+        cumul += shap
+        chemin.append(cumul)
+    chemin.append(prediction)
+    figure = go.Figure()
+    figure.add_trace(
+        go.Bar(
             orientation="h",
-            measure=mesures,
-            x=valeurs,
             y=etiquettes,
-            increasing={"marker": {"color": ROUGE}},
-            decreasing={"marker": {"color": BLEU}},
-            totals={"marker": {"color": "#0066CC"}},
-            connector={"line": {"color": "#888888"}},
+            x=longueurs,
+            base=departs,
+            marker_color=couleurs,
+            showlegend=False,
+            hovertemplate="%{y}<br>contribution %{x:.3f}<extra></extra>",
         )
     )
+    figure.add_trace(
+        go.Scatter(
+            x=[base, prediction],
+            y=["Valeur de base", "Prédiction"],
+            mode="markers+text",
+            text=[f"{base:.2f}".replace(".", ","), f"{prediction:.2f}".replace(".", ",")],
+            textposition="middle right",
+            marker={"size": 14, "symbol": "line-ns", "color": "#0066CC", "line": {"width": 3}},
+            showlegend=False,
+            hovertemplate="%{y} : %{x:.3f}<extra></extra>",
+        )
+    )
+    bas, haut = min(chemin), max(chemin)
+    marge = max((haut - bas) * 0.2, 0.02)
+    ordre = ["Valeur de base", *etiquettes, "Prédiction"]
     figure.update_layout(
         title="Contributions à la prédiction",
-        xaxis_title="Valeur SHAP",
+        xaxis_title="Valeur sur l'échelle log(taux + 1)",
         showlegend=False,
+        height=520,
+        margin={"l": 8, "r": 24, "t": 48, "b": 48},
     )
-    figure.update_yaxes(autorange="reversed")
-    figure.add_annotation(
-        text=NOTE_ECHELLE,
-        xref="paper",
-        yref="paper",
-        x=0,
-        y=1.12,
-        showarrow=False,
-        xanchor="left",
-    )
+    figure.update_xaxes(range=[bas - marge, haut + marge], zeroline=False)
+    figure.update_yaxes(automargin=True, categoryorder="array", categoryarray=list(reversed(ordre)))
     return figure
 
 
