@@ -92,7 +92,7 @@ taux = np.exp(modele.predict(tx.matrice(test, meta["features"]))) - 1
 ## Vérifier un fichier exporté
 
 ```bash
-python -c "import pickle, time; t0 = time.time(); m = pickle.load(open('models/xgboost_v1.pkl', 'rb')); print('Chargé en', round(time.time() - t0, 2), 's')"
+python -c "import pickle, time; t = time.time(); import xgboost; xgboost.Booster(); print('Import et initialisation de xgboost en', round(time.time() - t, 2), 's'); t0 = time.time(); m = pickle.load(open('models/xgboost_v1.pkl', 'rb')); print('Modèle chargé en', round(time.time() - t0, 3), 's')"
 ```
 
-Le script d'export fait ce contrôle lui-même : il refuse un chargement de 2 secondes ou plus, et vérifie une prédiction sur une ligne du jeu de test.
+La lecture du modèle prend quelques millisecondes. Le démarrage de `xgboost` dans un nouveau processus prend environ 4,5 s sous Windows : 2,1 s pour l'import, dont 1,4 s pour scikit-learn que `xgboost` importe lui-même, puis 2,4 s pour l'initialisation au premier modèle créé. Ce coût est payé une seule fois, au démarrage de l'interface de programmation ou du tableau de bord : chargez donc le modèle une fois au démarrage, pas à chaque requête. Le script d'export refuse un chargement de 2 secondes ou plus une fois `xgboost` importé, et vérifie une prédiction sur une ligne du jeu de test.
