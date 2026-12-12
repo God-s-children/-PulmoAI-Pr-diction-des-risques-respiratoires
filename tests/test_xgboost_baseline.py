@@ -13,7 +13,7 @@ from src.config.load_config import load_config
 from src.models import baselines as bl
 from src.models import train_xgboost as tx
 
-DEPARTEMENTS = ["75", "93"]
+DEPARTEMENTS = ["75", "77", "78", "91", "92", "93", "94", "95"]
 
 
 def table(debut: date, nb: int, graine: int) -> pd.DataFrame:

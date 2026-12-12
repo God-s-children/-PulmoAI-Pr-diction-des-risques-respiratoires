@@ -9,7 +9,7 @@ taches:
   - Écrire le script Python src/models/baselines.py qui lit les jeux data/models/train.csv et data/models/test.csv.
   - Implémenter la prévision naïve, qui prédit pour chaque département le taux de la semaine t comme la moyenne des taux des semaines t moins 4 à t moins 1.
   - Gérer le début des séries, où il manque des semaines précédentes, en complétant avec la moyenne globale du département.
-  - Ajuster avec statsmodels le modèle linéaire généralisé du taux en fonction des polluants PM2.5, NO2 et O3, de la température et de l'humidité au retard 0, et de deux termes saisonniers, le sinus et le cosinus de 2 pi fois le numéro de semaine divisé par 52.
+  - Ajuster avec statsmodels le modèle linéaire généralisé du taux en fonction des polluants PM2.5, NO2 et O3, de la température et de l'humidité au retard 0, de deux termes saisonniers, le sinus et le cosinus de 2 pi fois le numéro de semaine divisé par 52, et d'un effet fixe par département (indicatrices, Paris en référence).
   - Calculer sur le jeu de test l'erreur absolue moyenne, la racine de l'erreur quadratique moyenne, le coefficient de détermination et l'erreur absolue moyenne en pourcentage.
   - Sauvegarder les modèles et le tableau des métriques, puis écrire les tests pytest.
 criteres:
@@ -39,3 +39,5 @@ estimation: M
 priorite: MVP
 jalon: M5
 dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 12/12/2026 (résultats réels) : sans effet département, le modèle linéaire généralisé prédit le même taux pour les 8 départements et n''explique presque rien sur le jeu de test (R2 de 0,03) ; un effet fixe par département est ajouté pour que la référence soit un étalon utile à la règle des 10 % de PULMO-037.'
