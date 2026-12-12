@@ -1,0 +1,346 @@
+% Rapport scientifique DLNM de PulmoAI (ticket PULMO-034).
+% Compilation, depuis le dossier docs/ :
+%   Rscript ../src/models/dlnm_report_tables.R   (depuis la racine : Rscript src/models/dlnm_report_tables.R)
+%   pdflatex rapport_dlnm && bibtex rapport_dlnm && pdflatex rapport_dlnm && pdflatex rapport_dlnm
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{adjustbox}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\pmdf}{PM\textsubscript{2,5}}
+\newcommand{\nod}{NO\textsubscript{2}}
+\newcommand{\oz}{O\textsubscript{3}}
+\newcommand{\ic}{IC 95\,\%}
+
+\title{Pollution de l'air et passages aux urgences pour asthme en Île-de-France, 2021--2026 :\\
+modèles à retards distribués non linéaires sur données hebdomadaires\\[0.5em]
+\large Rapport scientifique PulmoAI}
+\author{Projet PulmoAI}
+\date{12 décembre 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\noindent\textbf{Contexte.} Les particules fines, le dioxyde d'azote et l'ozone aggravent l'asthme. PulmoAI étudie leur association avec les passages aux urgences pour asthme en Île-de-France à partir des seules données ouvertes, publiées en taux hebdomadaires.
+\textbf{Méthodes.} Étude écologique de séries temporelles, 8 départements, 309 semaines (2021-W01 à 2026-W49). Modèles à retards distribués non linéaires (DLNM) gaussiens sur le logarithme du taux, un par département et par polluant, retards de 0 à 4 semaines, contrôle de la température, de l'humidité, de la tendance et de la saisonnalité, des infections respiratoires aiguës, des vacances et des jours fériés ; méta-analyse à effets aléatoires (REML, correction de Knapp et Hartung).
+\textbf{Résultats.} Pour +10\,µg/m\textsuperscript{3}, le multiplicateur combiné du taux (cumul sur 0 à 4 semaines) est de 1,294 (\ic{} 1,231 à 1,360) pour les \pmdf{}, 1,340 (\ic{} 1,250 à 1,438) pour le \nod{} et 0,902 (\ic{} 0,887 à 0,917) pour l'\oz{}. Avec une spline du temps à 6 degrés de liberté par an, ils deviennent 0,958 (\ic{} 0,884 à 1,038), 1,046 (\ic{} 0,929 à 1,178) et 0,949 (\ic{} 0,926 à 0,972).
+\textbf{Conclusion.} Les effets du modèle principal dépassent largement ceux de la littérature et ne résistent pas à un contrôle plus souple de la saisonnalité : ils traduisent surtout une confusion saisonnière propre aux données hebdomadaires. Ils doivent être lus comme des associations descriptives, non comme des effets causaux.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+La pollution de l'air ambiant est le premier facteur de risque environnemental en Europe. L'Agence européenne pour l'environnement attribue en 2022, dans l'Union européenne, 239\,000 décès aux concentrations de \pmdf{} supérieures à la valeur guide de l'Organisation mondiale de la santé (OMS), 70\,000 à l'ozone et 48\,000 au dioxyde d'azote \cite{eea2024}. En France, l'évaluation quantitative d'impact sanitaire (EQIS-PA) de Santé publique France estime pour 2016--2019 que 39\,541 décès par an (\ic{} 14\,160 à 61\,690) sont attribuables aux \pmdf{} et 6\,790 (\ic{} 2\,400 à 10\,763) au \nod{} chez les 30 ans et plus \cite{adelaide2021,spf2021}. En 2021, l'OMS a abaissé ses valeurs guides annuelles à 5\,µg/m\textsuperscript{3} pour les \pmdf{} et 10\,µg/m\textsuperscript{3} pour le \nod{} \cite{who2021}.
+
+Au-delà de la mortalité, l'asthme est l'une des maladies dont les exacerbations sont le plus nettement liées aux pics de pollution. Les méta-analyses de séries temporelles et d'études cas-croisé trouvent, pour une hausse de 10\,µg/m\textsuperscript{3}, une augmentation de quelques pour cent des passages aux urgences et des hospitalisations pour asthme \cite{zheng2015,orellano2017,lim2016,zheng2021}. En France, le Programme de surveillance air et santé (PSAS) de Santé publique France produit les fonctions concentration-risque de court terme \cite{corso2020,spfpsas}.
+
+Le projet PulmoAI vise à prévoir le risque respiratoire en Île-de-France à partir de données ouvertes. Ce rapport en présente le volet explicatif : estimer, avec les modèles à retards distribués non linéaires (DLNM) de Gasparrini \cite{gasparrini2010,gasparrini2011,gasparrini2014}, l'association entre les concentrations de \pmdf{}, de \nod{} et d'\oz{} et le taux de passages aux urgences pour asthme, département par département, puis à l'échelle régionale par méta-analyse \cite{gasparrini2012,gasparrini2013}. Il présente aussi les limites propres aux données ouvertes, publiées en taux hebdomadaires et non en effectifs journaliers. La partie prédictive (apprentissage automatique) fait l'objet d'un rapport distinct.
+
+\textbf{Objectifs.} (1) Estimer, pour chaque polluant, le multiplicateur du taux de passages pour asthme associé à une hausse de 10\,µg/m\textsuperscript{3}, par retard de 0 à 4 semaines et cumulé ; (2) combiner les 8 départements et mesurer leur hétérogénéité ; (3) éprouver la robustesse des résultats par des analyses de sensibilité ; (4) les confronter à la littérature.
+
+%=====================================================================
+\section{Méthodes}
+%=====================================================================
+
+\subsection{Schéma d'étude}
+
+Étude écologique de séries temporelles, conduite et rapportée selon la liste STROBE \cite{vonelm2007,vandenbroucke2007} (annexe~\ref{annexe:strobe}). L'unité d'analyse est la semaine ISO dans chacun des 8 départements d'Île-de-France (75, 77, 78, 91, 92, 93, 94, 95), de 2021-W01, début de la série sanitaire ouverte, à 2026-W49, soit 309 semaines et 2\,472 couples semaine-département.
+
+\subsection{Données}
+
+\paragraph{Santé.} Le taux hebdomadaire de passages aux urgences pour asthme, tous âges, pour 100\,000 passages toutes causes, provient du réseau OSCOUR\textsuperscript{\textregistered} de Santé publique France, publié par la plateforme Odissé (licence ouverte). Les effectifs journaliers existent dans le système SurSaUD\textsuperscript{\textregistered} mais ne sont accessibles que par convention ; les données ouvertes ne donnent que des taux hebdomadaires. Les valeurs masquées par le secret statistique sont restées manquantes (pas d'imputation).
+
+\paragraph{Pollution.} Le ticket prévoyait les données d'Atmo France. Celles-ci ne fournissent que des indices de qualité de l'air (classes), pas de concentrations ; le projet a donc retenu les réanalyses européennes de qualité de l'air du service Copernicus CAMS (réanalyse validée pour 2021--2024, réanalyse intermédiaire pour 2025, analyses quotidiennes du produit de prévision pour 2026), à la maille de 0,1°. Les concentrations journalières de \pmdf{}, de \nod{} et d'\oz{} (moyenne sur 24\,h) sont moyennées sur les mailles de chaque département puis sur la semaine (décision documentée dans \texttt{docs/decisions/source\_pollution.md}).
+
+\paragraph{Météorologie.} La température et le point de rosée à 2\,m proviennent de la réanalyse ERA5 de Copernicus (pas horaire) ; l'humidité relative est calculée par la formule de Magnus, puis les deux variables sont moyennées par département et par semaine (\texttt{src/processing/aggregate\_meteo.py}).
+
+\paragraph{Facteurs de confusion.} Incidence hebdomadaire des infections respiratoires aiguës du réseau Sentinelles (régionale, appliquée aux 8 départements) ; vacances scolaires de la zone C ; jours fériés ; indicateur de période Covid (2021) ; pollen total de 6 espèces (CAMS, disponible seulement depuis 2023-W50, soit 49,5\,\% de semaines manquantes).
+
+\paragraph{Préparation.} Les tables sont fusionnées par département et par semaine (\texttt{src/processing/merge\_data.py}), puis préparées pour le DLNM, un fichier par département (\texttt{src/models/prepare\_dlnm\_data.py}).
+
+\subsection{Modèle statistique}
+
+\paragraph{Variable à expliquer.} Les données ouvertes étant des taux et non des effectifs, un modèle de Poisson sur des comptages n'est pas applicable directement. Le taux, asymétrique à droite, est modélisé sur l'échelle logarithmique avec une famille gaussienne :
+\begin{equation}
+\log(Y_t + 1) = \beta_0 + \mathbf{cb}^{P}_t\boldsymbol{\eta} + \mathbf{cb}^{T}_t\boldsymbol{\theta} + \mathrm{ns}(H_t, 3) + \mathrm{ns}(t, d \cdot A) + \gamma_1 \mathit{IRA}_t + \gamma_2 V_t + \gamma_3 F_t + \varepsilon_t,
+\end{equation}
+où $Y_t$ est le taux de la semaine $t$ (pour 100\,000 passages ; la constante 1 est négligeable devant une médiane de l'ordre de 1\,400), $H_t$ l'humidité, $\mathit{IRA}_t$ l'incidence des infections respiratoires aiguës, $V_t$ et $F_t$ les indicateurs de vacances et de jours fériés, $A$ le nombre d'années et $\varepsilon_t \sim \mathcal{N}(0,\sigma^2)$. L'exponentielle d'un effet est donc un \emph{multiplicateur de taux}, non un risque relatif strict.
+
+\paragraph{Bases croisées.} Le terme $\mathbf{cb}^{P}_t\boldsymbol{\eta}$ est la base croisée du polluant \cite{gasparrini2010,gasparrini2014}, produit tensoriel d'une base sur l'exposition et d'une base sur les retards $\ell = 0,\dots,4$ semaines :
+\begin{equation}
+\mathbf{cb}^{P}_t\boldsymbol{\eta} = \sum_{j=1}^{v}\sum_{k=0}^{q} \eta_{jk} \sum_{\ell=0}^{4} b_j(x_{t-\ell})\,\ell^{k},
+\end{equation}
+avec $b_j$ une spline naturelle à $v = 2$ degrés de liberté (\texttt{argvar}) et un polynôme de degré $q = 1$ sur les retards (\texttt{arglag}). La température entre par une base croisée de même structure. Ces paramètres et la souplesse de la spline du temps ($d = 3$ degrés de liberté par an, soit 18 pour la période) ont été choisis parmi 18 combinaisons en minimisant la somme des AIC des trois polluants sur Paris, sous la contrainte d'au moins 6 observations par paramètre ; le modèle compte 34 paramètres pour 305 observations (\texttt{src/models/dlnm\_crossbasis.R}).
+
+\paragraph{Contrôle de la confusion.} La spline du temps absorbe la tendance et la saisonnalité ; l'incidence des infections respiratoires aiguës capte les épidémies virales, première cause d'exacerbation de l'asthme ; la température et l'humidité, les vacances et les jours fériés, qui modifient le recours aux urgences, sont ajustés. Le pollen n'entre pas dans le modèle principal (plus de 10\,\% de semaines manquantes) et l'indicateur Covid non plus, car il est presque colinéaire à la spline du temps ; les deux sont testés en sensibilité.
+
+\paragraph{Ajustement et diagnostics.} Un modèle par département et par polluant (monopolluant), soit 24 modèles (\texttt{src/models/dlnm\_fit.R}). L'autocorrélation des résidus est testée par le test de Ljung et Box (10 retards) et la normalité par le test de Shapiro et Wilk.
+
+\paragraph{Prédictions et multiplicateurs.} Les courbes exposition-réponse sont calculées par \texttt{dlnm::crosspred} au 5\textsuperscript{e} centile régional de chaque polluant (4,3\,µg/m\textsuperscript{3} pour les \pmdf{}, 5,2 pour le \nod{}, 23,8 pour l'\oz{}) (\texttt{src/models/dlnm\_predict.R}). Pour résumer l'effet par un chiffre comparable à la littérature, les modèles sont réajustés avec une exposition linéaire et les multiplicateurs pour +10\,µg/m\textsuperscript{3} sont obtenus par retard et cumulés sur 0 à 4 semaines (\texttt{src/models/dlnm\_rr.R}).
+
+\paragraph{Méta-analyse.} Les effets cumulés des 8 départements (échelle logarithmique) sont combinés par une méta-analyse à effets aléatoires (\texttt{metafor::rma}, REML, correction de Knapp et Hartung, recommandée avec peu d'études) \cite{viechtbauer2010,knapp2003} ; l'hétérogénéité est mesurée par le $Q$ de Cochran et l'indice $I^2$ \cite{higgins2002}. Les courbes non linéaires sont réduites par \texttt{dlnm::crossreduce} puis combinées par \texttt{mixmeta} \cite{gasparrini2012,gasparrini2013} (\texttt{src/models/dlnm\_metaanalysis.R}).
+
+\paragraph{Analyses de sensibilité.} Chaque variante change un seul choix : exclusion de 2021 ou ajout de l'indicateur Covid ; spline du temps à 2, 4, 5 et 6 degrés de liberté par an ; retards maximaux de 2 et 3 semaines ; polynôme de retard de degré 2 ; ajout du pollen ; modèle multipolluant ; terme autorégressif (résidu de la semaine précédente) (\texttt{src/models/dlnm\_sensitivity.R}). Chaque variante est méta-analysée comme le modèle principal (\texttt{src/models/dlnm\_report\_tables.R}). La famille de distribution est testée sur Paris avec des modèles quasi-binomial et bêta \cite{ferrari2004,cribari2010} (\texttt{src/models/dlnm\_alternative\_families.R}).
+
+\paragraph{Logiciels.} R~4.6 avec \texttt{dlnm}, \texttt{metafor}, \texttt{mixmeta}, \texttt{betareg} (environnement figé par \texttt{renv.lock}) ; Python~3.11 pour la collecte et la préparation des données (\texttt{requirements.txt}).
+
+%=====================================================================
+\section{Résultats}
+%=====================================================================
+
+\subsection{Données décrites}
+
+Les 24 modèles portent chacun sur 305 semaines (les 4 premières semaines n'ont pas d'historique complet de retards). Sur la région, la concentration hebdomadaire médiane est de 7,9\,µg/m\textsuperscript{3} pour les \pmdf{} (étendue 3,3 à 28,7), 13,0 pour le \nod{} (2,3 à 46,9) et 54,6 pour l'\oz{} (7,9 à 101,3) (\texttt{docs/dlnm\_reference.md}). Le taux d'asthme suit une saisonnalité marquée, avec un pic en novembre et un pic secondaire au printemps (figure~\ref{fig:serie}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{eda_serie_taux_asthme.png}
+\caption{Taux hebdomadaire de passages aux urgences pour asthme pour 100\,000 passages, par département, 2021--2026. Source : \texttt{notebooks/01\_qualite.ipynb}.}
+\label{fig:serie}
+\end{figure}
+
+\subsection{Ajustement des modèles}
+
+Les 24 modèles ont convergé. Le test de Ljung et Box rejette l'absence d'autocorrélation des résidus pour les 24 modèles (valeur $p \le 0{,}01$) ; l'autocorrélation partielle est concentrée sur les premiers retards (figure~\ref{fig:pacf}). Les erreurs standard du modèle principal sont donc probablement sous-estimées. L'ajout du résidu de la semaine précédente réduit cette autocorrélation sans changer les effets (tableau~\ref{tab:sensibilite}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{dlnm_pacf_residus.png}
+\caption{Autocorrélation partielle des résidus des 24 modèles principaux. Source : \texttt{src/models/dlnm\_fit.R}.}
+\label{fig:pacf}
+\end{figure}
+
+\subsection{Multiplicateurs de taux par département}
+
+Le tableau~\ref{tab:departements} donne, pour chaque département, le multiplicateur cumulé sur 0 à 4 semaines pour +10\,µg/m\textsuperscript{3} et son \ic{}. Les huit départements vont dans le même sens : multiplicateurs supérieurs à 1 pour les \pmdf{} et le \nod{}, inférieurs à 1 pour l'\oz{}.
+
+\begin{table}[H]
+\centering
+\caption{Multiplicateur du taux de passages pour asthme pour +10\,µg/m\textsuperscript{3}, cumulé sur 0 à 4 semaines, modèles à exposition linéaire, \ic{} entre crochets. Source : \texttt{src/models/dlnm\_rr.R}.}
+\label{tab:departements}
+\small
+\adjustbox{max width=\textwidth}{\input{rapport/tables/tab_departements.tex}}
+\end{table}
+
+L'effet décroît avec le retard (tableau~\ref{tab:retards}) : pour les \pmdf{} et le \nod{}, il est le plus fort la semaine même et s'atténue jusqu'à la 4\textsuperscript{e} semaine ; pour l'\oz{}, le signe s'inverse au retard 4. Avec un polynôme de degré 1, cette décroissance linéaire est imposée par la base des retards ; la variante de degré 2 donne des effets cumulés presque identiques (tableau~\ref{tab:sensibilite}).
+
+\begin{table}[H]
+\centering
+\caption{Multiplicateur pour +10\,µg/m\textsuperscript{3} par retard (en semaines), combiné sur les 8 départements (REML, Knapp et Hartung), \ic{} entre crochets. Source : \texttt{src/models/dlnm\_rr.R} et \texttt{src/models/dlnm\_report\_tables.R}.}
+\label{tab:retards}
+\scriptsize
+\adjustbox{max width=\textwidth}{\input{rapport/tables/tab_retards.tex}}
+\end{table}
+
+\subsection{Courbes exposition-réponse}
+
+Avec la spline sur l'exposition, la relation est croissante et concave pour les \pmdf{} et le \nod{} : l'effet augmente vite au-dessus du niveau de référence puis s'aplatit aux concentrations élevées, rares dans les données. L'exemple de Paris (figure~\ref{fig:retards}) et la surface exposition-retard (figure~\ref{fig:surface}) montrent la répartition de l'effet sur les retards. La relation linéaire résume mal deux modèles d'ozone sur 24 (Paris et Seine-Saint-Denis), où l'AIC du modèle spline est plus bas de plus de 10 points.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{dlnm_lags_dept75_pm25.png}\hfill
+\includegraphics[width=0.48\textwidth]{dlnm_3d_dept75_pm25.png}
+\caption{Paris, \pmdf{} : à gauche, effet par retard d'une hausse de 10\,µg/m\textsuperscript{3} au-dessus de la référence, avec son \ic{} ; à droite, surface exposition-retard-réponse. Source : \texttt{src/models/dlnm\_predict.R}.}
+\label{fig:retards}\label{fig:surface}
+\end{figure}
+
+\subsection{Méta-analyse des 8 départements}
+
+Les effets combinés sont donnés au tableau~\ref{tab:meta} et aux figures~\ref{fig:forest} et~\ref{fig:courbes}. L'hétérogénéité entre départements est faible ($I^2$ de 0 à 9,3\,\%) et les modèles à effets aléatoires et à effet fixe donnent le même effet ponctuel.
+
+\begin{table}[H]
+\centering
+\caption{Multiplicateur combiné pour +10\,µg/m\textsuperscript{3}, cumulé sur 0 à 4 semaines, avec son \ic{}, et hétérogénéité entre les 8 départements. Source : \texttt{src/models/dlnm\_metaanalysis.R}.}
+\label{tab:meta}
+\small
+\adjustbox{max width=\textwidth}{\input{rapport/tables/tab_meta.tex}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{dlnm_forest_pm25.png}\\
+\includegraphics[width=0.72\textwidth]{dlnm_forest_no2.png}\\
+\includegraphics[width=0.72\textwidth]{dlnm_forest_o3.png}
+\caption{Diagrammes en forêt des multiplicateurs pour +10\,µg/m\textsuperscript{3} (\pmdf{}, \nod{}, \oz{}), avec leur \ic{} ; le losange est l'effet combiné. Source : \texttt{src/models/dlnm\_metaanalysis.R}.}
+\label{fig:forest}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.32\textwidth]{dlnm_meta_curve_pm25.png}\hfill
+\includegraphics[width=0.32\textwidth]{dlnm_meta_curve_no2.png}\hfill
+\includegraphics[width=0.32\textwidth]{dlnm_meta_curve_o3.png}
+\caption{Courbes exposition-réponse régionales (cumul sur 0 à 4 semaines), combinées par méta-analyse multivariée, avec leur \ic{} ; la ligne verticale est le niveau de référence. Source : \texttt{src/models/dlnm\_metaanalysis.R}.}
+\label{fig:courbes}
+\end{figure}
+
+\subsection{Analyses de sensibilité}
+
+Le tableau~\ref{tab:sensibilite} donne l'effet combiné de chaque variante. Les effets sont stables pour la période Covid, les retards, le degré du polynôme de retard et le terme autorégressif. Ils changent fortement dans deux cas. Avec une spline du temps à 6 degrés de liberté par an, l'effet des \pmdf{} passe à 0,958 (\ic{} 0,884 à 1,038) et celui du \nod{} à 1,046 (\ic{} 0,929 à 1,178), tous deux non significatifs, et celui de l'ozone remonte à 0,949 (\ic{} 0,926 à 0,972) (figure~\ref{fig:spline}). Dans le modèle multipolluant, l'effet des \pmdf{} ajusté sur le \nod{} et l'\oz{} tombe à 1,050 (\ic{} 0,949 à 1,163). La variante avec pollen porte sur une période plus courte (de 2023-W50 à 2026-W49) et donne pour l'ozone un effet plus protecteur, de 0,831 (\ic{} 0,808 à 0,855).
+
+\begin{table}[H]
+\centering
+\caption{Multiplicateur combiné pour +10\,µg/m\textsuperscript{3} (cumul sur 0 à 4 semaines) de chaque variante de sensibilité, \ic{} entre crochets (REML, Knapp et Hartung, 8 départements). Source : \texttt{src/models/dlnm\_sensitivity.R} et \texttt{src/models/dlnm\_report\_tables.R}.}
+\label{tab:sensibilite}
+\scriptsize
+\adjustbox{max width=\textwidth}{\input{rapport/tables/tab_sensibilite.tex}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{sensibilite_spline_temps.png}
+\caption{Multiplicateur pour +10\,µg/m\textsuperscript{3} selon les degrés de liberté par an de la spline du temps (médiane et étendue des 8 départements ; les effets combinés avec leur \ic{} sont au tableau~\ref{tab:sensibilite}). Source : \texttt{src/models/dlnm\_sensitivity.R}.}
+\label{fig:spline}
+\end{figure}
+
+La famille de distribution change peu les résultats (tableau~\ref{tab:familles}) : sur Paris, les modèles quasi-binomial et bêta donnent des multiplicateurs dont les \ic{} recouvrent largement ceux du modèle gaussien.
+
+\begin{table}[H]
+\centering
+\caption{Paris : multiplicateur pour +10\,µg/m\textsuperscript{3} (cumul sur 0 à 4 semaines) selon la famille de distribution, \ic{} entre crochets. Pour les familles quasi-binomiale et bêta, c'est un rapport de cotes, proche d'un multiplicateur de taux pour une proportion d'environ 1,4\,\%. Source : \texttt{src/models/dlnm\_alternative\_families.R}.}
+\label{tab:familles}
+\small
+\adjustbox{max width=\textwidth}{\input{rapport/tables/tab_familles.tex}}
+\end{table}
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+
+\subsection{Résultats principaux}
+
+Le modèle principal associe une hausse de 10\,µg/m\textsuperscript{3} de \pmdf{} ou de \nod{} à un taux de passages aux urgences pour asthme plus élevé d'environ 30\,\% sur le mois suivant (\pmdf{} : 1,294, \ic{} 1,231 à 1,360 ; \nod{} : 1,340, \ic{} 1,250 à 1,438), et une hausse d'ozone à un taux plus bas (0,902, \ic{} 0,887 à 0,917). Ces associations sont homogènes entre les 8 départements et ne dépendent ni de la famille de distribution, ni du traitement de la période Covid, ni de la durée des retards. Elles ne résistent pas, en revanche, à un contrôle plus souple de la saisonnalité, ni, pour les \pmdf{}, à l'ajustement sur les autres polluants.
+
+\subsection{Comparaison avec la littérature}
+
+Les méta-analyses sur l'asthme trouvent, pour 10\,µg/m\textsuperscript{3}, un risque relatif de 1,023 (\ic{} 1,015 à 1,031) pour les \pmdf{}, de 1,018 (\ic{} 1,014 à 1,022) pour le \nod{} et de 1,009 (\ic{} 1,006 à 1,011) pour l'\oz{} \cite{zheng2015}, des ordres de grandeur confirmés par les études cas-croisé (\pmdf{} : 1,028, \ic{} 1,009 à 1,047) \cite{orellano2017}, chez l'enfant (\pmdf{} : 1,048, \ic{} 1,028 à 1,067) \cite{lim2016} et par la revue faite pour l'OMS (\nod{} : 1,014, \ic{} 1,008 à 1,020 ; \oz{} : 1,008, \ic{} 1,005 à 1,011) \cite{zheng2021}. Les effets de court terme sur la mortalité sont plus faibles encore \cite{atkinson2014,orellano2020} ; en France, le PSAS trouve pour le \nod{} un risque de mortalité non accidentelle de 1,0075 (\ic{} 1,0040 à 1,0110) \cite{corso2020}, et l'EQIS-PA retient, pour la mortalité de long terme, 1,15 (\ic{} 1,05 à 1,25) pour les \pmdf{} et 1,023 (\ic{} 1,008 à 1,037) pour le \nod{} \cite{adelaide2021}.
+
+L'excès de risque du modèle principal de PulmoAI est donc 6 à 24 fois plus grand que celui des méta-analyses sur l'asthme pour les \pmdf{} et le \nod{}, et l'ozone change de signe ; aucun \ic{} ne recouvre ceux de ces méta-analyses (détail des écarts dans \texttt{docs/dlnm\_comparison\_literature.md}). Avec la spline du temps à 6 degrés de liberté par an, les \ic{} de PulmoAI pour les \pmdf{} et le \nod{} contiennent au contraire les valeurs publiées, et le modèle multipolluant ramène les \pmdf{} au même ordre de grandeur.
+
+\subsection{Interprétation des multiplicateurs de taux}
+
+Le modèle étant gaussien sur le logarithme du taux, l'exponentielle d'un coefficient est un multiplicateur du taux : 1,05 signifie un taux plus élevé de 5\,\%. Ce n'est pas un risque relatif au sens d'un modèle de Poisson sur des comptages rapportés à une population, ni un risque individuel. Le multiplicateur cumulé suppose une hausse maintenue pendant 5 semaines ; une hausse de 10\,µg/m\textsuperscript{3} représente environ 2 écarts types de la moyenne hebdomadaire régionale pour les \pmdf{} et 1,3 pour le \nod{}, une variation bien plus grande que les écarts habituels d'une semaine à l'autre.
+
+L'explication la plus probable de l'écart à la littérature est une confusion saisonnière. Les \pmdf{} et le \nod{} culminent en hiver, comme les épidémies virales et l'asthme ; l'ozone culmine en été, quand l'asthme est bas. Sur des données hebdomadaires, les variations courtes, d'un jour à l'autre, que les études journalières exploitent et qui ne sont pas confondues avec la saison, disparaissent ; il ne reste que des fluctuations lentes que la spline à 3 degrés de liberté par an ne sépare pas de la saison. L'autocorrélation résiduelle forte et la sensibilité au nombre de degrés de liberté vont dans ce sens. Une spline très souple peut aussi absorber une part de l'effet réel : aucune des deux valeurs n'est vraie par construction, mais l'instabilité elle-même interdit une lecture causale du modèle principal.
+
+\subsection{Limites}
+
+\paragraph{Le taux n'est pas un effectif, et son dénominateur est l'activité des urgences.} Les données ouvertes d'Odissé donnent un taux de passages pour asthme pour 100\,000 passages toutes causes, et non un nombre de passages ni un taux rapporté à la population. Trois conséquences en découlent. D'abord, le modèle ne peut pas être un modèle de Poisson sur des comptages, référence des études de séries temporelles \cite{bhaskaran2013} ; le modèle gaussien sur le logarithme du taux en est une approximation, dont la sensibilité à la famille montre qu'elle pèse peu sur les effets estimés, mais qui ignore la précision variable du taux selon le volume de passages de chaque semaine. Ensuite, le dénominateur varie lui-même : en hiver, les épidémies virales gonflent l'activité totale des urgences. Un polluant qui augmenterait aussi les passages toutes causes ferait grossir le dénominateur, ce qui tirerait l'effet estimé vers zéro et non vers le haut ; mais la saisonnalité propre du dénominateur s'ajoute à celle du numérateur et rend plus difficile la séparation entre saison et pollution. Enfin, un multiplicateur de taux ne se convertit pas en nombre de cas attribuables sans connaître les effectifs, ce qui interdit une évaluation d'impact sanitaire à partir de ces seules données ; les fonctions concentration-risque publiées doivent être utilisées pour cela \cite{spf2021,spfpsas}. Le secret statistique, qui masque les petits effectifs, a laissé quelques semaines manquantes, plus fréquentes dans les départements les moins peuplés.
+
+\paragraph{Agrégation à la semaine.} Les études de référence travaillent au jour, avec des retards de 0 à 2 jours \cite{zheng2015} ; PulmoAI ne dispose que de semaines. L'agrégation a trois effets. Elle efface la variabilité de court terme, qui est la source d'identification la plus fiable des effets aigus, parce qu'une variation d'un jour à l'autre ne peut pas être due à la saison ; ne restent que des variations lentes, plus exposées à la confusion par la saison, les épidémies et les vacances. Elle mélange dans une même semaine des jours de pic et des jours calmes : la moyenne hebdomadaire sous-estime l'exposition aux pics, et l'effet d'un pic est dilué dans le taux de la semaine. Elle rend enfin la structure des retards grossière : le retard 0 recouvre à la fois l'effet du jour même et celui des jours suivants, et une semaine de retard correspond déjà à 7 à 13 jours. Avec 305 semaines par département et 34 paramètres, le modèle reste en outre proche de sa limite de complexité (9 observations par paramètre), ce qui a imposé une spline du temps peu souple dans le modèle principal ; c'est précisément ce choix que les analyses de sensibilité remettent en cause. L'autocorrélation des résidus, non résolue par le terme autorégressif, signifie aussi que les \ic{} du modèle principal sont probablement trop étroits.
+
+\paragraph{Biais écologique.} Les expositions sont des moyennes départementales de concentrations modélisées sur une grille de 0,1°, et l'issue est un taux agrégé sur un département. L'étude décrit donc une association entre des populations et des semaines, et non entre l'exposition d'une personne et son risque d'exacerbation. Conclure du niveau du département à celui de l'individu serait commettre l'erreur écologique : une association agrégée peut exister sans association individuelle, ou avec une association de sens ou d'intensité différents, si les personnes les plus exposées ne sont pas celles qui consultent, ou si d'autres caractéristiques des semaines ou des départements expliquent l'association. L'exposition réelle dépend aussi du temps passé à l'intérieur, de la proximité du trafic et des déplacements entre départements, qu'une moyenne de maille ne reflète pas ; cette erreur de mesure, en partie de type Berkson, tend plutôt à atténuer les effets, mais elle peut aussi les déplacer quand elle varie avec la saison. Enfin, le département où un passage est compté n'est pas forcément celui où le patient a été exposé, notamment pour les personnes qui travaillent à Paris et résident en petite couronne, ou l'inverse. Par ailleurs, les estimations des 8 départements partagent des variables régionales (infections respiratoires, vacances, masses d'air), ce qui les rend en partie dépendantes ; la méta-analyse les traite comme indépendantes, et son \ic{} est donc probablement trop étroit.
+
+\paragraph{Absence de données individuelles.} Aucune donnée individuelle n'est disponible : ni âge (les données sont « tous âges »), ni sexe, ni sévérité de l'asthme, ni traitement de fond, ni comorbidités (obésité, rhinite allergique, broncho-pneumopathie chronique obstructive, insuffisance cardiaque), ni tabagisme, ni niveau socio-économique. Il est donc impossible d'identifier des sous-groupes plus vulnérables, alors que la littérature trouve des effets plus forts chez l'enfant \cite{lim2016,zheng2015}, et impossible d'ajuster sur des facteurs individuels qui modifient à la fois l'exposition et le risque d'exacerbation. Les comorbidités et le recours aux soins de ville, qui orientent ou non un patient vers les urgences, ne sont pas observés : une partie des exacerbations n'apparaît jamais dans les données. Les études fondées sur des données individuelles ou appariées (cas-croisé) contrôlent par construction les facteurs fixes de chaque personne \cite{orellano2017} ; une étude de ce type, avec les effectifs journaliers de SurSaUD\textsuperscript{\textregistered} obtenus par convention, est la suite logique de ce travail.
+
+\paragraph{Confusion résiduelle par la saison et les épidémies.} La spline du temps, l'incidence des infections respiratoires aiguës et la température sont les seuls remparts contre la confusion saisonnière, et aucun n'est parfait. L'incidence Sentinelles est régionale et répliquée à l'identique dans les 8 départements ; elle mesure les consultations de médecine générale pour infection respiratoire aiguë, sans distinguer le virus respiratoire syncytial, la grippe ou le SARS-CoV-2, dont les effets sur l'asthme diffèrent, et elle ne capte pas les décalages d'épidémie entre départements. Les vacances de la zone C résument mal les variations de fréquentation des urgences, qui dépendent aussi de l'offre de soins de ville. Le chauffage au bois, source majeure de \pmdf{} en hiver, et le froid, lui-même facteur d'exacerbation, varient ensemble. Le choix de la spline du temps a été fait par l'AIC, critère d'ajustement qui ne garantit pas l'absence de confusion ; les analyses de sensibilité montrent que les conclusions en dépendent fortement. Les effets de l'ozone illustrent le problème : un effet protecteur n'a pas de plausibilité biologique et signale un résidu de saisonnalité estivale, période où l'asthme est au plus bas.
+
+\paragraph{Mesure de l'exposition.} Les concentrations sont celles du modèle CAMS, médiane d'un ensemble de modèles de chimie-transport qui assimilent les mesures des stations ; elles décrivent la pollution de fond, à la maille de 0,1°, et non l'exposition près des grands axes ni à l'intérieur des logements. Paris ne couvre que quelques mailles, partagées avec la petite couronne, ce qui rend les séries des départements centraux très corrélées entre elles et limite l'information apportée par la comparaison entre départements. La moyenne journalière est calculée sur le jour UTC et la moyenne hebdomadaire sur 7 jours, sans tenir compte des pics horaires, qui comptent pour l'ozone. Le \no{}, marqueur du trafic, est le plus mal représenté par une maille de 10 km.
+
+\paragraph{Choix guidés par les données et comparaisons multiples.} Les paramètres du DLNM ont été choisis sur les données mêmes qui servent à estimer les effets (Paris), et l'étude rapporte 3 polluants, 5 retards, 8 départements et 13 variantes de sensibilité. Les \ic{} ne sont pas corrigés pour ces comparaisons multiples ; un résultat isolé, comme un retard significatif dans un seul département, ne doit pas être interprété seul. Les conclusions reposent sur la cohérence d'ensemble et sur les analyses de sensibilité, non sur un test particulier.
+
+\paragraph{Durée de la série.} Six années, dont une marquée par la pandémie, donnent peu de cycles saisonniers indépendants pour séparer la saison de la pollution. Les épisodes de pollution exceptionnels sont rares, ce qui rend la partie haute des courbes exposition-réponse imprécise, comme le montrent les \ic{} larges des courbes régionales aux concentrations élevées.
+
+\paragraph{Autres limites.} Les paramètres du DLNM ont été choisis sur Paris et appliqués aux autres départements. Le pollen n'est disponible que depuis fin 2023, ce qui empêche de l'ajuster dans le modèle principal. Les concentrations proviennent de trois produits CAMS successifs (réanalyse validée, réanalyse intermédiaire, analyses quotidiennes), d'où de possibles ruptures de niveau en 2025 et 2026 ; une maille de 0,1° lisse aussi les pics de proximité routière, surtout pour le \nod{}. La période d'étude commence en 2021, année encore marquée par la pandémie de Covid-19. Enfin, les modèles sont monopolluants ; le modèle multipolluant montre que les effets des \pmdf{} et du \nod{} ne peuvent pas être séparés de façon fiable avec ces données.
+
+\subsection{Généralisation}
+
+Les résultats valent pour l'Île-de-France, région urbaine dense, et pour un taux rapporté à l'activité des urgences. Ils ne se transposent pas directement à d'autres régions ni à des risques individuels.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+
+Avec les seules données ouvertes, publiées en taux hebdomadaires, les DLNM associent les \pmdf{} et le \nod{} à des hausses du taux de passages aux urgences pour asthme bien plus fortes que celles de la littérature, et l'ozone à une baisse. Ces associations disparaissent quand la saisonnalité est contrôlée plus finement et, pour les \pmdf{}, quand les autres polluants sont ajustés. Elles doivent être présentées comme descriptives et non causales. Pour quantifier l'effet de la pollution sur l'asthme en Île-de-France, il faut des effectifs journaliers (SurSaUD\textsuperscript{\textregistered}, par convention avec Santé publique France) ; pour une évaluation d'impact sanitaire, les fonctions concentration-risque publiées par le PSAS et l'OMS restent la référence. Les variables de pollution gardent en revanche leur intérêt comme prédicteurs dans le volet prédictif du projet, où l'objectif n'est pas causal.
+
+\bibliographystyle{unsrt}
+\bibliography{rapport_dlnm}
+
+\appendix
+
+%=====================================================================
+\section{Reproduction}
+%=====================================================================
+
+Depuis la racine du dépôt, après la collecte des données (voir \texttt{README.md}) :
+
+\begin{verbatim}
+python src/models/prepare_dlnm_data.py
+Rscript src/models/dlnm_crossbasis.R
+Rscript src/models/dlnm_fit.R
+Rscript src/models/dlnm_predict.R
+Rscript src/models/dlnm_rr.R
+Rscript src/models/dlnm_metaanalysis.R
+Rscript src/models/dlnm_sensitivity.R
+Rscript src/models/dlnm_alternative_families.R
+Rscript src/models/dlnm_report_tables.R
+cd docs
+pdflatex rapport_dlnm
+bibtex rapport_dlnm
+pdflatex rapport_dlnm
+pdflatex rapport_dlnm
+\end{verbatim}
+
+Les figures sont dans \texttt{docs/figures/}, les tableaux générés dans \texttt{docs/rapport/tables/}, les résultats numériques dans \texttt{models/*.csv}. La figure~\ref{fig:serie} vient du carnet \texttt{notebooks/01\_qualite.ipynb} (exécution : \texttt{jupyter nbconvert --execute --to notebook --inplace notebooks/01\_qualite.ipynb}).
+
+%=====================================================================
+\section{Liste STROBE}
+\label{annexe:strobe}
+%=====================================================================
+
+La liste STROBE \cite{vonelm2007,vandenbroucke2007} compte 22 items. La colonne « Où » indique la section du rapport qui y répond ; la colonne « Équipe » est l'auto-évaluation de l'équipe. \textbf{La colonne « Relecteur extérieur » doit être remplie par une personne extérieure à l'équipe du projet} ; tant qu'elle est vide, cette annexe n'est pas validée.
+
+{\scriptsize
+\begin{longtable}{p{0.4cm}p{3.2cm}p{2.6cm}p{4.6cm}p{2.6cm}}
+\toprule
+N\textsuperscript{o} & Item & Où & Équipe & Relecteur extérieur \\
+\midrule
+\endhead
+1 & Titre et résumé & Titre, résumé & Validé : schéma écologique de séries temporelles indiqué & \\
+2 & Contexte, justification & Introduction & Validé & \\
+3 & Objectifs & Introduction & Validé : 4 objectifs explicites & \\
+4 & Schéma d'étude & Méthodes, schéma & Validé & \\
+5 & Cadre (lieux, périodes) & Méthodes, schéma et données & Validé : 8 départements, 2021-W01 à 2026-W49 & \\
+6 & Participants & Méthodes, données & Non applicable : étude écologique sans participants individuels ; l'unité est la semaine-département & \\
+7 & Variables (issue, expositions, confusion) & Méthodes, données et modèle & Validé & \\
+8 & Sources et mesures & Méthodes, données & Validé, avec l'écart Atmo/CAMS expliqué & \\
+9 & Biais & Méthodes (confusion), Discussion (limites) & Validé & \\
+10 & Taille de l'étude & Méthodes, schéma ; Résultats & Validé : toutes les semaines disponibles, pas de calcul de puissance & \\
+11 & Variables quantitatives & Méthodes, modèle & Validé : bases croisées, référence au 5\textsuperscript{e} centile & \\
+12 & Méthodes statistiques (dont manquants, sensibilité) & Méthodes & Validé & \\
+13 & Participants (flux) & Résultats, données décrites & Non applicable : pas de recrutement ; nombre de semaines analysées donné & \\
+14 & Données descriptives & Résultats, données décrites & Validé partiellement : distribution des expositions et série du taux ; pas de tableau descriptif par département & \\
+15 & Données sur l'issue & Résultats, figure 1 & Validé & \\
+16 & Résultats principaux (avec \ic{}) & Résultats, tableaux 1 à 3 & Validé & \\
+17 & Autres analyses & Résultats, sensibilité & Validé & \\
+18 & Résultats clés & Discussion & Validé & \\
+19 & Limites & Discussion, limites & Validé & \\
+20 & Interprétation & Discussion & Validé & \\
+21 & Généralisation & Discussion & Validé & \\
+22 & Financement & Ci-dessous & À compléter par l'équipe & \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{Financement (item 22).} À compléter par l'équipe : source de financement éventuelle et rôle du financeur. Le projet n'utilise que des données et des services gratuits.
+
+\end{document}
