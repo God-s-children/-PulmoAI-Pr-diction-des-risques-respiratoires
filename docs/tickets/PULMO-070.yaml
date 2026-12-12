@@ -13,7 +13,7 @@ taches:
   - Calculer les valeurs SHAP et analyser l'importance de la variable région.
   - Décider et documenter la stratégie, modèle unique ou modèles séparés, puis rédiger docs/multi_regions_model.md.
 criteres:
-  - "Le fichier data/features/features_multi.csv contient environ 7800 lignes, soit 2920 pour l'Île-de-France et 4880 pour Auvergne-Rhône-Alpes, avec les colonnes region valant IDF ou ARA et densite_urbaine valant urbain_dense, periurbain ou rural, calculées à partir de la densité de population par kilomètre carré."
+  - "Le fichier data/features/features_multi.csv contient environ 6400 lignes, soit 2440 pour l'Île-de-France et environ 3970 pour Auvergne-Rhône-Alpes (13 entités sur environ 305 semaines), avec les colonnes region valant IDF ou ARA et densite_urbaine valant urbain_dense, periurbain ou rural, calculées à partir de la densité de population par kilomètre carré."
   - "Le script src/models/train_xgboost_multi.py entraîne le modèle sur features_multi.csv avec des hyperparamètres optimisés par GridSearch et TimeSeriesSplit, inclut les variables region et densite_urbaine et sauvegarde models/xgboost_multi_v1.pkl."
   - "Le script src/models/validate_spatial_multi.py réalise la validation LODO sur 21 départements, soit 8 d'Île-de-France et 13 d'Auvergne-Rhône-Alpes, et produit l'erreur absolue moyenne par département dans models/spatial_cv_multi_metrics_by_fold.csv ainsi que l'erreur moyenne agrégée par région."
   - "Le rapport compare l'erreur absolue moyenne de l'Île-de-France avec le modèle multi-régions à celle du modèle d'Île-de-France seule, et l'écart relatif est rapporté tel que mesuré, qu'il s'agisse d'une dégradation ou d'une amélioration."
@@ -39,3 +39,5 @@ estimation: L
 priorite: POST
 jalon: POST
 dod: Les tests passent en intégration continue, le code est relu, la documentation est à jour et la branche est fusionnée dans main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

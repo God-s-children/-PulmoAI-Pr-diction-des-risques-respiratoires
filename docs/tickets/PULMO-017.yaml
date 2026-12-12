@@ -22,11 +22,11 @@ criteres:
   - Les retards autorégressifs taux_asthme_lag1 à taux_asthme_lag4 sont créés, ce qui fait 4 variables, et un test vérifie que taux_asthme_lag1 de la semaine t est égal à taux_asthme de la semaine t moins 1 du même département.
   - Les variables cycliques sont définies par week_of_year_sin égal à sin(2π fois week_of_year divisé par 52,18) et week_of_year_cos égal à cos(2π fois week_of_year divisé par 52,18).
   - Les moyennes mobiles pm25_ma2, pm25_ma4, no2_ma2, no2_ma4, o3_ma2 et o3_ma4 sont créées, soit 6 variables calculées comme des moyennes mobiles arrière sur 2 et 4 semaines, c'est-à-dire sur la semaine courante et les semaines précédentes uniquement, et pour chaque département la valeur de chaque variable dérivée à la semaine t ne dépend d'aucune donnée postérieure à t, ce qu'un test vérifie en modifiant les semaines après t et en constatant que la valeur à la semaine t reste identique.
-  - Le fichier data/features/features.csv contient au moins 50 colonnes, variables d'origine comprises, et entre 2650 et 2900 lignes après la suppression des 4 premières semaines de chaque département.
+  - Le fichier data/features/features.csv contient au moins 50 colonnes, variables d'origine comprises, et entre 2370 et 2530 lignes (2440 pour 2021-W05 à 2026-W49) après la suppression des 4 premières semaines de chaque département.
   - Le fichier docs/features.md contient un tableau indiquant pour chaque variable son nom, sa description, son unité, son type et sa plage attendue, et le fichier tests/test_feature_engineering.py contient au moins 7 tests (retards de pollution, retards de météo, retards autorégressifs, variables cycliques, moyennes mobiles, absence de fuite du futur, idempotence) pour une couverture d'au moins 80 %. Ce fichier est complété par le ticket PULMO-058.
 verification:
   - Lancer le script et vérifier qu'il se termine sans erreur et produit le fichier de variables.
-  - Compter les lignes avec wc -l et vérifier qu'elles sont entre 2650 et 2900.
+  - Compter les lignes avec wc -l et vérifier qu'elles sont entre 2370 et 2530.
   - Charger le fichier avec pandas, vérifier qu'il contient au moins 50 colonnes et que les colonnes pm25_lag4 et taux_asthme_lag1 existent.
   - Vérifier que docs/features.md décrit chaque colonne du fichier.
   - Lancer pytest et vérifier que les 7 tests au minimum réussissent.
@@ -34,7 +34,7 @@ commandes:
   - python src/processing/feature_engineering.py
   - wc -l data/features/features.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/features/features.csv"); print("Colonnes", df.shape[1]); assert df.shape[1]>=50; assert {"pm25_lag4","taux_asthme_lag1","taux_asthme_lag4"}<=set(df.columns)'
-  - pytest tests/test_feature_engineering.py -v --cov=src/processing/feature_engineering
+  - pytest tests/test_feature_engineering.py -v --cov=src.processing.feature_engineering
 hors_perimetre: |
   Ce ticket ne couvre ni la sélection de variables ni l'entraînement des modèles. Il ne fait que construire et documenter les variables candidates.
 dependances: [PULMO-016]
@@ -44,3 +44,4 @@ jalon: M2
 dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : ajout des retards autorégressifs du taux d''asthme (indispensables pour la prévision, voir #37) et des retards du pollen (#77) ; calculs explicitement faits par département ; premières semaines supprimées plutôt qu''imputées ; critère de longueur de la documentation remplacé par la description de chaque colonne.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

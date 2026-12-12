@@ -10,14 +10,14 @@ taches:
   - Tracer par département les boîtes à moustaches du taux d'asthme, de PM2.5, de NO2, d'O3, de la température et de l'humidité.
   - Appliquer le test de Kruskal et Wallis, test non paramétrique qui compare plusieurs groupes, avec scipy.stats.kruskal sur le taux d'asthme entre les 8 départements.
   - Calculer pour chaque département un score Z agrégé, moyenne des scores Z du taux d'asthme, de la pollution et de la météo, et lister les départements dont ce score dépasse 2.
-  - Produire des cartes choroplèthes, c'est-à-dire colorées selon une valeur par territoire, avec folium ou geopandas, pour les moyennes de 2020 à 2026 du taux d'asthme et de PM2.5.
+  - Produire des cartes choroplèthes, c'est-à-dire colorées selon une valeur par territoire, avec folium ou geopandas, pour les moyennes de 2021 à 2026 du taux d'asthme et de PM2.5.
   - Enregistrer les graphiques et cartes dans docs/figures/.
 criteres:
   - Le notebook notebooks/05_interdept.ipynb s'exécute de bout en bout en moins de 5 minutes.
   - Les boîtes à moustaches du taux d'asthme, de PM2.5, de NO2, d'O3, de la température et de l'humidité sont tracées par département, soit 6 variables pour 8 départements, sous forme de 48 boîtes ou de 6 graphiques multiples.
   - Le test scipy.stats.kruskal est appliqué au taux d'asthme entre les 8 départements, sa valeur p est calculée et rapportée, et les différences sont déclarées significatives si la valeur p est inférieure à 0,05, quel que soit le résultat observé.
   - Le score Z agrégé, moyenne des scores Z du taux d'asthme, de la pollution et de la météo, est calculé pour les 8 départements et les départements dont le score dépasse 2 sont listés, quels qu'ils soient.
-  - Des cartes choroplèthes réalisées avec folium ou geopandas présentent les moyennes de 2020 à 2026 du taux d'asthme et de PM2.5 par département à partir des contours des départements d'Île-de-France, et sont enregistrées dans docs/figures/ au format html ou png.
+  - Des cartes choroplèthes réalisées avec folium ou geopandas présentent les moyennes de 2021 à 2026 du taux d'asthme et de PM2.5 par département à partir des contours des départements d'Île-de-France, et sont enregistrées dans docs/figures/ au format html ou png.
   - Au moins 10 graphiques sont enregistrés dans docs/figures/, dont des boîtes à moustaches, des cartes, des nuages de points entre départements et une carte de chaleur des corrélations spatiales.
 verification:
   - Exécuter le notebook avec jupyter nbconvert et vérifier qu'il se termine sans erreur en moins de 5 minutes.
@@ -35,3 +35,5 @@ estimation: M
 priorite: MVP
 jalon: M3
 dod: Le notebook est livré et s'exécute sans erreur, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

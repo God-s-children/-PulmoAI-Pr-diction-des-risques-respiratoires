@@ -16,7 +16,7 @@ criteres:
   - Les 8 tables oscour, pollution, meteo, sentinelles, vacances, feries, covid et features sont importées avec COPY INTO ou duckdb.read_csv().
   - Le fichier logs/import_data.log contient le nombre de lignes importées par table et la comparaison avec le nombre de lignes des fichiers sources donné par wc -l, avec un écart inférieur à 1 %.
   - La base remplie pulmoai.duckdb pèse moins de 500 Mo, ce que montre la commande du -h.
-  - La requête SELECT COUNT(*) FROM features renvoie un nombre compris entre 2650 et 2900.
+  - La requête SELECT COUNT(*) FROM features renvoie un nombre compris entre 2370 et 2530 (2440 pour 2021-W05 à 2026-W49).
   - La requête SELECT DISTINCT departement FROM features renvoie les 8 départements.
   - Le fichier tests/test_import_data.py contient au moins 4 tests (import réussi, nombres de lignes corrects, intégrité des départements, idempotence) pour une couverture d'au moins 80 %.
 verification:
@@ -30,7 +30,7 @@ commandes:
   - du -h pulmoai.duckdb
   - duckdb pulmoai.duckdb -c 'SELECT COUNT(*) FROM features'
   - duckdb pulmoai.duckdb -c 'SELECT DISTINCT departement FROM features'
-  - pytest tests/test_import_data.py -v --cov=src/db/import_data
+  - pytest tests/test_import_data.py -v --cov=src.db.import_data
 hors_perimetre: |
   Ce ticket ne couvre ni l'optimisation des requêtes, ni la mise à jour hebdomadaire des données, qui sera traitée dans le ticket d'automatisation.
 dependances: [PULMO-017, PULMO-018]
@@ -38,3 +38,5 @@ estimation: S
 priorite: MVP
 jalon: M2
 dod: Le script d'import est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

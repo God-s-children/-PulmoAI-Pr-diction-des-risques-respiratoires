@@ -4,7 +4,7 @@ epic: 3-Pollu
 contexte: |
   Le README du projet annonce le pollen parmi les facteurs étudiés, mais aucun ticket ne le traitait. Or les pollens de graminées et de bouleau sont parmi les principaux déclencheurs de crises d'asthme au printemps et au début de l'été, période où l'ozone est aussi élevé. Sans le pollen, une partie de son effet risque d'être attribuée à tort à l'ozone. Copernicus CAMS publie des concentrations de pollen modélisées sur une grille européenne, ce qui permet de les agréger comme la pollution et la météo.
 objectif: |
-  Vérifier la disponibilité des données de pollen pour l'Île-de-France de 2020 à 2026, les télécharger, puis les agréger par département et par semaine dans data/clean/pollen_semaine.csv, avec une décision documentée sur leur usage dans les modèles.
+  Vérifier la disponibilité des données de pollen pour l'Île-de-France sur la période d'étude (2021-W01 à la dernière semaine publiée), les télécharger, puis les agréger par département et par semaine dans data/clean/pollen_semaine.csv, avec une décision documentée sur leur usage dans les modèles.
 taches:
   - Vérifier dans le catalogue Copernicus ADS (Atmosphere Data Store) quelles espèces de pollen et quelles années sont disponibles dans les réanalyses ou analyses régionales européennes CAMS (au minimum graminées et bouleau, et si possible aulne, armoise, ambroisie et olivier), puis consigner le résultat dans docs/decisions/source_pollen.md.
   - Si CAMS ne couvre pas toute la période, documenter l'alternative retenue (par exemple les comptes polliniques du RNSA, sous réserve des conditions d'accès) ou l'absence de données pour les années manquantes.
@@ -17,7 +17,7 @@ criteres:
   - La commande python src/ingestion/fetch_pollen.py && python src/processing/aggregate_pollen.py se termine avec le code de sortie 0 en moins de 30 minutes.
   - Le fichier data/clean/pollen_semaine.csv contient 8 départements sur les semaines disponibles, avec les colonnes semaine au format ISO AAAA-Www, departement, pollen_total et une colonne par espèce nommée pollen_<espece>, en grains par mètre cube.
   - Les concentrations sont toutes supérieures ou égales à 0, et les valeurs au-delà du 99,9e centile sont signalées dans les journaux.
-  - La proportion de valeurs manquantes de pollen_total sur la période 2020 à 2026 est calculée et rapportée. Si elle est inférieure à 10 %, le pollen entre dans le modèle principal du DLNM (ticket PULMO-027), sinon il est utilisé en analyse de sensibilité (ticket PULMO-031), et cette décision figure dans le document de décision.
+  - La proportion de valeurs manquantes de pollen_total sur la période d'étude (2021-W01 à la dernière semaine publiée) est calculée et rapportée. Si elle est inférieure à 10 %, le pollen entre dans le modèle principal du DLNM (ticket PULMO-027), sinon il est utilisé en analyse de sensibilité (ticket PULMO-031), et cette décision figure dans le document de décision.
   - Le fichier tests/test_pollen.py contient au moins 5 tests (interface simulée, agrégation spatiale, agrégation temporelle, valeurs négatives rejetées, idempotence) pour une couverture d'au moins 80 %.
 verification:
   - Lire le document de décision et vérifier qu'il indique les espèces, les années et l'usage retenu.
@@ -37,3 +37,4 @@ jalon: M1-M2
 dod: Le pipeline de pollen est livré, la décision d'usage est documentée, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
 revisions:
   - 'Ticket ajouté le 10/12/2026 lors de la revue du backlog : le pollen figurait dans le README mais dans aucun ticket.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

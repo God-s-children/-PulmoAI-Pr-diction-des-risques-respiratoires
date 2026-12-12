@@ -8,7 +8,7 @@ objectif: |
 taches:
   - Écrire le script R src/models/dlnm_sensitivity.R qui reprend la spécification des modèles principaux des tickets PULMO-027 (splines) et PULMO-029 (exposition linéaire), en réutilisant la fonction build_crossbasis du ticket PULMO-026.
   - 'Mesurer deux quantités pour chaque variante : l''effet cumulé pour 10 µg/m³ des modèles à exposition linéaire (cumul_log du ticket PULMO-029), et, pour les variantes qui touchent la forme de l''exposition, le multiplicateur cumulé des modèles splines au 75e centile régional du polluant par rapport au niveau de référence du ticket PULMO-028.'
-  - 'Période Covid : réajuster les modèles en excluant les semaines où periode_covid vaut TRUE (2020 et 2021), puis en ajoutant l''indicateur periode_covid au modèle.'
+  - 'Période Covid : réajuster les modèles en excluant les semaines où periode_covid vaut TRUE (2021 dans les données, Odissé commençant en 2021-W01), puis en ajoutant l''indicateur periode_covid au modèle.'
   - 'Spline du temps : réajuster avec 2 puis 4 degrés de liberté par an, en plus du choix principal lu dans la configuration.'
   - 'Forme de l''exposition : réajuster les modèles splines avec 2 puis 4 degrés de liberté pour l''exposition, en plus du choix principal.'
   - 'Retards : réajuster avec des retards maximaux de 2 puis 3 semaines, en plus du choix principal à 4 semaines, avec un degré de polynôme de retard égal au minimum entre le degré principal et le retard maximal, et avec un polynôme de degré 1 au lieu de 2.'
@@ -44,3 +44,4 @@ jalon: M4
 dod: Le script, le tableau et le rapport de sensibilité sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : avec le paramétrage d''origine (polynôme de degré 4), les variantes à 2 ou 3 semaines de retard ne pouvaient pas être ajustées ; le degré est désormais borné par le retard maximal. Ajout des variantes sur la spline du temps, sur l''indicateur Covid (retiré du modèle principal) et sur le pollen ; distinction entre l''effet linéaire pour 10 µg/m³ et l''effet spline au 75e centile.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

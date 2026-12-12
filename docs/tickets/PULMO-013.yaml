@@ -15,13 +15,13 @@ criteres:
   - La commande python src/ingestion/generate_feries.py se termine avec le code de sortie 0 en moins de 1 minute.
   - Le fichier data/raw/jours_feries.csv contient entre 75 et 85 lignes selon wc -l, soit 11 à 12 jours fériés par an sur 7 ans, avec les colonnes date au format AAAA-MM-JJ et nom_ferie.
   - Le script utilise le package holidays avec import holidays puis fr_holidays = holidays.France(years=range(2020,2027)).
-  - Le fichier data/clean/feries_semaine.csv contient 8 départements sur environ 365 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine, departement et ferie de type booléen.
+  - Le fichier data/clean/feries_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les colonnes semaine, departement et ferie de type booléen.
   - La colonne ferie vaut vrai si et seulement si la semaine ISO contient au moins un jour férié.
   - Le fichier tests/test_feries.py contient au moins 4 tests (génération avec holidays, nombre de jours fériés par an d'environ 11 à 12, association à la semaine, format booléen) pour une couverture d'au moins 80 %.
 verification:
   - Lancer le script et vérifier qu'il se termine sans erreur en moins de 1 minute.
   - Compter les lignes du fichier des jours fériés avec wc -l et vérifier qu'elles sont entre 75 et 85.
-  - Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+  - Compter les lignes du fichier hebdomadaire avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
   - Charger le fichier hebdomadaire avec pandas et vérifier que la colonne ferie est de type booléen.
   - Lancer pytest et vérifier que les 4 tests au minimum réussissent.
 commandes:
@@ -29,7 +29,7 @@ commandes:
   - wc -l data/raw/jours_feries.csv
   - wc -l data/clean/feries_semaine.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/clean/feries_semaine.csv"); assert df.ferie.dtype==bool'
-  - pytest tests/test_feries.py -v --cov=src/ingestion/generate_feries
+  - pytest tests/test_feries.py -v --cov=src.ingestion.generate_feries
 hors_perimetre: |
   Ce ticket ne couvre ni les jours fériés propres à l'Alsace-Moselle, ni les ponts, ni les jours de grève. Seul le calendrier national est utilisé.
 dependances: []
@@ -37,3 +37,5 @@ estimation: S
 priorite: MVP
 jalon: M1
 dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

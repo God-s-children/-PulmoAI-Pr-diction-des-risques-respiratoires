@@ -17,12 +17,12 @@ criteres:
   - La commande python src/ingestion/fetch_population.py --config config/config.yaml se termine avec le code de sortie 0 en moins de 3 minutes.
   - Le fichier data/raw/population_dept_annee.csv contient 56 lignes de données, soit 8 départements sur 7 ans, avec les colonnes departement, annee, population et population_estimee, et les années complétées sont marquées population_estimee égal à vrai.
   - Pour chaque année, la somme des populations des 8 départements est comprise entre 11,5 et 13 millions d'habitants, ce que montrent les journaux.
-  - Le fichier data/clean/population_semaine.csv contient 8 départements sur environ 366 semaines, soit entre 2850 et 2980 lignes selon wc -l, avec les colonnes semaine au format AAAA-Www, departement, annee et population, la population annuelle étant répliquée sur les 52 ou 53 semaines ISO de l'année.
+  - Le fichier data/clean/population_semaine.csv contient 8 départements sur les semaines de 2021-W01 à la dernière semaine publiée, soit entre 2400 et 2560 lignes selon wc -l (2473, en-tête compris, pour 2026-W49), avec les colonnes semaine au format AAAA-Www, departement, annee et population, la population annuelle étant répliquée sur les 52 ou 53 semaines ISO de l'année.
   - Le contrôle Python qui divise la somme de la colonne population par le nombre de semaines distinctes donne un résultat compris entre 11,5 et 13 millions.
   - Le fichier tests/test_population.py contient au moins 5 tests (interface ou CSV simulé, somme de population proche de 12 millions, réplication sur 52 ou 53 semaines, complément des années non publiées, idempotence) pour une couverture d'au moins 80 %.
 verification:
   - Lancer le script et vérifier qu'il se termine sans erreur en moins de 3 minutes.
-  - Compter les lignes du fichier annuel et du fichier hebdomadaire avec wc -l, et vérifier qu'elles valent 57 (en-tête compris) et entre 2850 et 2980.
+  - Compter les lignes du fichier annuel et du fichier hebdomadaire avec wc -l, et vérifier qu'elles valent 57 (en-tête compris) et entre 2400 et 2560.
   - Exécuter le contrôle Python sur la somme de population et vérifier qu'il ne lève aucune erreur.
   - Lancer pytest et vérifier que les 5 tests au minimum réussissent.
 commandes:
@@ -30,7 +30,7 @@ commandes:
   - wc -l data/raw/population_dept_annee.csv
   - wc -l data/clean/population_semaine.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/clean/population_semaine.csv"); m=df.population.sum()/df.semaine.nunique(); assert 11.5e6<m<13e6, m'
-  - pytest tests/test_population.py -v --cov=src/ingestion/fetch_population
+  - pytest tests/test_population.py -v --cov=src.ingestion.fetch_population
 hors_perimetre: |
   Ce ticket ne couvre pas la population par classe d'âge ni la population communale, qui est utilisée dans le ticket de pollution. Il se limite aux totaux départementaux annuels.
 dependances: [PULMO-005]
@@ -40,3 +40,4 @@ jalon: M1
 dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : le contrôle de population était faux (la somme divisée par 365 × 7 donne environ 1,8 million, et non plus de 10 millions) ; il divise désormais par le nombre de semaines ; ajout du traitement des années non encore publiées par l''INSEE et des années à 53 semaines.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

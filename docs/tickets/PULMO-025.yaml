@@ -29,7 +29,7 @@ commandes:
   - ls data/dlnm/dept_*.csv | wc -l
   - wc -l data/dlnm/dept_75.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/dlnm/dept_75.csv"); assert df.shape[1]==15; assert (df.time.diff().dropna()==1).all()'
-  - pytest tests/test_prepare_dlnm.py -v --cov=src/models/prepare_dlnm_data
+  - pytest tests/test_prepare_dlnm.py -v --cov=src.models.prepare_dlnm_data
 hors_perimetre: |
   Ce ticket ne couvre pas l'ajustement des modèles, qui est fait en R dans les tickets suivants. Il n'applique pas la transformation logarithmique et se contente de la recommander dans la documentation.
 dependances: [PULMO-016, PULMO-017]
@@ -39,3 +39,4 @@ jalon: M4
 dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : le DLNM construit lui-même les retards avec crossbasis, l''export fournit donc les séries brutes complètes (sans perdre les premières semaines) plutôt que 25 colonnes de retards ; ajout de time et du pollen ; noms canoniques (taux_asthme, ferie) ; séquence de semaines sans trou.'
+  - 'Révision du 12/12/2026 : commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

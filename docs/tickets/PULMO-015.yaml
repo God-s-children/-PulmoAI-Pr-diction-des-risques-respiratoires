@@ -26,7 +26,7 @@ commandes:
   - python src/processing/create_covid_indicator.py
   - wc -l data/clean/covid_semaine.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/clean/covid_semaine.csv"); assert df.periode_covid.sum()==840; assert df.periode_covid.dtype==bool; assert (df.semaine=="2020-W53").any()'
-  - pytest tests/test_covid_indicator.py -v --cov=src/processing/create_covid_indicator
+  - pytest tests/test_covid_indicator.py -v --cov=src.processing.create_covid_indicator
 hors_perimetre: |
   Ce ticket ne couvre pas la modélisation fine des confinements, par exemple leur intensité semaine par semaine. Il se limite à un indicateur binaire de la période.
 dependances: []
@@ -36,3 +36,4 @@ jalon: M1
 dod: Le script est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : l''année ISO 2020 compte 53 semaines, il y a donc 840 lignes vraies et non 832 ; l''indicateur est défini sur l''année ISO et non sur les dates civiles ; précision sur son usage (modèles d''apprentissage automatique et sensibilité, mais pas le DLNM principal où il est colinéaire à la spline du temps).'
+  - 'Révision du 12/12/2026 : commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

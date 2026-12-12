@@ -7,7 +7,7 @@ objectif: |
   Construire des intervalles de prédiction à 90 % par prédiction conforme avec un jeu de calibration temporel, et comparer leur couverture et leur largeur à ceux de la régression par quantiles.
 taches:
   - Écrire le script Python src/models/conformal_prediction.py qui charge les jeux de données et les meilleurs hyperparamètres du ticket PULMO-038.
-  - Réentraîner un XGBoost avec ces hyperparamètres sur les semaines 2020-W01 à 2023-W52, et réserver les semaines 2024-W01 à 2024-W52 comme jeu de calibration, le jeu de test restant celui du ticket PULMO-035.
+  - Réentraîner un XGBoost avec ces hyperparamètres sur les semaines 2021-W05 à 2023-W52, et réserver les semaines 2024-W01 à 2024-W52 comme jeu de calibration, le jeu de test restant celui du ticket PULMO-035.
   - 'Utiliser l''API de la version de MAPIE épinglée dans requirements.txt : avec MAPIE 1.0 ou supérieure, SplitConformalRegressor(estimator=modele, confidence_level=0.9, prefit=True), puis conformalize(X_calib, y_calib) et predict_interval(X_test). Avec une version antérieure, l''équivalent MapieRegressor(cv=''prefit'') ajusté sur le jeu de calibration. La version utilisée est documentée.'
   - Calculer les intervalles sur l'échelle de la cible log(taux_asthme + 1), puis les ramener à l'échelle du taux par transformation inverse, ce qui conserve la couverture.
   - Calculer la couverture empirique et la largeur moyenne des intervalles sur le jeu de test, globalement et par trimestre pour voir si la couverture se dégrade avec le temps.
@@ -15,7 +15,7 @@ taches:
   - Sauvegarder le modèle conforme et les prédictions, puis écrire les tests pytest.
 criteres:
   - La commande python src/models/conformal_prediction.py se termine avec le code de sortie 0 en moins de 10 minutes.
-  - Le modèle de base est entraîné uniquement sur 2020-W01 à 2023-W52, la calibration utilise uniquement 2024-W01 à 2024-W52, et un test vérifie qu'aucune semaine de calibration ou de test n'a servi à l'entraînement du modèle de base.
+  - Le modèle de base est entraîné uniquement sur 2021-W05 à 2023-W52, la calibration utilise uniquement 2024-W01 à 2024-W52, et un test vérifie qu'aucune semaine de calibration ou de test n'a servi à l'entraînement du modèle de base.
   - La prédiction conforme est réalisée avec SplitConformalRegressor de MAPIE 1.0 ou supérieure, ou avec son équivalent cv='prefit' d'une version antérieure, au niveau de confiance de 90 %, et la version de MAPIE est enregistrée dans les métadonnées.
   - La couverture empirique sur le jeu de test est calculée comme la moyenne de (y_test supérieur ou égal à la borne basse) et (y_test inférieur ou égal à la borne haute), avec un objectif de 88 à 92 %, la valeur observée étant rapportée telle quelle, ainsi que la couverture par trimestre.
   - Le fichier models/uncertainty_comparison.csv compte 2 lignes de données, quantile_regression et conformal_prediction, avec les colonnes method, coverage_pct et interval_width_mean, la largeur étant exprimée en taux pour 100 000 passages, et la largeur moyenne des intervalles des deux méthodes est comparée.
@@ -43,3 +43,4 @@ jalon: M5
 dod: Les intervalles conformes et la comparaison sont livrés, les tests passent en intégration continue, le code est relu et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : la méthode « plus » avec TimeSeriesSplit, ou cv=''prefit'' calibré sur les données d''entraînement, ne garantit pas la couverture ; un jeu de calibration temporel (2024) est désormais réservé ; MapieRegressor a été remplacé dans MAPIE 1.0, l''API dépend donc de la version épinglée ; le test sur la couverture réelle est retiré des tests unitaires.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'

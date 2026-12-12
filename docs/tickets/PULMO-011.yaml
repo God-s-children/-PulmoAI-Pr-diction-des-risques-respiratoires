@@ -4,24 +4,24 @@ epic: 5-Confus
 contexte: |
   Les infections respiratoires aiguës, comme la grippe, la bronchiolite ou les rhumes, augmentent les passages aux urgences pour asthme en dehors de toute pollution. Les ignorer fausserait l'estimation de l'effet de la pollution, car l'épidémie saisonnière peut coïncider avec les pics de polluants. Le réseau Sentinelles publie une incidence hebdomadaire seulement au niveau régional, qui sert ici de variable de confusion approchée pour les 8 départements.
 objectif: |
-  Télécharger l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2020 à 2026, puis la répliquer sur les 8 départements dans data/clean/sentinelles_semaine.csv.
+  Télécharger l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2021 à 2026, puis la répliquer sur les 8 départements dans data/clean/sentinelles_semaine.csv.
 taches:
-  - Implémenter src/ingestion/fetch_sentinelles.py pour télécharger via l'interface du réseau Sentinelles l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2020 à 2026.
+  - Implémenter src/ingestion/fetch_sentinelles.py pour télécharger via l'interface du réseau Sentinelles l'incidence hebdomadaire régionale des infections respiratoires aiguës pour l'Île-de-France de 2021 à 2026.
   - Répliquer l'incidence régionale sur chacun des 8 départements 75, 77, 78, 91, 92, 93, 94 et 95, puisqu'elle sert de variable approchée au niveau départemental.
   - Produire le fichier data/clean/sentinelles_semaine.csv avec les champs semaine, departement, ira_incidence_regional et source.
   - Lire les paramètres depuis config/config.yaml grâce à l'option --config.
   - Écrire les tests dans tests/test_sentinelles.py avec une interface simulée.
 criteres:
   - La commande python src/ingestion/fetch_sentinelles.py --config config/config.yaml se termine avec le code de sortie 0 en moins de 3 minutes.
-  - Environ 365 lignes régionales pour l'Île-de-France sont téléchargées, puis répliquées sur les 8 départements pour donner 2920 lignes finales à 2 % près.
+  - Environ 309 lignes régionales pour l'Île-de-France, une par semaine de 2021-W01 à la dernière semaine publiée, sont téléchargées, puis répliquées sur les 8 départements pour donner 2472 lignes finales (2026-W49) à 2 % près.
   - Le fichier contient les champs semaine au format ISO, departement parmi les codes 75 à 95, ira_incidence_regional exprimée en taux pour 100 000 habitants et répliquée sur tous les départements, et source égale à Sentinelles.
-  - La proportion de valeurs manquantes est inférieure à 5 %, c'est-à-dire que la somme des NaN divisée par 2920 fois 2 est inférieure à 0.05, seuil plus élevé car les données régionales hebdomadaires sont parfois incomplètes.
-  - Le fichier data/clean/sentinelles_semaine.csv contient entre 2850 et 2980 lignes selon wc -l.
+  - La proportion de valeurs manquantes est inférieure à 5 %, c'est-à-dire que la somme des NaN divisée par le nombre de lignes fois 2 est inférieure à 0.05, seuil plus élevé car les données régionales hebdomadaires sont parfois incomplètes.
+  - Le fichier data/clean/sentinelles_semaine.csv contient entre 2400 et 2560 lignes selon wc -l.
   - Les valeurs d'incidence sont toutes supérieures ou égales à 0, ce que vérifie la commande Python indiquée dans la procédure de vérification.
   - Le fichier tests/test_sentinelles.py contient au moins 5 tests (interface simulée, réplication sur les départements, valeurs manquantes, plages d'incidence supérieures ou égales à 0, idempotence) pour une couverture d'au moins 80 %.
 verification:
   - Lancer le script et vérifier qu'il se termine en moins de 3 minutes sans erreur.
-  - Compter les lignes du fichier avec wc -l et vérifier qu'elles sont entre 2850 et 2980.
+  - Compter les lignes du fichier avec wc -l et vérifier qu'elles sont entre 2400 et 2560.
   - Charger le fichier avec pandas et vérifier qu'il contient 8 départements et que l'incidence minimale est supérieure ou égale à 0.
   - Vérifier que la proportion de valeurs manquantes est inférieure à 5 %.
   - Lancer pytest et vérifier que les 5 tests au minimum réussissent.
@@ -29,7 +29,7 @@ commandes:
   - python src/ingestion/fetch_sentinelles.py --config config/config.yaml
   - wc -l data/clean/sentinelles_semaine.csv
   - python -c 'import pandas as pd; df=pd.read_csv("data/clean/sentinelles_semaine.csv"); assert df.departement.nunique()==8; assert df.ira_incidence_regional.min()>=0'
-  - pytest tests/test_sentinelles.py -v --cov=src/ingestion/fetch_sentinelles
+  - pytest tests/test_sentinelles.py -v --cov=src.ingestion.fetch_sentinelles
 hors_perimetre: |
   Ce ticket ne couvre pas la recherche de données d'infections respiratoires à l'échelle départementale. L'usage d'une valeur régionale comme variable approchée est une limite à documenter dans l'article.
 dependances: [PULMO-005]
@@ -37,3 +37,5 @@ estimation: M
 priorite: MVP
 jalon: M1
 dod: Le script de téléchargement est livré, ses tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
+revisions:
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards) ; commande de couverture écrite avec le nom du module (--cov=src.x.y) pour mesurer le bon fichier.'

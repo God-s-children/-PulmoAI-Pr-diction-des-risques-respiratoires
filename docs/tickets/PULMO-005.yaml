@@ -6,7 +6,7 @@ contexte: |
 objectif: |
   Créer le fichier config/config.yaml centralisant tous les paramètres du projet, ainsi qu'un module Python qui le charge et le valide avec Pydantic, une bibliothèque de validation de données par schéma.
 taches:
-  - Rédiger le fichier config/config.yaml avec les huit départements d'Île-de-France 75, 77, 78, 91, 92, 93, 94 et 95, la période de la semaine ISO 2020-W01 à la dernière semaine publiée de 2026, et les adresses des interfaces de Odissé, Atmo, ERA5 (CDS), CAMS (ADS, pour le pollen), Sentinelles et INSEE.
+  - Rédiger le fichier config/config.yaml avec les huit départements d'Île-de-France 75, 77, 78, 91, 92, 93, 94 et 95, la période de la semaine ISO 2021-W01, première semaine publiée par Odissé (PULMO-006), à la dernière semaine publiée de 2026, et les adresses des interfaces de Odissé, Atmo, ERA5 (CDS), CAMS (ADS, pour le pollen), Sentinelles et INSEE.
   - 'Définir dans ce fichier les chemins des dossiers de données, de modèles et de journaux, ainsi que les paramètres du modèle à retards distribués non linéaires (DLNM) : lags_max égal à 4, argvar_fun égal à ns avec argvar_df égal à 3, arglag_fun égal à poly avec arglag_degree égal à 2, time_df_per_year égal à 3, et les valeurs de référence (cen) de chaque polluant utilisées par crosspred.'
   - Définir les paramètres du modèle XGBoost avec n_estimators égal à 100, ainsi que le découpage temporel (fin de l'entraînement 2024-W52, début du test 2025-W01).
   - Implémenter dans src/config/load_config.py la fonction load_config qui lit le fichier YAML, valide le schéma avec Pydantic, renvoie un dictionnaire et lève l'exception ConfigError si la configuration est invalide.
@@ -40,3 +40,4 @@ jalon: M0
 dod: Le fichier de configuration et son chargeur validé sont en place, les tests passent en intégration continue, le code est relu, la documentation est à jour et la modification est fusionnée dans la branche main.
 revisions:
   - 'Révision du 10/12/2026 : paramètres DLNM alignés sur la spécification corrigée des tickets #26 et #27 (ns df=3, poly degré 2, 3 degrés de liberté par an pour le temps, valeurs de référence cen) ; période exprimée en semaines ISO ; ajout de l''adresse CAMS pour le pollen (#77) et du découpage temporel ; codes de départements en chaînes pour correspondre au type VARCHAR(2) de la base.'
+  - 'Révision du 12/12/2026 (revue des données réelles, PULMO-020) : Odissé ne publie qu''à partir de 2021-W01 (PULMO-006), la période d''étude va donc de 2021-W01 à la dernière semaine publiée et les nombres de lignes sont recalculés (8 départements × 309 semaines = 2472 lignes pour 2026-W49, 2440 après les retards).'
