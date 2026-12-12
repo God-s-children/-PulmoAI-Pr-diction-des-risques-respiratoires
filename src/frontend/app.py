@@ -44,13 +44,15 @@ def main() -> None:
     with st.sidebar:
         st.image(str(LOGO), width=200, alt="Logo PulmoAI")
         st.header("Navigation")
+        # Pas d'index : la valeur vit dans la session, pour que les boutons de l'accueil
+        # puissent la changer dans leur rappel, avant la création du bouton radio.
         choix = st.radio(
             "Page",
             [nom for nom, _ in PAGES],
-            index=0,
             key="navigation",
             label_visibility="collapsed",
         )
+    st.session_state.page = choix
     dict(PAGES)[choix]()
 
 

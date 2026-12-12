@@ -39,7 +39,8 @@ def test_session_et_navigation(monkeypatch):
     assert at.sidebar.radio[0].options == list(PAGES)
     assert at.sidebar.radio[0].value == "Accueil"
     assert at.sidebar.header[0].value == "Navigation"
-    assert at.main.header[0].value == "Accueil"
+    assert at.main.title[0].value == "PulmoAI"
+    assert at.session_state.page == "Accueil"
     at.session_state.selected_departement = 92
     for nom in PAGES[1:]:
         at.sidebar.radio[0].set_value(nom).run()

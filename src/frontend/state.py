@@ -11,9 +11,11 @@ SEMAINE_DEFAUT = "2025-W01"  # première semaine du jeu de test
 
 
 def initialiser_session() -> None:
-    """Département et semaine communs à toutes les pages, sans écraser un choix déjà fait."""
+    """Département, semaine et page communs, sans écraser un choix déjà fait."""
     st.session_state.setdefault("selected_departement", DEPARTEMENT_DEFAUT)
     st.session_state.setdefault("selected_week", SEMAINE_DEFAUT)
+    st.session_state.setdefault("page", "Accueil")
+    st.session_state.setdefault("navigation", "Accueil")
 
 
 @st.cache_resource
