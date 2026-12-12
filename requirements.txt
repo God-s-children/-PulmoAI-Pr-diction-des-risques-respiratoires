@@ -56,3 +56,4 @@ yamllint==1.38.0
 scikit-learn==1.9.1
 xgboost==3.2.0
 shap==0.51.0
+mapie==1.6.0
