@@ -54,11 +54,17 @@ COLONNES_HISTORIQUE = [
     "ferie",
     "periode_covid",
 ]
+_COLONNES_SQL = ", ".join(f'"{c}"' for c in COLONNES_HISTORIQUE)
 LECTURE_HISTORIQUE = (
-    "SELECT "
-    + ", ".join(f'"{c}"' for c in COLONNES_HISTORIQUE)
-    + " FROM features WHERE departement = ? AND semaine <= ? ORDER BY semaine"
+    f"SELECT {_COLONNES_SQL} FROM features "
+    "WHERE departement = ? AND semaine <= ? ORDER BY semaine"
 )
+LECTURE_DEPARTEMENT = (
+    f"SELECT {_COLONNES_SQL} FROM features WHERE departement = ? ORDER BY semaine"
+)
+# Une série calculée par connexion et par département : predict relit sinon tout
+# l'historique à chaque semaine (une année repassait au-dessus de 5 secondes).
+_SERIES: dict[tuple, tuple[pd.DataFrame, set[str]]] = {}
 
 
 def valider_semaine(semaine: str) -> str:
@@ -118,6 +124,13 @@ def valider_contexte(departement, semaine, overrides) -> tuple[str, str, dict[st
     return normaliser_departement(departement), valider_semaine(semaine), normaliser_scenario(overrides)
 
 
+def _mettre_en_forme(table: pd.DataFrame) -> pd.DataFrame:
+    table = table.copy()
+    table["departement"] = table["departement"].astype(str).str.zfill(2)
+    table["semaine"] = table["semaine_iso"].astype(str)
+    return table
+
+
 def _historique(con, departement: str, semaine: str) -> pd.DataFrame:
     try:
         table = con.execute(LECTURE_HISTORIQUE, [departement, lundi(semaine)]).df()
@@ -125,10 +138,32 @@ def _historique(con, departement: str, semaine: str) -> pd.DataFrame:
         raise DonneesIndisponibles(f"lecture de l'historique impossible : {exc}") from exc
     if table.empty or semaine not in set(table["semaine_iso"].astype(str)):
         raise DonneesIndisponibles(f"pas d'historique pour le {departement} en {semaine}")
-    table = table.copy()
-    table["departement"] = table["departement"].astype(str).str.zfill(2)
-    table["semaine"] = table["semaine_iso"].astype(str)
-    return table
+    return _mettre_en_forme(table)
+
+
+def _serie_calculee(con, departement: str) -> tuple[pd.DataFrame, set[str]]:
+    """Variables de tout le département, réutilisées par les semaines suivantes."""
+    try:
+        empreinte = con.execute(
+            'SELECT count(*), max("semaine") FROM features WHERE departement = ?',
+            [departement],
+        ).fetchone()
+        cle = (id(con), departement, int(empreinte[0] or 0), str(empreinte[1]))
+        if cle in _SERIES:
+            return _SERIES[cle]
+        table = con.execute(LECTURE_DEPARTEMENT, [departement]).df()
+    except duckdb.Error as exc:
+        raise DonneesIndisponibles(f"lecture de l'historique impossible : {exc}") from exc
+    if table.empty:
+        raise DonneesIndisponibles(f"pas d'historique pour le {departement}")
+    forme = _mettre_en_forme(table)
+    try:
+        calcule = creer_variables(forme)
+    except ErreurVariables as exc:
+        raise DonneesIndisponibles(str(exc)) from exc
+    _SERIES.clear()
+    _SERIES[cle] = (calcule, set(forme["semaine"]))
+    return _SERIES[cle]
 
 
 def _appliquer(table: pd.DataFrame, semaine: str, scenario: dict[str, float] | None) -> pd.DataFrame:
@@ -145,11 +180,16 @@ def prepare_features(departement, semaine, overrides, con) -> pd.DataFrame:
     dept = normaliser_departement(departement)
     sem = valider_semaine(semaine)
     scenario = normaliser_scenario(overrides)
-    historique = _appliquer(_historique(con, dept, sem), sem, scenario)
-    try:
-        calcule = creer_variables(historique)
-    except ErreurVariables as exc:
-        raise DonneesIndisponibles(str(exc)) from exc
+    if scenario is None:
+        calcule, semaines = _serie_calculee(con, dept)
+        if sem not in semaines:
+            raise DonneesIndisponibles(f"pas d'historique pour le {dept} en {sem}")
+    else:
+        historique = _appliquer(_historique(con, dept, sem), sem, scenario)
+        try:
+            calcule = creer_variables(historique)
+        except ErreurVariables as exc:
+            raise DonneesIndisponibles(str(exc)) from exc
     ligne = calcule[calcule["semaine"] == sem]
     if len(ligne) != 1:
         raise DonneesIndisponibles(f"historique trop court pour les retards du {dept} en {sem}")

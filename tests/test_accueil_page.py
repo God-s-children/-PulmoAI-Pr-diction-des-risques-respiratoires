@@ -141,8 +141,12 @@ def test_boutons_ouvrent_les_pages(tmp_path, monkeypatch):
         assert not at.exception
         assert at.session_state.page == page
         assert at.session_state.navigation == page
-        if page == "Carte risque":
-            assert at.main.title[0].value == "Carte risque respiratoire Île-de-France"
+        titres = {
+            "Carte risque": "Carte risque respiratoire Île-de-France",
+            "Évolution temporelle": "Évolution temporelle taux asthme et pollution",
+        }
+        if page in titres:
+            assert at.main.title[0].value == titres[page]
         else:
             assert at.main.header[0].value == page
         at.sidebar.radio[0].set_value("Accueil").run()
