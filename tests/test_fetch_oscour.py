@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 import requests
@@ -229,3 +230,102 @@ def test_main_appelle_executer(monkeypatch):
     monkeypatch.setattr(fo, "executer", lambda config: appels.append(config) or 0)
     assert fo.main([]) == 0
     assert appels[0]["departements"] == DEPARTEMENTS
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _via_requests_get(mocker, *reponses):
+    """Branche requests.Session().get sur requests.get, avec les réponses données."""
+    reste = list(reponses)
+
+    def get(url, params=None, timeout=None):
+        reponse = reste.pop(0) if len(reste) > 1 else reste[0]
+        if isinstance(reponse, Exception):
+            raise reponse
+        return reponse
+
+    mocker.patch("requests.get", side_effect=get)
+
+    class SessionGet:
+        def get(self, url, params=None, timeout=None):
+            return requests.get(url, params=params, timeout=timeout)
+
+    mocker.patch("requests.Session", return_value=SessionGet())
+
+
+def _charger(nom):
+    return json.loads((FIXTURES / nom).read_text(encoding="utf-8"))
+
+
+def test_fixture_json_produit_un_csv(tmp_path, config, mocker):
+    _via_requests_get(mocker, Reponse(200, _charger("odisse_reponse.json")))
+    assert fo.executer(config, attendre=lambda s: None, racine=tmp_path) == 0
+    entetes, *lignes = sortie(tmp_path).read_text(encoding="utf-8").splitlines()
+    assert entetes.split(",") == fo.COLONNES
+    assert len(lignes) == 8 * 2
+    assert all(len(lg.split(",")[0]) == 8 and "-W" in lg.split(",")[0] for lg in lignes)
+    assert lignes[0].split(",")[:4] == ["2021-W01", "2021-01-04", "75", "Tous âges"]
+
+
+def test_erreur_429_nouvelle_tentative(tmp_path, config, mocker):
+    sommeil = mocker.patch("time.sleep")
+    brut = _charger("odisse_reponse.json")
+    _via_requests_get(mocker, Reponse(429), Reponse(200, brut))
+    assert fo.executer(config, attendre=sommeil, racine=tmp_path) == 0
+    assert [appel.args[0] for appel in sommeil.call_args_list] == [4]
+    assert sortie(tmp_path).is_file()
+
+
+def test_erreur_500_quatre_reprises_puis_exception(tmp_path, config, mocker):
+    sommeil = mocker.patch("time.sleep")
+    _via_requests_get(mocker, *[Reponse(500) for _ in range(5)])
+    assert fo.executer(config, attendre=sommeil, racine=tmp_path) == 1
+    assert [appel.args[0] for appel in sommeil.call_args_list] == [4, 8, 16, 32]
+    journal = lire_journal(tmp_path)
+    assert journal[-1]["niveau"] == "ERROR"
+    assert "échec après 4 reprises" in journal[-1]["erreur"]
+    assert not sortie(tmp_path).exists()
+
+
+def test_expiration_de_delai_nouvelle_tentative(tmp_path, config, mocker):
+    sommeil = mocker.patch("time.sleep")
+    _via_requests_get(
+        mocker, requests.Timeout("expiration"), Reponse(200, _charger("odisse_reponse.json"))
+    )
+    assert fo.executer(config, attendre=sommeil, racine=tmp_path) == 0
+    assert [appel.args[0] for appel in sommeil.call_args_list] == [4]
+    assert sortie(tmp_path).is_file()
+
+
+def test_taux_vides_avertissement_sans_echec(tmp_path, config, mocker):
+    _via_requests_get(mocker, Reponse(200, _charger("odisse_taux_vides.json")))
+    assert fo.executer(config, attendre=lambda s: None, racine=tmp_path) == 0
+    journal = lire_journal(tmp_path)
+    avertissement = [e for e in journal if e["message"] == "part de cellules manquantes"]
+    assert avertissement[0]["niveau"] == "WARNING"
+    assert sortie(tmp_path).is_file()
+
+
+def test_liste_vide_journalisee(tmp_path, config, mocker):
+    _via_requests_get(mocker, Reponse(200, _charger("odisse_liste_vide.json")))
+    assert fo.executer(config, attendre=lambda s: None, racine=tmp_path) == 1
+    assert "aucune ligne retenue" in lire_journal(tmp_path)[-1]["message"]
+
+
+def test_objet_vide_journalise(tmp_path, config, mocker):
+    _via_requests_get(mocker, Reponse(200, _charger("odisse_objet_vide.json")))
+    assert fo.executer(config, attendre=lambda s: None, racine=tmp_path) == 1
+    assert "pas une liste" in lire_journal(tmp_path)[-1]["erreur"]
+
+
+def test_idempotence_via_requests_get(tmp_path, config, mocker):
+    for _ in range(2):
+        _via_requests_get(mocker, Reponse(200, _charger("odisse_reponse.json")))
+        assert fo.executer(config, attendre=lambda s: None, racine=tmp_path) == 0
+    messages = [e["message"] for e in lire_journal(tmp_path)]
+    assert "fichier identique à l'exécution précédente" in messages
+
+
+def test_fixtures_json_et_netcdf():
+    assert list(FIXTURES.glob("*.json")) and list(FIXTURES.glob("*.nc"))

@@ -412,6 +412,31 @@ def test_entrees_absentes_ou_incompletes(tmp_path, config):
     assert "absents" in journal(tmp_path, "aggregate_pollen.log")[-1]["message"]
 
 
+def test_cdsapi_client_simule(tmp_path, config, mocker):
+    preparer_contours(tmp_path, config)
+    faux = mocker.Mock()
+    faux.retrieve.side_effect = RuntimeError("panne ADS")
+    mocker.patch("cdsapi.Client", return_value=faux)
+    code = fp.executer(
+        config,
+        aujourd_hui=date(2028, 12, 21),
+        attendre=lambda s: None,
+        racine=tmp_path,
+        session=Session(),
+    )
+    assert code == 1
+    assert any(e["niveau"] == "ERROR" for e in journal(tmp_path, "fetch_pollen.log"))
+
+
+def test_fixture_netcdf_pollen():
+    tableau = fp.lire_netcdf(
+        Path(__file__).parent / "fixtures" / "pollen_graminees.nc", date(2024, 5, 14)
+    )
+    assert set(tableau.espece) == {"graminees"}
+    assert tableau.valeur.iloc[0] == pytest.approx(10.0)
+    assert list(tableau.columns) == fp.COLONNES
+
+
 @pytest.mark.parametrize("module", [fp, ag])
 def test_main(module, monkeypatch, tmp_path, capsys):
     assert module.main(["--config", str(tmp_path / "absente.yaml")]) == 2

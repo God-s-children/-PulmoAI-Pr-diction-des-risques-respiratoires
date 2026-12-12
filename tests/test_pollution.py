@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -232,3 +233,38 @@ def test_main(monkeypatch, tmp_path, capsys):
     assert "Configuration invalide" in capsys.readouterr().err
     monkeypatch.setattr(ap, "executer", lambda config: 0)
     assert ap.main([]) == 0
+
+
+def test_fixture_netcdf_pm25():
+    from src.ingestion import fetch_atmo as fa
+
+    tableau = fa.lire_netcdf(
+        Path(__file__).parent / "fixtures" / "cams_pm25.nc", "analysis", date(2021, 1, 4)
+    )
+    assert list(tableau.columns) == fa.COLONNES
+    assert set(tableau.polluant) == {"pm25"}
+    assert tableau.valeur.iloc[0] == pytest.approx(12.0)
+    assert "no2" in fa.VARIABLES.values() and "o3" in fa.VARIABLES.values()
+
+
+def test_erreur_de_l_interface_pollution(tmp_path, config, mocker):
+    from src.ingestion import fetch_atmo as fa
+
+    faux = mocker.Mock()
+    faux.retrieve.side_effect = RuntimeError("panne de l'interface CAMS")
+    mocker.patch("cdsapi.Client", return_value=faux)
+
+    class Session:
+        def get(self, url, timeout=None):
+            return type("R", (), {"content": b"{}", "raise_for_status": lambda self: None})()
+
+    code = fa.executer(
+        config,
+        aujourd_hui=date(2021, 2, 8),
+        attendre=lambda s: None,
+        racine=tmp_path,
+        session=Session(),
+    )
+    assert code == 1
+    journal = (tmp_path / "logs" / "fetch_atmo.log").read_text(encoding="utf-8")
+    assert "ERROR" in journal
