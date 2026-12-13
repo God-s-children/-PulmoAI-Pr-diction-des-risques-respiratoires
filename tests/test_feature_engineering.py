@@ -8,6 +8,8 @@ import hashlib
 import json
 import math
 import re
+import shutil
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -131,6 +133,16 @@ def test_variables_cycliques(variables):
     assert np.allclose(variables["week_of_year_sin"], np.sin(2 * np.pi * numero / 52.18))
     assert np.allclose(variables["week_of_year_cos"], np.cos(2 * np.pi * numero / 52.18))
     assert np.allclose(variables.week_of_year_sin**2 + variables.week_of_year_cos**2, 1.0)
+    assert variables.week_of_year_sin.between(-1, 1).all()
+    assert variables.week_of_year_cos.between(-1, 1).all()
+    retards = [c for c in variables.columns if c.startswith(("pm25_lag", "no2_lag", "o3_lag"))]
+    assert (variables[retards].dropna(how="all").fillna(0) >= 0).all().all()
+
+
+def test_retards_ne_traversent_pas_les_departements(variables):
+    assert valeur(variables, "75", 8, "pm25_lag1") == valeur(SOURCE, "75", 7, "pm25_mean")
+    assert valeur(variables, "75", 8, "pm25_lag1") != valeur(SOURCE, "93", 7, "pm25_mean")
+    assert valeur(variables, "93", 8, "taux_asthme_lag1") == valeur(SOURCE, "93", 7, "taux_asthme")
 
 
 def test_moyennes_mobiles_arriere(variables):
@@ -205,6 +217,45 @@ def test_documentation_decrit_chaque_colonne(variables):
         "temperature_std", "humidity_std", "source_ira", "zone_vacances", "annee_population",
     }  # fmt: skip
     assert attendues <= documentees, sorted(attendues - documentees)
+
+
+def test_nan_et_semaine_manquante_signales(tmp_path, config):
+    table = table_fusionnee()
+    masque = (table.departement == "75") & (table.semaine == semaine(5))
+    table.loc[masque, "pm25_mean"] = np.nan
+    table = table[~((table.departement == "75") & (table.semaine == semaine(6)))]
+    variables = fe.creer_variables(table)
+    assert math.isnan(valeur(variables, "75", 5, "pm25_lag0"))
+    assert math.isnan(valeur(variables, "75", 7, "pm25_lag1"))
+    preparer(tmp_path, table)
+    assert fe.executer(config, racine=tmp_path) == 0
+    fin = json.loads((tmp_path / "logs" / fe.JOURNAL_NOM).read_text("utf-8").splitlines()[-1])
+    assert "pm25_lag0" in fin["pct_manquant_derivees"]
+    assert "pm25_lag1" in fin["pct_manquant_derivees"]
+
+
+def test_fixture_fusion_duree_et_schema(tmp_path, config):
+    source = Path(__file__).parent / "fixtures" / "fusion_tables_sample"
+    dossier = tmp_path / "data" / "clean"
+    dossier.mkdir(parents=True)
+    for fichier in source.glob("*.csv"):
+        shutil.copy(fichier, dossier / fichier.name)
+    from src.processing import merge_data as md
+
+    assert md.executer(config, racine=tmp_path) == 0
+    debut = time.perf_counter()
+    assert fe.executer(config, racine=tmp_path) == 0
+    assert time.perf_counter() - debut < 5
+    df = pd.read_csv(tmp_path / "data" / fe.SORTIE_RELATIVE, dtype={"departement": str})
+    assert df.shape[1] >= 50
+    assert df.groupby("departement").semaine.min().eq("2024-W05").all()
+    assert df.week_of_year_sin.between(-1, 1).all()
+    assert df.week_of_year_cos.between(-1, 1).all()
+    retards = [c for c in df.columns if c.startswith(("pm25_lag", "no2_lag", "o3_lag"))]
+    assert (df[retards].dropna(how="all").fillna(0) >= 0).all().all()
+    fin = json.loads((tmp_path / "logs" / fe.JOURNAL_NOM).read_text("utf-8").splitlines()[-1])
+    assert fin["lignes_supprimees"] == 8
+    assert "pollen_lag0" in fin["pct_manquant_derivees"]
 
 
 def test_main(monkeypatch, tmp_path, capsys):

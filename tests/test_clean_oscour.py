@@ -3,6 +3,7 @@
 import copy
 import hashlib
 from datetime import date, timedelta
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -173,6 +174,25 @@ def test_main(monkeypatch, tmp_path, capsys):
     assert "Configuration invalide" in capsys.readouterr().err
     monkeypatch.setattr(co, "executer", lambda config: 0)
     assert co.main([]) == 0
+
+
+def test_echantillon_brut_cent_lignes(tmp_path, config):
+    """100 lignes pour le 75 et le 77, de 2024-W01 à 2024-W20, puis schéma du CSV nettoyé."""
+    source = Path(__file__).parent / "fixtures" / "oscour_brut_sample.csv"
+    tableau = pd.read_csv(source, dtype={"departement": str})
+    assert len(tableau) == 100
+    assert set(tableau.departement) == {"75", "77"}
+    assert tableau.semaine.min() == "2024-W01" and tableau.semaine.max() == "2024-W20"
+    config["periode"]["debut"] = "2024-W01"
+    config["departements"] = ["75", "77"]
+    chemin = tmp_path / config["chemins"]["data_raw"] / co.ENTREE_RELATIVE
+    chemin.parent.mkdir(parents=True)
+    chemin.write_bytes(source.read_bytes())
+    assert co.executer(config, racine=tmp_path) == 0
+    propre = pd.read_csv(tmp_path / "data/clean/oscour_clean.csv", dtype={"departement": str})
+    assert list(propre.columns) == co.COLONNES_SORTIE
+    assert set(propre.departement) == {"75", "77"}
+    assert (tmp_path / "docs/rapports/qualite_oscour.md").is_file()
 
 
 def test_nettoyer_sans_donnees():

@@ -84,6 +84,21 @@ def lignes_evaluees(test: pd.DataFrame) -> pd.Series:
     return test[tx.CIBLE].notna() & bl.matrice_glm(test).notna().all(axis=1) & (test[tx.CIBLE] > 0)
 
 
+def ordonner_quantiles(q05, q50, q95):
+    """Ordonne chaque ligne pour garantir Q05 <= Q50 <= Q95, même si les modèles se croisent."""
+    pile = np.sort(
+        np.vstack(
+            [
+                np.asarray(q05, dtype=float),
+                np.asarray(q50, dtype=float),
+                np.asarray(q95, dtype=float),
+            ]
+        ),
+        axis=0,
+    )
+    return pile[0], pile[1], pile[2]
+
+
 def predire(modeles: dict, test: pd.DataFrame, variables: list[str]) -> pd.DataFrame:
     evaluees = test[lignes_evaluees(test)].reset_index(drop=True)
     x = tx.matrice(evaluees, variables)

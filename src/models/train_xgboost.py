@@ -108,6 +108,53 @@ def inverse(y_log: np.ndarray) -> np.ndarray:
     return np.exp(y_log) - 1
 
 
+# Au-delà, le taux pour 100 000 n'est plus plausible : on avertit, sans écrêter.
+SEUIL_TAUX_EXTREME = 10_000
+PLAGES_AVERTISSEMENT = {
+    "pm25_mean": (0.0, 500.0),
+    "no2_mean": (0.0, 400.0),
+    "o3_mean": (0.0, 500.0),
+    "temperature_mean": (-40.0, 50.0),
+}
+
+
+def inverse_borne(y_log: np.ndarray) -> np.ndarray:
+    """Taux pour 100 000. Une valeur négative après exp(y) - 1 est ramenée à 0."""
+    return np.maximum(inverse(np.asarray(y_log, dtype=float)), 0.0)
+
+
+def signaler_taux_extremes(taux, journal) -> int:
+    """Avertit si un taux dépasse 10 000 pour 100 000. Le nombre de cas est renvoyé."""
+    nombre = int(np.sum(np.asarray(taux, dtype=float) > SEUIL_TAUX_EXTREME))
+    if nombre:
+        journal("WARNING", "prédiction supérieure à 10000 pour 100 000", nombre=nombre)
+    return nombre
+
+
+def signaler_hors_plage(table: pd.DataFrame, journal) -> list[str]:
+    """Avertit si une variable connue sort de sa plage. La valeur est transmise telle quelle."""
+    alertes = []
+    for colonne, (bas, haut) in PLAGES_AVERTISSEMENT.items():
+        if colonne not in table.columns:
+            continue
+        serie = table[colonne].dropna()
+        nombre = int(((serie < bas) | (serie > haut)).sum())
+        if nombre:
+            alertes.append(colonne)
+            journal("WARNING", "variable hors plage", variable=colonne, nombre=nombre)
+    return alertes
+
+
+def verifier_ordre_colonnes(colonnes: list[str], variables: list[str]) -> None:
+    """Lève une exception si une variable manque ou si l'ordre n'est pas celui du modèle."""
+    manquantes = [v for v in variables if v not in colonnes]
+    if manquantes:
+        raise ErreurXgboost(f"colonnes absentes : {manquantes}")
+    presentes = [c for c in colonnes if c in set(variables)]
+    if presentes != list(variables):
+        raise ErreurXgboost("colonnes dans le désordre")
+
+
 def entrainer(train: pd.DataFrame, variables: list[str]) -> xgboost.XGBRegressor:
     garder = train[CIBLE].notna()
     modele = xgboost.XGBRegressor(**HYPERPARAMETRES)

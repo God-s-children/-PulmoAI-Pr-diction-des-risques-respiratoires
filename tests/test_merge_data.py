@@ -7,6 +7,9 @@ Ce fichier est complété par le ticket PULMO-058.
 import copy
 import hashlib
 import json
+import shutil
+import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -204,6 +207,25 @@ def test_colonnes_canoniques_exigees():
     principale = pd.DataFrame({"departement": ["75"], "semaine": ["2021-W01"], "x": [1]})
     with pytest.raises(md.ErreurFusion, match="canoniques"):
         md.fusionner(principale, {})
+
+
+def test_fixtures_neuf_tables(tmp_path, config):
+    """Neuf tables de 2024-W01 à 2024-W20 pour le 75 et le 77, fusion en moins de 10 s."""
+    source = Path(__file__).parent / "fixtures" / "fusion_tables_sample"
+    assert len(list(source.glob("*.csv"))) == 9
+    dossier = tmp_path / "data" / "clean"
+    dossier.mkdir(parents=True)
+    for fichier in source.glob("*.csv"):
+        shutil.copy(fichier, dossier / fichier.name)
+    debut = time.perf_counter()
+    assert md.executer(config, racine=tmp_path) == 0
+    assert time.perf_counter() - debut < 10
+    df = resultat(tmp_path)
+    assert len(df) == 40 and not df.duplicated(md.CLE).any()
+    assert set(md.CANONIQUES) <= set(df.columns) and df.shape[1] >= 20
+    manquante = df[(df.departement == "77") & (df.semaine == "2024-W10")]
+    assert manquante.temperature_mean.isna().all() and manquante.taux_asthme.notna().all()
+    assert df.pollen_total.isna().any() and (df.pm25_mean.dropna() >= 0).all()
 
 
 def test_main(monkeypatch, tmp_path, capsys):
