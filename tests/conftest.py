@@ -1,8 +1,8 @@
 """Outils communs des tests.
 
-Les tickets PULMO-057 et PULMO-058 mesurent la couverture d'un dossier entier
-avec quelques fichiers. Les autres scripts ont déjà leurs tests ; on les ajoute
-à la collecte quand cette mesure est lancée.
+Les tickets PULMO-057, PULMO-058 et PULMO-059 mesurent la couverture d'un dossier
+entier avec quelques fichiers. Les autres scripts ont déjà leurs tests ; on les
+ajoute à la collecte quand cette mesure est lancée.
 """
 
 from pathlib import Path
@@ -34,9 +34,30 @@ FICHIERS_TRAITEMENT = (
     "test_merge_data.py",
     "test_feature_engineering.py",
 )
+COMPLEMENT_MODELES = (
+    "test_xgboost_baseline.py",
+    "test_baselines.py",
+    "test_split_data.py",
+    "test_prepare_dlnm.py",
+    "test_optimize_xgboost.py",
+    "test_evaluate_xgboost.py",
+    "test_export_model.py",
+    "test_compute_shap.py",
+    "test_visualize_shap.py",
+    "test_xgboost_quantiles.py",
+    "test_conformal_prediction.py",
+    "test_evaluate_uncertainty.py",
+    "test_validate_spatial.py",
+)
+FICHIERS_MODELES = (
+    "test_xgboost_model.py",
+    "test_quantile_models.py",
+    "test_shap_explainer.py",
+)
 CAMPAGNES = (
     ("src/ingestion", FICHIERS_TICKET, COMPLEMENT_INGESTION),
     ("src/processing", FICHIERS_TRAITEMENT, COMPLEMENT_TRAITEMENT),
+    ("src/models", FICHIERS_MODELES, COMPLEMENT_MODELES),
 )
 
 

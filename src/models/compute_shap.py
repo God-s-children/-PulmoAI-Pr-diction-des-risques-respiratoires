@@ -52,6 +52,21 @@ class ErreurShap(Exception):
     """Modèle, métadonnées ou données absents, ou valeurs SHAP incohérentes."""
 
 
+def verifier_valeurs(valeurs: np.ndarray) -> None:
+    """Refuse des valeurs SHAP non finies : elles rendraient l'explication inutilisable."""
+    if not np.isfinite(np.asarray(valeurs, dtype=float)).all():
+        raise ErreurShap("valeurs SHAP non finies")
+
+
+def contributeurs(noms: list[str], ligne: np.ndarray, n: int = 10) -> list[dict]:
+    """Contributeurs triés par valeur SHAP absolue décroissante."""
+    valeurs = np.asarray(ligne, dtype=float)
+    ordre = np.argsort(-np.abs(valeurs), kind="stable")
+    return [
+        {"feature": noms[i], "shap_value": float(valeurs[i])} for i in ordre[:n]
+    ]
+
+
 def creer_explicateur(modele) -> tuple[shap.TreeExplainer, float]:
     explicateur = shap.TreeExplainer(modele)
     base = float(np.ravel(explicateur.expected_value)[0])
@@ -81,6 +96,7 @@ def calculer(
     explicateur, base = creer_explicateur(modele)
     x_calcul, echantillon = choisir_lignes(x, explicateur, duree_max)
     valeurs = np.asarray(explicateur.shap_values(x_calcul), dtype=np.float32)
+    verifier_valeurs(valeurs)
     if valeurs.shape != (len(x_calcul), len(variables)):
         raise ErreurShap(f"forme inattendue des valeurs SHAP : {valeurs.shape}")
     ecart = np.abs(base + valeurs.sum(axis=1) - modele.predict(x_calcul)).max()
