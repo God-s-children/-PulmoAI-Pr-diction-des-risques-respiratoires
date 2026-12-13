@@ -6,7 +6,9 @@ Lancement, depuis la racine du projet :
 
 from __future__ import annotations
 
+import logging
 import sys
+import time
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
@@ -24,6 +26,13 @@ from src.services import DonneesIndisponibles
 
 LOGO = RACINE / "docs" / "logo_pulmoai.png"
 STYLE = Path(__file__).resolve().parent / "style.css"
+JOURNAL = logging.getLogger("pulmoai.app")
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(name)s %(levelname)s %(message)s",
+    )
+
 PAGES = (
     ("Accueil", afficher_accueil),
     ("Carte risque", afficher_carte),
@@ -53,7 +62,13 @@ def main() -> None:
             label_visibility="collapsed",
         )
     st.session_state.page = choix
-    dict(PAGES)[choix]()
+    debut = time.perf_counter()
+    try:
+        dict(PAGES)[choix]()
+    except Exception:
+        JOURNAL.exception("page=%s", choix)
+        raise
+    JOURNAL.info("page=%s duree_ms=%.0f", choix, (time.perf_counter() - debut) * 1000)
 
 
 if __name__ == "__main__":
