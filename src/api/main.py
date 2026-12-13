@@ -8,7 +8,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from strawberry.fastapi import GraphQLRouter
 
+from src.api.graphql.schema import schema
 from src.api.http import JOURNAL, JournalRequetes
 from src.api.routers.data import router as data_router
 from src.api.routers.explain import router as explain_router
@@ -67,6 +69,7 @@ app.include_router(predict_router)
 app.include_router(data_router)
 app.include_router(explain_router)
 app.include_router(health_router)
+app.include_router(GraphQLRouter(schema), prefix="/graphql")
 
 
 @app.get("/health")
