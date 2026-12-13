@@ -5,10 +5,18 @@ entier avec quelques fichiers. Les autres scripts ont déjà leurs tests ; on le
 ajoute à la collecte quand cette mesure est lancée.
 """
 
+from datetime import date
 from pathlib import Path
 from unittest import mock
+from unittest.mock import MagicMock
 
+import duckdb
+import numpy as np
+import pandas as pd
 import pytest
+from fastapi.testclient import TestClient
+
+from src.api.main import app
 
 COMPLEMENT_INGESTION = (
     "test_fetch_atmo.py",
@@ -112,3 +120,94 @@ def pytest_collection(session):
             if nom not in deja:
                 config.args.append(str(dossier / nom))
                 deja = f"{deja} {nom}"
+
+
+VARIABLES_API = [f"f{i:02d}" for i in range(12)]
+PREDICTION_API = float(np.log1p(500.0))
+
+
+def _base_api() -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect()
+    con.execute(
+        """
+        CREATE TABLE features (
+            semaine DATE,
+            semaine_iso VARCHAR,
+            departement VARCHAR,
+            taux_asthme DOUBLE,
+            pm25_mean DOUBLE,
+            no2_mean DOUBLE,
+            o3_mean DOUBLE,
+            pollen_total DOUBLE,
+            temperature_mean DOUBLE,
+            humidity_mean DOUBLE,
+            ira_lag0 DOUBLE,
+            vacances DOUBLE
+        )
+        """
+    )
+    lignes = []
+    for departement, n_semaines in (("75", 12), ("77", 3)):
+        for numero in range(1, n_semaines + 1):
+            lignes.append(
+                (
+                    date.fromisocalendar(2024, numero, 1),
+                    f"2024-W{numero:02d}",
+                    departement,
+                    100.0 + numero,
+                    10.0 + numero,
+                    20.0,
+                    30.0,
+                    1.0,
+                    8.0,
+                    70.0,
+                    40.0,
+                    0.0,
+                )
+            )
+    con.executemany("INSERT INTO features VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", lignes)
+    return con
+
+
+def _shap_api(n: int) -> np.ndarray:
+    base = np.linspace(0.4, 0.05, n)
+    return base * ((PREDICTION_API - 1.0) / base.sum())
+
+
+@pytest.fixture
+def mock_models(monkeypatch):
+    """Remplace le chargement des modèles par des objets en mémoire."""
+    valeurs = _shap_api(len(VARIABLES_API))
+    cadre = pd.DataFrame([[0.1] * len(VARIABLES_API)], columns=VARIABLES_API)
+    connexion = _base_api()
+    explicateur = MagicMock()
+    explicateur.expected_value = 1.0
+    explicateur.shap_values.return_value = np.array([valeurs])
+
+    def installer(application):
+        application.state.pret = True
+        application.state.xgboost_model = MagicMock()
+        application.state.xgboost_model.predict.return_value = np.array([PREDICTION_API])
+        application.state.quantiles = {
+            "q05": MagicMock(),
+            "q50": MagicMock(),
+            "q95": MagicMock(),
+        }
+        application.state.quantiles["q05"].predict.return_value = np.array([np.log1p(400.0)])
+        application.state.quantiles["q95"].predict.return_value = np.array([np.log1p(700.0)])
+        application.state.quantiles["q50"].predict.return_value = np.array([PREDICTION_API])
+        application.state.shap_explainer = explicateur
+        application.state.variables = list(VARIABLES_API)
+        application.state.connexion = connexion
+        application.state.chargement_s = 0.0
+
+    monkeypatch.setattr("src.api.main.charger", installer)
+    monkeypatch.setattr("src.services.prediction.prepare_features", lambda *args, **kwargs: cadre)
+    monkeypatch.setattr("src.services.explain.prepare_features", lambda *args, **kwargs: cadre)
+    return installer
+
+
+@pytest.fixture
+def client(mock_models):
+    with TestClient(app) as outil:
+        yield outil

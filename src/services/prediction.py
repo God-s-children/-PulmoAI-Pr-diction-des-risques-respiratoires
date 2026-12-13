@@ -23,11 +23,11 @@ def taux_depuis_log(y_log: float) -> float:
     return valeur
 
 
-def predict(departement, semaine, overrides=None) -> dict:
+def predict(departement, semaine, overrides=None, artefacts=None) -> dict:
     """Taux pour 100 000 passages, intervalle de prédiction à 90 % et indicateur de scénario."""
     dept, sem, scenario = valider_contexte(departement, semaine, overrides)
-    art = depot.load_artifacts()
-    x = prepare_features(dept, sem, scenario, art.connexion)
+    art = artefacts if artefacts is not None else depot.load_artifacts()
+    x = prepare_features(dept, sem, scenario, art.connexion, art.variables)
     centre = taux_depuis_log(float(art.modele.predict(x)[0]))
     bas = taux_depuis_log(float(art.quantiles["q05"].predict(x)[0]))
     haut = taux_depuis_log(float(art.quantiles["q95"].predict(x)[0]))
