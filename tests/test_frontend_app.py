@@ -58,6 +58,19 @@ def test_session_et_navigation(monkeypatch):
         assert at.session_state.selected_week == "2025-W01"
 
 
+def test_journal_page_sans_donnee_personnelle(monkeypatch, caplog):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="pulmoai.app")
+    at = _application(monkeypatch, lambda: object())
+    assert not at.exception
+    messages = [r.getMessage() for r in caplog.records if r.name == "pulmoai.app"]
+    assert any(re.fullmatch(r"page=Accueil duree_ms=\d+", message) for message in messages)
+    for message in messages:
+        assert "departement" not in message
+        assert "@" not in message
+
+
 def test_cache_des_modeles(monkeypatch):
     appels = []
     modele = object()

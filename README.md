@@ -272,7 +272,7 @@ Pour ERA5 (météo), la même clé sert sur le Climate Data Store : acceptez la 
 - Streamlit, Plotly, Folium
 
 **Hébergement et outillage, tous gratuits :**
-- Streamlit Community Cloud (application, adresse en `.streamlit.app`, HTTPS inclus)
+- Streamlit Community Cloud : [pulmoai.streamlit.app](https://pulmoai.streamlit.app) (HTTPS, application privée)
 - GitHub Actions (tests, test de démarrage, déploiement continu par une branche `deploy`)
 - UptimeRobot, offre gratuite (surveillance de disponibilité)
 - GitHub Pages depuis un dépôt public dédié (site de présentation, après le MVP)
