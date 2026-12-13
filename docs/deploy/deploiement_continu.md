@@ -23,7 +23,7 @@ git push origin <commit>:deploy --force-with-lease
 
 ## Durée
 
-L'objectif est une exécution complète en moins de 15 minutes. La durée réelle est celle du journal GitHub Actions (`gh run list --workflow=deploy.yml`). Elle n'est pas encore mesurée : le workflow n'a pas encore tourné sur `main`. Le cache pip de `actions/setup-python` et le cache renv du workflow d'intégration continue limitent les minutes. L'offre gratuite d'un dépôt privé inclut 2000 minutes par mois. Une exécution de 15 minutes, une fois par jour, consomme environ 450 minutes par mois.
+L'objectif est une exécution complète en moins de 15 minutes. Le run [49109460039](https://github.com/God-s-children/-PulmoAI-Pr-diction-des-risques-respiratoires/actions/runs/49109460039), le 13 décembre 2026, a duré 4 min 49 s, de 12:27:32 à 12:32:21 UTC. Les travaux ont pris 3 min 40 s (python-ci), 1 min 57 s (r-ci), 55 s (smoke) et 7 s (promote). GitHub compte les minutes de chaque travail : environ 7 minutes pour cette exécution. Une fois par jour, cela fait environ 210 minutes sur les 2000 minutes gratuites d'un dépôt privé. Le run 49107991912, avant le correctif de collecte, a échoué au test de fumée en 2 min 58 s et n'a pas avancé `deploy`.
 
 ## Réglage Streamlit
 
