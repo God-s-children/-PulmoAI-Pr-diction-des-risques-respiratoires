@@ -285,14 +285,13 @@ def test_chargement_unique_et_fichiers(tmp_path, monkeypatch):
     with pytest.raises(DonneesIndisponibles):
         load_artifacts(racine)
 
-    modeles = racine / "models"
-    (racine / "data").mkdir()
-    modeles.mkdir()
-    base = racine / "data" / "pulmoai.duckdb"
+    dossier = racine / "artifacts"
+    dossier.mkdir()
+    base = dossier / "pulmoai.duckdb"
     con = duckdb.connect(str(base))
     con.execute("CREATE TABLE features (departement VARCHAR)")
     con.close()
-    (modeles / "xgboost_v1_metadata.json").write_text(
+    (dossier / "xgboost_v1_metadata.json").write_text(
         json.dumps({"features": ["pm25_lag0"]}), encoding="utf-8"
     )
     with pytest.raises(DonneesIndisponibles):
@@ -304,7 +303,7 @@ def test_chargement_unique_et_fichiers(tmp_path, monkeypatch):
         "xgboost_q95_v1.pkl",
         "shap_explainer_v1.pkl",
     ):
-        with (modeles / nom).open("wb") as fichier:
+        with (dossier / nom).open("wb") as fichier:
             pickle.dump({"nom": nom}, fichier)
     charge = load_artifacts(racine)
     try:

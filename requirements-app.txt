@@ -1,0 +1,15 @@
+# Dépendances de l'application Streamlit (PULMO-064).
+# Streamlit Community Cloud doit utiliser ce fichier, pas requirements.txt.
+streamlit==1.68.0
+pandas==3.1.2
+numpy==2.4.6
+duckdb==2.0.1
+xgboost==3.2.0
+shap==0.51.0
+plotly==7.2.0
+folium==1.0.0
+streamlit-folium==0.28.1
+pyyaml==6.0.4
+pydantic==2.14.4
+geopandas==1.2.1
+matplotlib==3.11.2

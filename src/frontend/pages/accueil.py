@@ -60,6 +60,14 @@ def _lire_csv(chemin: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(fichier))
 
 
+def _fichier_metrique(racine: Path, relatif: Path) -> Path:
+    """models/ en local, artifacts/ lorsque seul le dossier versionné est présent."""
+    candidat = racine / relatif
+    if candidat.is_file():
+        return candidat
+    return racine / "artifacts" / relatif.name
+
+
 def lire_indicateurs(racine: Path) -> tuple[float, float] | None:
     """MAE de test et couverture de l'intervalle à 90 %, ou None si un fichier manque.
 
@@ -67,8 +75,8 @@ def lire_indicateurs(racine: Path) -> tuple[float, float] | None:
     chaque quantile. La couverture de l'intervalle entre 5 % et 95 % est la
     différence de ces deux parts.
     """
-    final = racine / FICHIER_MAE
-    quantiles = racine / FICHIER_QUANTILES
+    final = _fichier_metrique(racine, FICHIER_MAE)
+    quantiles = _fichier_metrique(racine, FICHIER_QUANTILES)
     if not final.is_file() or not quantiles.is_file():
         return None
     reference = next(ligne for ligne in _lire_csv(final) if ligne["modele"] == MODELE_MAE)

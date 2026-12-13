@@ -1,0 +1,2 @@
+modele,RMSE,MAE,R2,MAPE
+xgboost_optimized_v1,334.449136,229.262505,0.649932,16.630932

@@ -1,3 +1,6 @@
+[server]
+headless = true
+
 [client]
 # Le dossier src/frontend/pages/ est celui des modules du ticket, pas la navigation automatique.
 showSidebarNavigation = false

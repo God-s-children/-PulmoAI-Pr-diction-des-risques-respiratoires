@@ -1,0 +1,103 @@
+{
+  "version": "v1",
+  "date": "2026-12-12",
+  "type_modele": "XGBRegressor",
+  "bibliotheque": "xgboost 3.2.0",
+  "origine": "models/xgboost_optimized_v1.pkl (PULMO-038, validé par PULMO-039)",
+  "hyperparametres": {
+    "objective": "reg:squarederror",
+    "colsample_bytree": 1.0,
+    "learning_rate": 0.05,
+    "max_depth": 4,
+    "n_estimators": 100,
+    "random_state": 42,
+    "subsample": 0.7
+  },
+  "metriques": {
+    "entrainement": {
+      "MAE": 157.64466064405255,
+      "RMSE": 215.76070866653822,
+      "R2": 0.8858893375045356
+    },
+    "test": {
+      "MAE": 229.26250452657266,
+      "RMSE": 334.4491362866882,
+      "R2": 0.6499318446666886
+    },
+    "unite": "taux de passages aux urgences pour asthme pour 100 000 passages"
+  },
+  "periodes": {
+    "entrainement": "2021-W05 à 2024-W52",
+    "test": "2025-W01 à 2026-W49"
+  },
+  "features": [
+    "pm25_lag0",
+    "pm25_lag1",
+    "pm25_lag2",
+    "pm25_lag3",
+    "pm25_lag4",
+    "no2_lag0",
+    "no2_lag1",
+    "no2_lag2",
+    "no2_lag3",
+    "no2_lag4",
+    "o3_lag0",
+    "o3_lag1",
+    "o3_lag2",
+    "o3_lag3",
+    "o3_lag4",
+    "temperature_lag0",
+    "temperature_lag1",
+    "temperature_lag2",
+    "temperature_lag3",
+    "temperature_lag4",
+    "humidity_lag0",
+    "humidity_lag1",
+    "humidity_lag2",
+    "humidity_lag3",
+    "humidity_lag4",
+    "ira_lag0",
+    "ira_lag1",
+    "pollen_lag0",
+    "pollen_lag1",
+    "taux_asthme_lag1",
+    "taux_asthme_lag2",
+    "taux_asthme_lag3",
+    "taux_asthme_lag4",
+    "pm25_ma2",
+    "pm25_ma4",
+    "no2_ma2",
+    "no2_ma4",
+    "o3_ma2",
+    "o3_ma4",
+    "week_of_year_sin",
+    "week_of_year_cos",
+    "vacances",
+    "ferie",
+    "periode_covid",
+    "dep_75",
+    "dep_77",
+    "dep_78",
+    "dep_91",
+    "dep_92",
+    "dep_93",
+    "dep_94",
+    "dep_95"
+  ],
+  "nombre_features": 52,
+  "cible": "log(taux_asthme + 1), taux de la semaine t pour 100 000 passages, horizon d'une semaine",
+  "transformation_inverse": "taux = exp(prediction) - 1",
+  "pretraitement": {
+    "normalisation": "aucune (pas de StandardScaler : les arbres de décision n'en ont pas besoin)",
+    "departement": "indicatrices dep_75 à dep_95 (1.0 pour le département de la ligne, 0.0 sinon)",
+    "valeurs_manquantes": "laissées en NaN, gérées nativement par XGBoost (pollen avant 2023-W50)",
+    "booleens": "vacances, ferie, periode_covid convertis en 0.0 / 1.0",
+    "retards": "calculés sur les semaines ISO réelles de chaque département (PULMO-017)",
+    "ordre_colonnes": "celui de la liste features"
+  },
+  "documentation": "docs/model_usage.md ; tâche : docs/ml_tache_prevision.md",
+  "controle_rechargement": {
+    "duree_secondes": 0.0192,
+    "prediction_premiere_ligne_test": 1405.090087890625
+  }
+}

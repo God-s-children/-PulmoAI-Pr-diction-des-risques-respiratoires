@@ -38,6 +38,7 @@ chemins:
   data_processed: data/processed
   database: data/pulmoai.duckdb
   models: models
+  artifacts: artifacts       # modèles, base et contours lus par l'application (PULMO-064)
   logs: logs
   figures: docs/figures
   rapports: docs/rapports
