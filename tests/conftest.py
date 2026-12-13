@@ -14,9 +14,6 @@ import duckdb
 import numpy as np
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
-
-from src.api.main import app
 
 COMPLEMENT_INGESTION = (
     "test_fetch_atmo.py",
@@ -209,5 +206,9 @@ def mock_models(monkeypatch):
 
 @pytest.fixture
 def client(mock_models):
+    from fastapi.testclient import TestClient
+
+    from src.api.main import app
+
     with TestClient(app) as outil:
         yield outil
