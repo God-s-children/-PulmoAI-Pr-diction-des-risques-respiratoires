@@ -6,7 +6,7 @@ Streamlit Community Cloud redéploie l'application à chaque envoi sur la branch
 
 1. Un envoi sur `main` déclenche le workflow.
 2. Le travail `test` appelle `.github/workflows/ci.yml`.
-3. Le travail `smoke` installe `requirements-app.txt` et lance `pytest tests/test_app_smoke.py`. Le test charge les quatre pages avec `AppTest`, à partir des fichiers de `artifacts/`, sans accès réseau.
+3. Le travail `smoke` installe `requirements-app.txt` et lance `pytest tests/test_app_smoke.py`. Le test charge les quatre pages avec `AppTest`, à partir des fichiers de `artifacts/`, sans accès réseau. `tests/conftest.py` n'importe FastAPI que dans le client HTTP des tests d'API, pour que cette installation sans FastAPI puisse collecter le test.
 4. Le travail `promote` a `permissions: contents: write`. Il exécute `git push origin HEAD:deploy`, sans `--force`. Le jeton est `GITHUB_TOKEN`.
 
 Si `test` ou `smoke` échoue, `promote` ne part pas. `deploy` reste sur le dernier commit qui a réussi.
