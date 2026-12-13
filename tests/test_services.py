@@ -134,6 +134,18 @@ def test_scenario_remplace_lexposition_courante(art):
     assert obtenu["pm25_lag1"].iloc[0] == pytest.approx(10)
 
 
+def test_prediction_sur_la_derniere_semaine(art):
+    semaine = str(
+        art.connexion.execute(
+            "SELECT max(semaine_iso) FROM features WHERE departement = '75'"
+        ).fetchone()[0]
+    )
+    resultat = predict(75, semaine, artefacts=art)
+    taux = resultat["taux_predit"]
+    bornes = resultat["intervalle_prediction_90"]
+    assert bornes["lower"] <= taux <= bornes["upper"]
+
+
 def test_predict_bornes_et_idempotence(art):
     premier = predict(75, "2024-W12")
     second = predict("75", "2024-W12", {})

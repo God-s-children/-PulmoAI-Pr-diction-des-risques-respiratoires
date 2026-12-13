@@ -5,9 +5,11 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+import duckdb
 import streamlit as st
 
 from src.frontend.lecture import PARCOURS, nom_departement
+from src.services import DonneesIndisponibles
 
 RACINE = Path(__file__).resolve().parents[3]
 FICHIER_MAE = Path("models") / "xgboost_final_metrics.csv"
@@ -91,11 +93,59 @@ def _fr(nombre: float, decimales: int) -> str:
     return f"{nombre:.{decimales}f}".replace(".", ",")
 
 
+def derniere_semaine(connexion) -> str | None:
+    """Semaine ISO maximale de la table features, ou None si la base ne répond pas."""
+    try:
+        ligne = connexion.execute(
+            "SELECT max(semaine_iso) FROM features WHERE semaine_iso IS NOT NULL"
+        ).fetchone()
+    except (AttributeError, duckdb.Error, TypeError, ValueError):
+        return None
+    if not ligne or ligne[0] is None:
+        return None
+    texte = str(ligne[0])
+    if len(texte) != 8 or texte[4:6] != "-W":
+        return None
+    return texte
+
+
+def _connexion_donnees():
+    from src.frontend.state import get_artifacts
+
+    return get_artifacts().connexion
+
+
+def texte_donnees(connexion) -> str:
+    """Annonce affichée à côté du département. Jamais une semaine écrite en dur."""
+    if connexion is None:
+        return "Données indisponibles"
+    semaine = derniere_semaine(connexion)
+    if semaine is None:
+        return "Données indisponibles"
+    return f"Données jusqu'à {semaine}"
+
+
+def _mention_periode(connexion) -> str:
+    """Le nombre historique reste ; la semaine vient de la base quand elle répond."""
+    mention = "309 semaines publiées"
+    if connexion is None:
+        return mention
+    semaine = derniere_semaine(connexion)
+    if semaine is None:
+        return mention
+    return f"{mention} ({semaine})"
+
+
 def render_page() -> None:
     st.title("PulmoAI")
     departement = st.session_state.selected_departement
     semaine = st.session_state.selected_week
-    st.caption(f"Département {departement}, semaine {semaine}.")
+    try:
+        connexion = _connexion_donnees()
+    except (DonneesIndisponibles, AttributeError, duckdb.Error, OSError, TypeError):
+        connexion = None
+    annonce = texte_donnees(connexion)
+    st.caption(f"Département {departement}, semaine {semaine}. {annonce}.")
     with st.container(border=True):
         st.html('<span class="pulmo-souffle" aria-hidden="true"></span>')
         st.subheader(f"Vous êtes à {nom_departement(int(departement))}")
@@ -124,7 +174,7 @@ def render_page() -> None:
     colonnes = st.columns(4)
     indicateurs = (
         ("Départements", "8", "Île-de-France"),
-        ("Période", "2021-2026", "309 semaines publiées (2026-W49)"),
+        ("Période", "2021-2026", _mention_periode(connexion)),
         ("Erreur absolue moyenne", mae, mention_mae),
         ("Couverture à 90 %", couverture, mention_couverture),
     )

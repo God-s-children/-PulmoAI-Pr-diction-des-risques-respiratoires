@@ -1,8 +1,9 @@
-"""Tests de la page d'accueil (PULMO-053)."""
+"""Tests de la page d'accueil (PULMO-053, PULMO-142)."""
 
 import re
 from pathlib import Path
 
+import duckdb
 from streamlit.testing.v1 import AppTest
 
 from src.frontend.pages import accueil
@@ -119,6 +120,39 @@ def test_sources_du_pied_de_page(tmp_path, monkeypatch):
         assert extrait in pied
     assert any("Santé publique France" in bloc.body for bloc in at.html)
     assert "st.columns(4)" in Path(accueil.__file__).read_text(encoding="utf-8")
+
+
+def _base_semaine(semaine: str):
+    connexion = duckdb.connect()
+    connexion.execute("CREATE TABLE features (semaine_iso VARCHAR)")
+    connexion.execute("INSERT INTO features VALUES (?), (?)", [semaine, "2024-W01"])
+    return connexion
+
+
+def test_donnees_jusqu_a_la_semaine_de_la_base(tmp_path, monkeypatch):
+    _metriques(tmp_path)
+    monkeypatch.setattr(accueil, "_connexion_donnees", lambda: _base_semaine("2024-W12"))
+    at = _page(monkeypatch, tmp_path)
+    assert not at.exception
+    assert at.session_state.selected_week == "2025-W01"
+    annonces = [element.value for element in at.caption]
+    assert "Données jusqu'à 2024-W12" in annonces[0]
+    assert "2024-W12" not in Path(accueil.__file__).read_text(encoding="utf-8")
+    assert at.metric[1].delta == "309 semaines publiées (2024-W12)"
+
+
+def test_donnees_indisponibles_sans_date_ecrite(tmp_path, monkeypatch):
+    _metriques(tmp_path)
+
+    def absente():
+        raise duckdb.Error("base fermée")
+
+    monkeypatch.setattr(accueil, "_connexion_donnees", absente)
+    at = _page(monkeypatch, tmp_path)
+    assert not at.exception
+    assert "Données indisponibles" in at.caption[0].value
+    assert "W" not in at.caption[0].value.split("Données", maxsplit=1)[1]
+    assert at.metric[1].delta == "309 semaines publiées"
 
 
 def test_boutons_ouvrent_les_pages(tmp_path, monkeypatch):

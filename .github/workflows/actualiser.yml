@@ -1,0 +1,71 @@
+name: Actualiser
+
+on:
+  schedule:
+    # Lundi 06:00 UTC, après le week-end de publication des séries hebdomadaires.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: actualiser
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  actualiser:
+    name: actualiser
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Installer Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Reprendre les sources déjà téléchargées
+        uses: actions/cache@v4
+        with:
+          path: |
+            data
+            models
+          key: pulmo-sources-${{ github.run_id }}
+          restore-keys: pulmo-sources-
+
+      - name: Préparer la clé Copernicus
+        env:
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+        run: |
+          if [ -n "$CDSAPI_KEY" ]; then
+            umask 077
+            printf 'url: %s\nkey: %s\n' \
+              "https://ads.atmosphere.copernicus.eu/api" \
+              "$CDSAPI_KEY" > "$HOME/.cdsapirc"
+          fi
+
+      - name: Collecter et réentraîner
+        id: actu
+        env:
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+        run: python scripts/actualiser.py
+
+      - name: Envoyer les artefacts sur main
+        if: steps.actu.outputs.publier == 'oui'
+        run: |
+          git add config/config.yaml artifacts
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Séries et modèle jusqu'à ${{ steps.actu.outputs.semaine }}"
+          git push origin HEAD:main
