@@ -124,6 +124,7 @@ def get_data(
     variables: list[str] | None = None,
     limit: int = LIMITE_DEFAUT,
     offset: int = 0,
+    artefacts=None,
 ) -> dict:
     """Séries filtrées. departement peut être None pour les huit départements."""
     debut = lundi_semaine(start_week)
@@ -134,7 +135,7 @@ def get_data(
     noms = valider_variables(variables)
     limite = _entier("limit", limit, 1, LIMITE_MAX)
     decalage = _entier("offset", offset, 0)
-    connexion = depot.load_artifacts().connexion
+    connexion = artefacts.connexion if artefacts is not None else depot.load_artifacts().connexion
     bornes = _parametres(dept, debut, fin)
     total = int(_executer(connexion, requete_total(dept is not None), bornes).fetchone()[0])
     table = _executer(

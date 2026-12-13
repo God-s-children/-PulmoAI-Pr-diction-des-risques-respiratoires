@@ -37,11 +37,11 @@ def _nombre(valeur) -> float | None:
     return nombre
 
 
-def explain(departement, semaine, overrides=None) -> dict:
+def explain(departement, semaine, overrides=None, artefacts=None) -> dict:
     """Valeurs SHAP, valeur de base, prédiction brute et 10 plus fortes contributions."""
     dept, sem, scenario = valider_contexte(departement, semaine, overrides)
-    art = depot.load_artifacts()
-    x = prepare_features(dept, sem, scenario, art.connexion)
+    art = artefacts if artefacts is not None else depot.load_artifacts()
+    x = prepare_features(dept, sem, scenario, art.connexion, art.variables)
     # shap_values renvoie une matrice (lignes × variables) : la première ligne est celle de x.
     valeurs = _vecteur(art.explicateur.shap_values(x), len(art.variables))
     base = float(np.ravel(art.explicateur.expected_value)[0])

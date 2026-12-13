@@ -39,6 +39,9 @@ jobs:
       - name: Tests et couverture (pytest)
         run: pytest --cov=src --cov-report=term-missing
 
+      - name: Tests de l'API
+        run: pytest tests/test_api_main.py tests/test_predict_endpoint.py tests/test_data_endpoint.py tests/test_explain_endpoint.py tests/test_api_predict.py tests/test_api_data.py tests/test_api_explain.py --cov=src/api --cov-report=term --cov-fail-under=85
+
   r-ci:
     name: r-ci
     runs-on: ubuntu-latest

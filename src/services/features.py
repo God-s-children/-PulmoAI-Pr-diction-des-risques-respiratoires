@@ -175,7 +175,7 @@ def _appliquer(table: pd.DataFrame, semaine: str, scenario: dict[str, float] | N
     return table
 
 
-def prepare_features(departement, semaine, overrides, con) -> pd.DataFrame:
+def prepare_features(departement, semaine, overrides, con, variables=None) -> pd.DataFrame:
     """Une ligne, colonnes et ordre des métadonnées du modèle."""
     dept = normaliser_departement(departement)
     sem = valider_semaine(semaine)
@@ -193,7 +193,8 @@ def prepare_features(departement, semaine, overrides, con) -> pd.DataFrame:
     ligne = calcule[calcule["semaine"] == sem]
     if len(ligne) != 1:
         raise DonneesIndisponibles(f"historique trop court pour les retards du {dept} en {sem}")
-    variables = depot.load_artifacts().variables
+    if variables is None:
+        variables = depot.load_artifacts().variables
     try:
         return matrice(ligne, variables)
     except ErreurXgboost as exc:
