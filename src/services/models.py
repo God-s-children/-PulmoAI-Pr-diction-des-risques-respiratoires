@@ -139,8 +139,10 @@ def _charger(racine: Path) -> Artefacts:
         config = load_config(racine / "config" / "config.yaml")
     except ConfigError as exc:
         raise DonneesIndisponibles(f"configuration illisible : {exc}") from exc
-    chemins = config["chemins"]
-    return _depuis_fichiers(racine / chemins["models"], racine / chemins["database"])
+    # L'application lit artifacts/ (versionné). models/ et data/ restent les dossiers
+    # d'entraînement, exclus du dépôt. Le chemin est chemins.artifacts.
+    dossier = racine / config["chemins"]["artifacts"]
+    return _depuis_fichiers(dossier, dossier / "pulmoai.duckdb")
 
 
 def load_artifacts(racine: Path | None = None) -> Artefacts:

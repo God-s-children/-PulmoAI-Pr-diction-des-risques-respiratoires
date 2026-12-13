@@ -58,7 +58,8 @@ data/api_tests/*
 !tests/fixtures/*.nc
 *.grib
 
-# --- Modèles entraînés (publiés dans artifacts/ si nécessaire) ---
+# --- Modèles entraînés ---
+# models/ et data/ restent exclus. Seul artifacts/ est versionné pour l'application (PULMO-064).
 models/*
 !models/.gitkeep
 

@@ -90,6 +90,7 @@ class Chemins(_Strict):
     data_processed: str
     database: str
     models: str
+    artifacts: str
     logs: str
     figures: str
     rapports: str

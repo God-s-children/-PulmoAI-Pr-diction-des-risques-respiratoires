@@ -35,7 +35,6 @@ if str(RACINE) not in sys.path:  # exécution directe : python src/models/train_
     sys.path.insert(0, str(RACINE))
 
 from src.config.load_config import ConfigError, load_config
-from src.models import baselines as bl
 from src.utils.journal import Journal
 
 CIBLE = "taux_asthme"
@@ -170,6 +169,8 @@ def amelioration(mae_xgboost: float, mae_references: dict[str, float]) -> float:
 
 def comparer(train: pd.DataFrame, test: pd.DataFrame):
     """Entraîne XGBoost et les références, puis compare sur les mêmes lignes de test."""
+    from src.models import baselines as bl
+
     bl.verifier_colonnes(train, "train.csv")
     bl.verifier_colonnes(test, "test.csv")
     variables = liste_variables(list(train.columns))
@@ -257,6 +258,8 @@ def ecrire(chemin: Path, contenu: bytes) -> None:
 
 
 def executer(config: dict, racine: Path = RACINE) -> int:
+    from src.models import baselines as bl
+
     chemins = config["chemins"]
     journal = Journal(racine / chemins["logs"] / JOURNAL_NOM)
     jeux = racine / Path(chemins["data_clean"]).parent / bl.JEUX_RELATIFS
